@@ -1,0 +1,227 @@
+/**
+ * Captures the README / portfolio screenshots with Playwright.
+ *
+ * Usage:
+ *   npm run dev            (in one terminal)
+ *   npm run screenshots    (in another; set BASE_URL to target another server)
+ *
+ * The script re-seeds the local demo database before and after the run, so the
+ * captured data is always the pristine demo dataset (Café Zellige, 12 clients…)
+ * and your local demo is left in a clean state afterwards.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { chromium, type Browser, type Page } from "@playwright/test";
+import { loadEnvFiles } from "../src/lib/env";
+import { seedDemoData } from "./seed";
+
+loadEnvFiles();
+
+const BASE = (process.env.BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+const OUT = path.join(process.cwd(), "docs", "screenshots");
+const DEMO_EMAIL = process.env.DEMO_EMAIL || "demo@jaiza.app";
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "demo1234";
+const SEEDED_CLIENT = "C-7K2M9Q";
+
+async function settle(page: Page) {
+  await page.waitForLoadState("load");
+  await page.evaluate(async () => {
+    if (document.fonts?.ready) await document.fonts.ready;
+  });
+  // Let CSS entrance animations finish before taking the picture.
+  await page.waitForTimeout(800);
+}
+
+async function capture(page: Page, filename: string, options: { fullPage?: boolean } = {}) {
+  await settle(page);
+  const file = path.join(OUT, filename);
+  await page.screenshot({
+    path: file,
+    fullPage: options.fullPage ?? false,
+    animations: "disabled",
+  });
+  const kb = Math.round(fs.statSync(file).size / 1024);
+  console.log(`  ✓ ${filename} (${kb} Ko)`);
+}
+
+async function open(page: Page, pathname: string) {
+  await page.goto(`${BASE}${pathname}`, { waitUntil: "load", timeout: 60_000 });
+}
+
+async function ensureServer() {
+  try {
+    const response = await fetch(`${BASE}/api/health`);
+    if (!response.ok) throw new Error(`health check returned ${response.status}`);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Impossible de joindre ${BASE}/api/health (${reason}). Lancez « npm run dev » dans un autre terminal, ou définissez BASE_URL.`,
+    );
+  }
+}
+
+async function seedFresh(label: string) {
+  console.log(`• ${label}`);
+  await seedDemoData();
+  const { closeDb } = await import("../src/db/index");
+  await closeDb();
+}
+
+async function loginOwner(page: Page) {
+  await open(page, "/login");
+  await page.locator("#login-email").fill(DEMO_EMAIL);
+  await page.locator('input[name="password"]').fill(DEMO_PASSWORD);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 30_000 });
+}
+
+async function takeClaimLink(page: Page): Promise<string> {
+  const panel = page.locator("section", { hasText: "Lien à usage unique" });
+  await panel.waitFor({ state: "visible", timeout: 15_000 });
+  const href = await panel.getByRole("link", { name: "Ouvrir" }).getAttribute("href");
+  if (!href) throw new Error("Le panneau du lien caissier n'a pas de lien « Ouvrir ».");
+  const url = new URL(href, BASE);
+  return url.pathname;
+}
+
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  await ensureServer();
+  await seedFresh("Préparation des données de démonstration…");
+
+  // The "chromium" channel uses the full Chromium build Playwright installs (new headless mode).
+  const browser: Browser = await chromium.launch({ channel: "chromium" });
+  try {
+    /* ---------------------------- Public (desktop) --------------------------- */
+    const publicContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      locale: "fr-FR",
+      timezoneId: "Africa/Casablanca",
+    });
+    const publicPage = await publicContext.newPage();
+    publicPage.setDefaultTimeout(30_000);
+
+    await open(publicPage, "/");
+    await capture(publicPage, "01-landing.png");
+
+    /* ------------------------------ Owner space ------------------------------ */
+    const ownerContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      locale: "fr-FR",
+      timezoneId: "Africa/Casablanca",
+    });
+    const owner = await ownerContext.newPage();
+    owner.setDefaultTimeout(30_000);
+    await loginOwner(owner);
+
+    await open(owner, "/dashboard");
+    await owner.getByRole("heading", { level: 1 }).waitFor();
+    await capture(owner, "02-dashboard.png");
+
+    await open(owner, "/clients");
+    await owner.getByRole("heading", { name: "Clients", exact: true }).waitFor();
+    await capture(owner, "03-clients.png");
+
+    await open(owner, `/clients/${SEEDED_CLIENT}`);
+    await owner.getByRole("heading", { level: 1 }).waitFor();
+    await capture(owner, "04-client-detail.png");
+
+    await open(owner, "/rewards");
+    await owner.getByRole("heading", { name: "Récompenses", exact: true }).waitFor();
+    await capture(owner, "05-rewards.png");
+
+    await open(owner, "/program");
+    await owner.getByRole("heading", { name: "Règles du programme" }).waitFor();
+    await capture(owner, "06-program.png");
+
+    await open(owner, "/branding");
+    await owner.getByRole("heading", { name: "Identité de la carte" }).waitFor();
+    await capture(owner, "07-branding.png");
+
+    await open(owner, "/qr");
+    await owner.getByRole("heading", { name: "QR & affiche" }).waitFor();
+    await capture(owner, "08-qr.png");
+
+    // Show the one-time claim link panel so the screenshot explains the device flow.
+    await open(owner, "/cashiers");
+    await owner.getByRole("heading", { name: "Caissiers" }).waitFor();
+    await owner.getByRole("button", { name: /Nouveau lien|Régénérer le lien/ }).first().click();
+    const claimPath = await takeClaimLink(owner);
+    await capture(owner, "09-cashiers.png");
+
+    await open(owner, "/subscription");
+    await owner.getByRole("heading", { name: "Abonnement", exact: true }).waitFor();
+    await capture(owner, "10-subscription.png");
+
+    await ownerContext.close();
+
+    /* ------------------------------ Cashier phone ---------------------------- */
+    const cashierContext = await browser.newContext({
+      viewport: { width: 1360, height: 1040 },
+      locale: "fr-FR",
+      timezoneId: "Africa/Casablanca",
+    });
+    const cashier = await cashierContext.newPage();
+    cashier.setDefaultTimeout(30_000);
+
+    await open(cashier, claimPath);
+    await cashier.getByRole("heading", { name: /Bonjour, Comptoir 1/ }).waitFor();
+    await capture(cashier, "11-cashier-claim.png");
+
+    await cashier.getByRole("button", { name: /Activer « Comptoir 1 »/ }).click();
+    await cashier.waitForURL((url) => url.pathname === "/cashier", { timeout: 30_000 });
+    await cashier.getByRole("heading", { name: "Enregistrer une visite" }).waitFor();
+
+    await cashier.locator("#terminal-code").fill(SEEDED_CLIENT);
+    await cashier.getByRole("button", { name: "Rechercher" }).click();
+    await cashier.getByTestId("terminal-code").waitFor();
+    await capture(cashier, "12-cashier-terminal.png");
+    await cashierContext.close();
+
+    /* ----------------------------- Join → web card --------------------------- */
+    await open(publicPage, "/j/cafe-zellige");
+    await publicPage.getByRole("heading", { name: "Obtenez votre carte" }).waitFor();
+    await capture(publicPage, "13-join.png");
+
+    await publicPage.locator("#join-email").fill("amina.benali@example.ma");
+    await publicPage.locator('input[name="termsAccepted"]').check();
+    await publicPage.locator('input[name="privacyAccepted"]').check();
+    await publicPage.getByRole("button", { name: "Obtenir ma carte" }).click();
+    await publicPage.waitForURL((url) => url.pathname.startsWith("/card/"), { timeout: 30_000 });
+    await publicPage.getByText("Bienvenue ! Votre carte est prête.").waitFor();
+    const cardUrl = publicPage.url();
+    await capture(publicPage, "14-card.png");
+    await publicContext.close();
+
+    /* --------------------------------- Mobile -------------------------------- */
+    const mobileContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+      locale: "fr-FR",
+      timezoneId: "Africa/Casablanca",
+    });
+    const mobile = await mobileContext.newPage();
+    mobile.setDefaultTimeout(30_000);
+
+    await open(mobile, "/");
+    await capture(mobile, "15-mobile-landing.png");
+
+    await mobile.goto(cardUrl, { waitUntil: "load", timeout: 60_000 });
+    await mobile.getByText("Bienvenue ! Votre carte est prête.").waitFor();
+    await capture(mobile, "16-mobile-card.png");
+    await mobileContext.close();
+  } finally {
+    await browser.close();
+  }
+
+  // Leave the demo database pristine (the screenshot run claimed a device and added a client).
+  await seedFresh("Remise à zéro des données de démonstration…");
+  console.log(`✓ ${fs.readdirSync(OUT).filter((f) => f.endsWith(".png")).length} captures enregistrées dans docs/screenshots/`);
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

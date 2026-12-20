@@ -1,0 +1,231 @@
+"use client";
+
+import { Building2, KeyRound, Save, UserRound } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { changePasswordAction, updateProfileAction } from "@/actions/settings";
+import { SubmitButton } from "@/components/submit-button";
+import { Alert } from "@/components/ui/alert";
+import { emptyFormState, fieldError } from "@/lib/action-state";
+import { CATEGORIES, CITIES } from "@/lib/constants";
+
+export function ProfileForm({
+  initial,
+}: {
+  initial: { userName: string; email: string; merchantName: string; category: string; city: string };
+}) {
+  const [state, formAction] = useActionState(updateProfileAction, emptyFormState);
+
+  return (
+    <form action={formAction} className="space-y-5" noValidate>
+      {state.ok ? <Alert tone="success">{state.message}</Alert> : null}
+      {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="settings-user-name">
+            <UserRound size={13} className="inline -mt-0.5 mr-1 text-muted" aria-hidden />
+            Votre nom
+          </label>
+          <input
+            id="settings-user-name"
+            name="userName"
+            type="text"
+            required
+            minLength={2}
+            maxLength={80}
+            defaultValue={initial.userName}
+            autoComplete="name"
+            aria-invalid={fieldError(state, "userName") ? true : undefined}
+            className={`input ${fieldError(state, "userName") ? "input-error" : ""}`}
+          />
+          {fieldError(state, "userName") ? <p className="field-error">{fieldError(state, "userName")}</p> : null}
+        </div>
+
+        <div>
+          <label className="label" htmlFor="settings-email">
+            E-mail de connexion
+          </label>
+          <input
+            id="settings-email"
+            type="email"
+            value={initial.email}
+            readOnly
+            disabled
+            className="input cursor-not-allowed bg-ivory text-muted"
+          />
+          <p className="hint">L&apos;adresse de connexion ne se change pas dans la démo.</p>
+        </div>
+      </div>
+
+      <div className="border-t border-line pt-5">
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Building2 size={16} className="text-mint" aria-hidden />
+          Votre commerce
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="settings-merchant-name">
+            Nom du commerce
+          </label>
+          <input
+            id="settings-merchant-name"
+            name="merchantName"
+            type="text"
+            required
+            minLength={2}
+            maxLength={80}
+            defaultValue={initial.merchantName}
+            aria-invalid={fieldError(state, "merchantName") ? true : undefined}
+            className={`input ${fieldError(state, "merchantName") ? "input-error" : ""}`}
+          />
+          {fieldError(state, "merchantName") ? (
+            <p className="field-error">{fieldError(state, "merchantName")}</p>
+          ) : (
+            <p className="hint">Affiché sur la carte des clients, l&apos;affiche QR et la page d&apos;inscription.</p>
+          )}
+        </div>
+
+        <div>
+          <label className="label" htmlFor="settings-category">
+            Catégorie
+          </label>
+          <select
+            id="settings-category"
+            name="category"
+            defaultValue={initial.category}
+            aria-invalid={fieldError(state, "category") ? true : undefined}
+            className={`input ${fieldError(state, "category") ? "input-error" : ""}`}
+          >
+            {[...new Set([initial.category, ...CATEGORIES])].map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          {fieldError(state, "category") ? <p className="field-error">{fieldError(state, "category")}</p> : null}
+        </div>
+
+        <div>
+          <label className="label" htmlFor="settings-city">
+            Ville
+          </label>
+          <select
+            id="settings-city"
+            name="city"
+            defaultValue={initial.city}
+            aria-invalid={fieldError(state, "city") ? true : undefined}
+            className={`input ${fieldError(state, "city") ? "input-error" : ""}`}
+          >
+            {[...new Set([initial.city, ...CITIES])].map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          {fieldError(state, "city") ? <p className="field-error">{fieldError(state, "city")}</p> : null}
+        </div>
+      </div>
+
+      <SubmitButton pendingText="Enregistrement…" icon={<Save size={16} aria-hidden />}>
+        Enregistrer le profil
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function PasswordForm() {
+  const [state, formAction] = useActionState(changePasswordAction, emptyFormState);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (state.ok) formRef.current?.reset();
+  }, [state]);
+
+  return (
+    <form ref={formRef} action={formAction} className="space-y-5" noValidate>
+      {state.ok ? <Alert tone="success">{state.message}</Alert> : null}
+      {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+
+      <div>
+        <label className="label" htmlFor="password-current">
+          Mot de passe actuel
+        </label>
+        <input
+          id="password-current"
+          name="current"
+          type={show ? "text" : "password"}
+          required
+          autoComplete="current-password"
+          aria-invalid={fieldError(state, "current") ? true : undefined}
+          className={`input ${fieldError(state, "current") ? "input-error" : ""}`}
+        />
+        {fieldError(state, "current") ? <p className="field-error">{fieldError(state, "current")}</p> : null}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="password-next">
+            Nouveau mot de passe
+          </label>
+          <input
+            id="password-next"
+            name="next"
+            type={show ? "text" : "password"}
+            required
+            minLength={8}
+            autoComplete="new-password"
+            aria-invalid={fieldError(state, "next") ? true : undefined}
+            aria-describedby="password-next-hint"
+            className={`input ${fieldError(state, "next") ? "input-error" : ""}`}
+          />
+          {fieldError(state, "next") ? (
+            <p className="field-error">{fieldError(state, "next")}</p>
+          ) : (
+            <p id="password-next-hint" className="hint">
+              8 caractères minimum, avec au moins une lettre et un chiffre.
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label className="label" htmlFor="password-confirm">
+            Confirmer le nouveau mot de passe
+          </label>
+          <input
+            id="password-confirm"
+            name="confirm"
+            type={show ? "text" : "password"}
+            required
+            minLength={8}
+            autoComplete="new-password"
+            aria-invalid={fieldError(state, "confirm") ? true : undefined}
+            className={`input ${fieldError(state, "confirm") ? "input-error" : ""}`}
+          />
+          {fieldError(state, "confirm") ? <p className="field-error">{fieldError(state, "confirm")}</p> : null}
+        </div>
+      </div>
+
+      <label className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-muted">
+        <input
+          type="checkbox"
+          checked={show}
+          onChange={(e) => setShow(e.target.checked)}
+          className="h-4 w-4 cursor-pointer accent-mint"
+        />
+        Afficher les mots de passe
+      </label>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton pendingText="Modification…" icon={<KeyRound size={16} aria-hidden />}>
+          Changer le mot de passe
+        </SubmitButton>
+        <p className="text-[13px] leading-5 text-muted">
+          Par sécurité, les autres appareils connectés seront déconnectés.
+        </p>
+      </div>
+    </form>
+  );
+}

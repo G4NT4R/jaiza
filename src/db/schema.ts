@@ -1,0 +1,277 @@
+import {
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+/**
+ * Jaiza data model (SQLite / libSQL).
+ *
+ * Conventions:
+ * - ids are UUID strings generated in the app (crypto.randomUUID()).
+ * - timestamps are epoch milliseconds (integer) to keep SQLite arithmetic simple.
+ * - money is stored in centimes (integers); loyalty balances are integers whose
+ *   unit depends on the program mode (stamps or points).
+ * - client email addresses live only as an HMAC lookup hash + AES-GCM ciphertext.
+ *   Nothing in the merchant UI ever selects the ciphertext.
+ */
+
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    /** SHA-256 of the raw cookie token. The raw value is never stored. */
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: integer("expires_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+export const passwordResets = sqliteTable(
+  "password_resets",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: integer("expires_at").notNull(),
+    usedAt: integer("used_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("password_resets_user_idx").on(t.userId)],
+);
+
+export const merchants = sqliteTable("merchants", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  city: text("city").notNull(),
+  slug: text("slug").notNull().unique(),
+  logoUrl: text("logo_url"),
+  brandColor: text("brand_color").notNull().default("#0D5C4B"),
+  tagline: text("tagline"),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const merchantMembers = sqliteTable(
+  "merchant_members",
+  {
+    id: text("id").primaryKey(),
+    merchantId: text("merchant_id")
+      .notNull()
+      .references(() => merchants.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ["owner", "manager"] })
+      .notNull()
+      .default("owner"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("merchant_members_unique").on(t.merchantId, t.userId),
+    index("merchant_members_user_idx").on(t.userId),
+  ],
+);
+
+export const locations = sqliteTable(
+  "locations",
+  {
+    id: text("id").primaryKey(),
+    merchantId: text("merchant_id")
+      .notNull()
+      .references(() => merchants.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    address: text("address"),
+    timezone: text("timezone").notNull().default("Africa/Casablanca"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("locations_merchant_idx").on(t.merchantId)],
+);
+
+export const programs = sqliteTable("programs", {
+  id: text("id").primaryKey(),
+  locationId: text("location_id")
+    .notNull()
+    .unique()
+    .references(() => locations.id, { onDelete: "cascade" }),
+  mode: text("mode", { enum: ["stamps", "points"] })
+    .notNull()
+    .default("stamps"),
+  /** Stamps or points granted for one credited visit. */
+  creditAmount: integer("credit_amount").notNull().default(1),
+  /** Number of slots drawn on the stamp card (also the default reward target). */
+  stampGoal: integer("stamp_goal").notNull().default(8),
+  minPurchaseCents: integer("min_purchase_cents").notNull().default(0),
+  collectEmail: integer("collect_email", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const rewards = sqliteTable(
+  "rewards",
+  {
+    id: text("id").primaryKey(),
+    locationId: text("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    cost: integer("cost").notNull(),
+    position: integer("position").notNull().default(0),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("rewards_location_idx").on(t.locationId)],
+);
+
+export const clients = sqliteTable(
+  "clients",
+  {
+    id: text("id").primaryKey(),
+    locationId: text("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    /** Public identifier printed on the card, e.g. C-7K2M9Q. */
+    code: text("code").notNull(),
+    /** HMAC-SHA256(normalized email). Optional: clients can join without email. */
+    emailHash: text("email_hash"),
+    /** AES-256-GCM ciphertext. Never returned to merchant-facing screens. */
+    emailCiphertext: text("email_ciphertext"),
+    /** SHA-256 of the secret token in the public /card/[token] URL. */
+    cardTokenHash: text("card_token_hash").notNull(),
+    balance: integer("balance").notNull().default(0),
+    visitsCount: integer("visits_count").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+    lastVisitAt: integer("last_visit_at"),
+  },
+  (t) => [
+    uniqueIndex("clients_location_code_unique").on(t.locationId, t.code),
+    uniqueIndex("clients_location_email_unique").on(t.locationId, t.emailHash),
+    uniqueIndex("clients_card_token_unique").on(t.cardTokenHash),
+    index("clients_location_idx").on(t.locationId),
+  ],
+);
+
+export const consents = sqliteTable(
+  "consents",
+  {
+    id: text("id").primaryKey(),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    termsVersion: text("terms_version").notNull(),
+    privacyVersion: text("privacy_version").notNull(),
+    marketingOptIn: integer("marketing_opt_in", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("consents_client_idx").on(t.clientId)],
+);
+
+export const transactions = sqliteTable(
+  "transactions",
+  {
+    id: text("id").primaryKey(),
+    locationId: text("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    type: text("type", { enum: ["credit", "redeem", "adjust"] }).notNull(),
+    /** Signed balance change: credit > 0, redeem < 0, adjust either. */
+    amount: integer("amount").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    rewardId: text("reward_id").references(() => rewards.id, {
+      onDelete: "set null",
+    }),
+    /** Human-readable label kept for history (reward title, adjustment reason). */
+    note: text("note"),
+    /** Idempotency key, unique per location. Client-generated UUID for offline ops. */
+    reference: text("reference").notNull(),
+    actorType: text("actor_type", { enum: ["owner", "cashier"] }).notNull(),
+    cashierDeviceId: text("cashier_device_id"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("transactions_location_reference_unique").on(
+      t.locationId,
+      t.reference,
+    ),
+    index("transactions_client_idx").on(t.clientId, t.createdAt),
+    index("transactions_location_created_idx").on(t.locationId, t.createdAt),
+  ],
+);
+
+export const cashierDevices = sqliteTable(
+  "cashier_devices",
+  {
+    id: text("id").primaryKey(),
+    locationId: text("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** SHA-256 of the one-time claim token. Null once claimed or revoked. */
+    claimTokenHash: text("claim_token_hash"),
+    claimExpiresAt: integer("claim_expires_at"),
+    /** SHA-256 of the long-lived device token set as an httpOnly cookie. */
+    tokenHash: text("token_hash"),
+    status: text("status", { enum: ["pending", "active", "revoked"] })
+      .notNull()
+      .default("pending"),
+    lastSeenAt: integer("last_seen_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    index("cashier_devices_location_idx").on(t.locationId),
+    uniqueIndex("cashier_devices_token_unique").on(t.tokenHash),
+    uniqueIndex("cashier_devices_claim_unique").on(t.claimTokenHash),
+  ],
+);
+
+export const subscriptions = sqliteTable("subscriptions", {
+  id: text("id").primaryKey(),
+  merchantId: text("merchant_id")
+    .notNull()
+    .unique()
+    .references(() => merchants.id, { onDelete: "cascade" }),
+  plan: text("plan", { enum: ["monthly", "annual"] }).notNull(),
+  status: text("status", { enum: ["active", "canceled"] })
+    .notNull()
+    .default("active"),
+  currentPeriodEnd: integer("current_period_end").notNull(),
+  cancelAtPeriodEnd: integer("cancel_at_period_end", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export type User = typeof users.$inferSelect;
+export type Merchant = typeof merchants.$inferSelect;
+export type Location = typeof locations.$inferSelect;
+export type Program = typeof programs.$inferSelect;
+export type Reward = typeof rewards.$inferSelect;
+export type Client = typeof clients.$inferSelect;
+export type Transaction = typeof transactions.$inferSelect;
+export type CashierDevice = typeof cashierDevices.$inferSelect;
+export type Subscription = typeof subscriptions.$inferSelect;

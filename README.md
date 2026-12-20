@@ -1,0 +1,385 @@
+# Jaiza — la carte de fidélité qui tient dans le téléphone
+
+> **Chaque visite a sa récompense.**
+
+**Jaiza** (de l'arabe جائزة, « récompense ») est une application web de fidélité pensée pour les
+commerces de proximité marocains : cafés, restaurants, boulangeries, salons, boutiques. Le client
+obtient sa carte en scannant un QR code au comptoir. Le personnel ajoute une visite, remet la
+récompense en quelques secondes — sans application à installer, sans carte en plastique.
+
+Ce dépôt est un **projet portfolio** : démo gratuite, code et identité visuelle originaux.
+Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée, aucun e-mail envoyé).
+
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Drizzle + libSQL](https://img.shields.io/badge/Drizzle-libSQL%20%2F%20SQLite-0D5C4B)](https://orm.drizzle.team)
+[![Playwright](https://img.shields.io/badge/Playwright-E2E-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev)
+
+> **EN — Summary.** Jaiza is an original, French-first loyalty-card SaaS demo for Moroccan counter
+> businesses: public join page, client web card, cashier terminal with camera scan and offline
+> queue, rewards, client book, dashboard KPIs, and a 30-client free gate lifted by a simulated Pro
+> subscription (249 MAD/month or 2 490 MAD/year). Built with Next.js 16 App Router, TypeScript,
+> Tailwind CSS v4, Drizzle ORM and SQLite/libSQL (Turso-ready). Payments and emails are simulated.
+
+---
+
+## Aperçu
+
+![Page d'accueil de Jaiza](docs/screenshots/01-landing.png)
+
+| Tableau de bord commerçant | Fichier clients |
+| --- | --- |
+| ![Tableau de bord](docs/screenshots/02-dashboard.png) | ![Clients](docs/screenshots/03-clients.png) |
+| **Fiche client et historique** | **Récompenses** |
+| ![Fiche client](docs/screenshots/04-client-detail.png) | ![Récompenses](docs/screenshots/05-rewards.png) |
+| **Règles du programme** | **Identité de la carte** |
+| ![Règles du programme](docs/screenshots/06-program.png) | ![Identité de la carte](docs/screenshots/07-branding.png) |
+| **QR code et affiche à imprimer** | **Caissiers et lien d'activation** |
+| ![QR et affiche](docs/screenshots/08-qr.png) | ![Caissiers](docs/screenshots/09-cashiers.png) |
+| **Abonnement (paiement simulé)** | **Activation d'un appareil caissier** |
+| ![Abonnement](docs/screenshots/10-subscription.png) | ![Activation caissier](docs/screenshots/11-cashier-claim.png) |
+| **Terminal caissier** | **Page d'inscription client** |
+| ![Terminal caissier](docs/screenshots/12-cashier-terminal.png) | ![Inscription client](docs/screenshots/13-join.png) |
+| **Carte web du client** | **Accueil mobile** |
+| ![Carte web](docs/screenshots/14-card.png) | ![Accueil mobile](docs/screenshots/15-mobile-landing.png) |
+
+<p align="center">
+  <img src="docs/screenshots/16-mobile-card.png" alt="Carte de fidélité sur mobile" width="300" />
+</p>
+
+---
+
+## Ce que couvre la démo
+
+### Espace commerçant
+
+- **Compte & installation** : inscription, connexion, mot de passe oublié, assistant en 3 étapes
+  (commerce, programme, carte) avec aperçu en direct.
+- **Tableau de bord** : clients inscrits, visites, taux de retour, récompenses remises, activité
+  récente, clients prêts pour une récompense et jauge de l'offre gratuite.
+- **Programme de fidélité** : mode **tampons** (objectif de 4 à 12 cases) ou **points**, nombre de
+  tampons / points par visite, achat minimum, collecte d'e-mail facultative, page publique
+  d'inscription par commerce.
+- **Récompenses** : paliers avec titre, description et coût ; ajout, modification, mise en pause,
+  réactivation et suppression. Le nombre de clients ayant déjà le solde pour réclamer est affiché.
+- **Identité de la carte** : couleur de marque avec **contrôle de contraste** (le texte blanc reste
+  lisible), logo PNG/JPEG/WebP (≤ 200 Ko), phrase d'accueil, aperçu en direct.
+- **QR & affiche** : QR code en SVG et PNG, lien d'inscription copiable, affiche à imprimer.
+- **Clients** : recherche par code ou nom, fiche avec historique complet, ajustement manuel du solde
+  avec motif, export CSV **sans adresse e-mail**.
+- **Caissiers** : création d'appareils, lien d'activation à **usage unique** (15 minutes, affiché une
+  seule fois), régénération, révocation immédiate. L'offre gratuite inclut 3 appareils actifs.
+- **Abonnement** : Gratuit (0 MAD), Pro mensuel (249 MAD/mois), Pro annuel (2 490 MAD/an, deux mois
+  offerts) — activation, résiliation en fin de période, reprise et changement de formule.
+- **Réglages** : profil (nom, e-mail) et changement de mot de passe.
+
+### Côté client
+
+- **Page d'inscription `/j/[slug]`** : présentation du programme et des récompenses, consentement
+  explicite (conditions, confidentialité, marketing facultatif), e-mail facultatif, champ piège
+  anti-robots.
+- **Carte web `/card/[token]`** : carte colorée à l'identité du commerce, QR code et code unique
+  (`C-XXXXXX`), grille de tampons ou solde de points, récompenses et progression, rafraîchissement
+  automatique. Sans e-mail, la carte reste sur le téléphone ; avec le même e-mail, on la retrouve.
+
+### Côté caissier
+
+- **Activation par lien unique** sur le téléphone ou la tablette du comptoir : le responsable crée
+  l'appareil, transmet le lien, le caissier l'ouvre et active l'appareil. Un cookie dédié
+  (`jaiza_cashier`) est posé ; l'appareil n'a accès ni au tableau de bord, ni au fichier clients, ni
+  aux réglages.
+- **Terminal** : recherche par code ou scan caméra (via `jsQR`), ajout d'une visite, remise d'une
+  récompense, déconnexion de l'appareil.
+- **File hors ligne** : une visite ajoutée sans réseau est stockée dans le navigateur avec une
+  **référence unique**, puis rejouée automatiquement au retour de la connexion. Un rejeu ne compte
+  jamais deux fois. La remise d'une récompense reste en ligne uniquement (vérification du solde côté
+  serveur).
+
+### Offre et limite gratuite
+
+| | Gratuit | Jaiza Pro |
+| --- | --- | --- |
+| Prix | 0 MAD | 249 MAD/mois ou 2 490 MAD/an |
+| Clients | **30 maximum** | Illimités |
+| Caissiers actifs | 3 | Illimités |
+| Programme, récompenses, QR, affiche, export CSV | Inclus | Inclus |
+
+La limite de 30 clients est appliquée **côté serveur** : au-delà, la page d'inscription indique que le
+programme est complet et aucune nouvelle carte n'est créée. Les clients existants conservent leur
+carte et leur solde ; passer à Pro débloque immédiatement les inscriptions. Dans cette démo,
+l'abonnement est simulé : cliquer sur « Activer Pro » enregistre un abonnement actif (30 jours en
+mensuel, 365 jours en annuel) sans aucun paiement réel.
+
+---
+
+## Stack technique
+
+| Couche | Choix | Pourquoi |
+| --- | --- | --- |
+| Application | **Next.js 16.5** (App Router, Server Components, Server Actions), **React 19** | Rendu serveur, mutations typées sans API intermédiaire, un seul déploiement |
+| Langage | **TypeScript 5** strict | Contrats partagés entre actions, routes API et composants |
+| Style | **Tailwind CSS 4** + tokens de design (mint zellige, safran, aubergine, ivoire) | Thème par commerce, responsive, palette vérifiée AA |
+| Base de données | **SQLite** via **libSQL** (`@libsql/client`) + **Drizzle ORM** | Zéro dépendance locale ; la même URL `libsql://` fonctionne sur **Turso** en production |
+| Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
+| QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
+| Tests | **Playwright** (12 tests de bout en bout) + captures automatisées | Parcours critiques vérifiés dans un vrai navigateur |
+| Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
+
+---
+
+## Démarrage rapide
+
+Prérequis : **Node.js ≥ 20.12** (testé sur Node 26) et npm. Aucun compte externe n'est nécessaire
+pour lancer la démo en local.
+
+```bash
+git clone <url-de-votre-depot> jaiza
+cd jaiza
+npm install
+npm run db:setup    # applique la migration et crée le jeu de données de démonstration
+npm run dev         # http://localhost:3000
+```
+
+> En local, les valeurs par défaut suffisent : copiez `.env.example` vers `.env.local` seulement si
+> vous voulez personnaliser les secrets ou l'URL publique. En production, tous les secrets doivent
+> être définis (voir plus bas).
+
+Le seed affiche et enregistre dans `data/demo-links.json` (ignoré par git) les accès utiles :
+
+| Accès | URL | Identifiants |
+| --- | --- | --- |
+| Espace commerçant (démo) | `/login` ou le bouton **Essayer la démo** | `demo@jaiza.app` / `demo1234` |
+| Inscription client (Café Zellige) | `/j/cafe-zellige` | E-mail facultatif |
+| Lien caissier à usage unique | `/c/<jeton>` (valable 15 min, affiché une seule fois) | — |
+| État du service | `/api/health` | — |
+
+Compte de démonstration : **Café Zellige** (Casablanca), programme tampons (8 cases, 1 tampon par
+visite), 12 clients, 3 récompenses, 83 mouvements sur les 60 derniers jours, 1 appareil caissier en
+attente d'activation.
+
+### Scripts npm
+
+| Script | Rôle |
+| --- | --- |
+| `npm run dev` | Serveur de développement Next.js |
+| `npm run build` / `npm run start` | Build et serveur de production |
+| `npm run typecheck` / `npm run lint` | Vérification TypeScript et ESLint |
+| `npm run db:setup` | Migration + seed (sans supprimer la base) |
+| `npm run db:reset` | Supprime la base SQLite locale, rejoue la migration et le seed |
+| `npm run db:seed` | Vide et recrée uniquement les données de démonstration (le fichier SQLite est conservé) |
+| `npm run db:migrate` | Applique les migrations Drizzle |
+| `npm run db:generate` | Génère une nouvelle migration Drizzle après modification du schéma |
+| `npm run test:e2e` | Lance les tests Playwright (vérifie d'abord que le serveur tourne ou le démarre) |
+| `npm run screenshots` | Régénère les captures `docs/screenshots/` (serveur requis, base réinitialisée avant et après) |
+
+---
+
+## Variables d'environnement
+
+| Variable | Rôle | Défaut en local |
+| --- | --- | --- |
+| `DATABASE_URL` | URL libSQL : `file:./data/jaiza.db` en local, `libsql://…` sur Turso | `file:./data/jaiza.db` |
+| `TURSO_AUTH_TOKEN` | Jeton d'authentification Turso | — |
+| `NEXT_PUBLIC_APP_URL` | URL publique utilisée dans les QR codes et liens d'activation | Hôte de la requête |
+| `AUTH_SECRET` | Secret de développement (à remplacer en production) | Repli local |
+| `PII_ENCRYPTION_KEY` | Clé AES-256-GCM pour chiffrer les e-mails clients (32 octets, base64 ou hex) | Repli local |
+| `PII_HASH_PEPPER` | Poivre HMAC-SHA256 pour l'empreinte de recherche des e-mails | Repli local |
+| `DEMO_EMAIL` / `DEMO_PASSWORD` | Compte créé par `npm run db:seed` | `demo@jaiza.app` / `demo1234` |
+
+Générer des secrets solides : `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+
+---
+
+## Architecture
+
+```
+.
+├── e2e/                    # tests Playwright : accueil, auth, inscription, caissier, récompenses, abonnement
+├── docs/screenshots/       # captures générées par npm run screenshots
+├── drizzle/                # migration SQL versionnée
+├── scripts/                # migrate.ts, seed.ts, reset.ts, screenshots.ts
+├── src/
+│   ├── actions/            # Server Actions : auth, onboarding, programme, récompenses, marque,
+│   │                       #   clients, caissiers, abonnement, réglages, inscription
+│   ├── app/
+│   │   ├── (auth)/         # connexion, inscription, mot de passe oublié, réinitialisation
+│   │   ├── (legal)/        # conditions, confidentialité, mentions légales
+│   │   ├── (merchant)/     # espace commerçant : dashboard, clients, récompenses, programme,
+│   │   │                   #   branding, qr, cashiers, subscription, settings, scan
+│   │   ├── api/            # health, export CSV, cashier/{lookup,credit,redeem,sync,claim,logout}
+│   │   ├── c/[token]/      # activation d'un appareil caissier
+│   │   ├── card/[token]/   # carte web du client
+│   │   ├── cashier/        # terminal caissier
+│   │   ├── j/[slug]/       # page publique d'inscription
+│   │   └── onboarding/     # assistant de création du programme
+│   ├── components/         # shell commerçant, carte de fidélité, terminal, composants UI
+│   ├── db/                 # schéma Drizzle, client libSQL, migrations
+│   └── lib/                # auth, crypto, fidélité, formatage, marque, file hors ligne, validation
+├── data/                   # base SQLite locale (ignorée par git)
+├── playwright.config.ts
+└── next.config.ts
+```
+
+### Six points de conception
+
+1. **Une seule source de vérité pour les soldes.** Chaque visite, remise ou ajustement est une ligne
+   dans `transactions`. Les Server Actions et routes API mettent à jour le solde et insèrent le
+   mouvement dans une même transaction SQL, avec une mise à jour conditionnelle qui refuse un solde
+   négatif.
+2. **Idempotence garantie par la base.** Un index unique sur `transactions(location_id, reference)`
+   rend chaque opération rejouable sans double comptage : double clic, rejeu d'une visite mise en
+   file hors ligne ou requête relancée renvoient simplement l'opération existante.
+3. **Caissiers sans compte.** Un appareil est créé par le responsable avec un jeton d'activation
+   aléatoire (32 octets). Seul son hachage SHA-256 est stocké ; le lien n'est affiché qu'une fois,
+   expire après 15 minutes et devient inutilisable après activation. L'activation échange le jeton
+   contre un cookie d'appareil `httpOnly` ; la révocation ou la déconnexion invalide le cookie côté
+   serveur.
+4. **E-mails clients protégés.** L'adresse n'est jamais stockée en clair : chiffrement
+   AES-256-GCM et empreinte HMAC-SHA256 (index unique par point de vente pour retrouver la carte).
+   L'interface commerçant et l'export CSV n'exposent jamais l'e-mail.
+5. **Limite gratuite côté serveur.** `joinClient` et la création de caissier comptent les lignes
+   réelles en base avant d'autoriser une création ; la limite de 30 clients et de 3 appareils ne
+   dépend d'aucun contrôle côté client.
+6. **File hors ligne fiable.** Le terminal stocke les visites en attente par appareil
+   (`localStorage`) et expose l'état du réseau comme un *external store* React
+   (`useSyncExternalStore`). Au retour du réseau, `POST /api/cashier/sync` rejoue le lot et renvoie
+   un statut par opération (`credited`, `duplicate`, `rejected`).
+
+### Modèle de données (13 tables)
+
+`users`, `sessions`, `password_resets`, `merchants`, `merchant_members`, `locations`, `programs`,
+`rewards`, `clients`, `consents`, `transactions`, `cashier_devices`, `subscriptions`.
+
+- `merchants`, `locations`, `programs` : un commerce, son point de vente (un seul dans la démo) et
+  les règles de son programme (mode, montant par visite, objectif, achat minimum, e-mail).
+- `clients` : code unique par point de vente, solde, compteurs de visites, jeton de carte haché,
+  empreinte et e-mail chiffré facultatifs.
+- `consents` : version des conditions et de la politique acceptées, choix marketing, date.
+- `transactions` : type (`credit`, `redeem`, `adjust`), montant signé, référence unique, solde après
+  opération, auteur (`owner`, `cashier`, `system`), horodatage.
+- `cashier_devices` : statut (`pending`, `active`, `revoked`), hachages du jeton d'activation et du
+  jeton d'appareil, dernière activité.
+- `subscriptions` : formule (`monthly`, `annual`), statut, fin de période, résiliation programmée.
+
+Le schéma complet est dans `src/db/schema.ts` et la migration SQL dans
+`drizzle/0000_black_chronomancer.sql`.
+
+---
+
+## Sécurité et vie privée
+
+- **Mots de passe** : hachage `scrypt` avec sel aléatoire ; comparaison en temps constant.
+- **Sessions** : jeton aléatoire de 32 octets, seul son SHA-256 est en base, cookie `httpOnly`,
+  `SameSite=Lax`, `Secure` en production, expiration de 30 jours.
+- **Jetons** : liens d'activation caissier et liens de réinitialisation hachés en SHA-256 en base ;
+  expiration et usage unique vérifiés à chaque requête.
+- **Cloisonnement** : chaque requête commerçant est scopée par l'adhésion (`merchant_members`) et le
+  point de vente ; le terminal caissier ne peut appeler que les routes `/api/cashier/*` et la page
+  `/cashier`. Le cookie caissier ne donne aucun accès aux pages commerçant.
+- **Données clients** : e-mails chiffrés AES-256-GCM + empreinte HMAC ; jamais renvoyés dans le
+  back-office ni dans l'export CSV. Le seed utilise des adresses fictives `@example.ma`.
+- **Formulaires** : validation serveur systématique, messages d'erreur par champ, champ piège
+  (honeypot) sur l'inscription, consentements versionnés (`TERMS_VERSION`, `PRIVACY_VERSION`).
+- **En-têtes et cookies** : cookies `httpOnly` ; aucune clé secrète n'est exposée au navigateur.
+- **Limites connues de la démo** : pas de limitation de débit par IP, pas de CAPTCHA, pas de file
+  d'e-mails transactionnels — à ajouter avant une mise en production réelle.
+
+---
+
+## Tests et captures
+
+```bash
+npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
+npm run test:e2e                  # 12 tests, un seul worker (base SQLite partagée)
+npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
+```
+
+Les tests démarrent automatiquement le serveur de développement s'il n'écoute pas déjà sur
+`http://localhost:3000` (`BASE_URL` permet de cibler un autre serveur). Avant la suite, ils
+rejouent le seed local pour garantir des résultats reproductibles ; la base de démo contient donc
+après le passage quelques comptes de test et un client supplémentaire. `npm run db:reset` restaure
+l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
+
+| Fichier | Ce qui est vérifié |
+| --- | --- |
+| `e2e/landing.spec.ts` | Page d'accueil : titre, tarifs (gratuit, 249 MAD, 2 490 MAD, mention de paiement simulé), FAQ, bouton démo qui ouvre le tableau de bord |
+| `e2e/auth.spec.ts` | Redirection vers `/login` puis retour sur la page demandée, mauvais identifiants, inscription + onboarding d'un nouveau commerce, déconnexion |
+| `e2e/join-card.spec.ts` | Inscription client → carte web avec QR et code, retour via le même e-mail, consentements obligatoires |
+| `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier |
+| `e2e/rewards.spec.ts` | Ajout, modification, mise en pause, réactivation et suppression d'une récompense |
+| `e2e/subscription.spec.ts` | Activation Pro mensuel, résiliation en fin de période, reprise, passage à l'annuel (sur un compte neuf) |
+
+`npm run screenshots` réinitialise la base de démonstration avant **et** après la capture : les
+visuels correspondent toujours au jeu de données d'origine (Café Zellige, 12 clients). Les captures
+sont prises en 1440×900 sur ordinateur et en 390×844 sur mobile.
+
+---
+
+## Déploiement (Turso + Vercel)
+
+La démo est gratuite à héberger : Vercel (offre Hobby) pour l'application, Turso (offre gratuite)
+pour la base libSQL. Aucun autre service payant n'est requis puisque paiements et e-mails sont
+simulés.
+
+1. **Créer la base Turso**
+
+   ```bash
+   turso db create jaiza
+   turso db show jaiza --url      # → libsql://jaiza-<compte>.turso.io
+   turso db tokens create jaiza   # → jeton à copier dans TURSO_AUTH_TOKEN
+   ```
+
+2. **Préparer et migrer la base** (avec ces variables dans `.env.local` ou l'environnement)
+
+   ```bash
+   DATABASE_URL="libsql://…" TURSO_AUTH_TOKEN="…" npm run db:migrate
+   DATABASE_URL="libsql://…" TURSO_AUTH_TOKEN="…" npm run db:seed   # jeu de démo pour un portfolio public
+   ```
+
+   `db:seed` recrée les données de démonstration (compte `DEMO_EMAIL` / `DEMO_PASSWORD`). Ne
+   l'exécutez pas sur une base contenant de vraies données. `npm run db:reset` refuse volontairement
+   de supprimer une base distante.
+
+3. **Déployer sur Vercel** et renseigner les variables d'environnement de production :
+
+   - `DATABASE_URL`, `TURSO_AUTH_TOKEN`
+   - `AUTH_SECRET`, `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER` (valeurs aléatoires fortes et distinctes)
+   - `NEXT_PUBLIC_APP_URL=https://<votre-domaine>`
+   - `DEMO_EMAIL`, `DEMO_PASSWORD` (les mêmes que lors du seed)
+
+   Le build est le `next build` standard (`npm run build`). Les migrations ne sont pas jouées
+   automatiquement au build : lancez `npm run db:migrate` avant le premier déploiement et après
+   chaque nouvelle migration.
+
+4. Vérifier `/api/health` (doit répondre `{"ok":true,"db":"up",…}`), puis parcourir
+   `/j/cafe-zellige` et l'espace commerçant.
+
+---
+
+## Limites de la démo et pistes
+
+**Volontairement simulé ou hors périmètre**
+
+- Paiements : aucun prestataire n'est appelé ; l'abonnement Pro est un simple état en base avec une
+  date d'échéance. En production, une session de paiement (Stripe ou équivalent) et un webhook
+  signé activeraient l'abonnement après confirmation.
+- E-mails : aucun envoi réel ; le lien de réinitialisation de mot de passe est affiché directement
+  dans l'interface après la demande.
+- Un seul point de vente par commerce (le schéma gère déjà `locations` et `merchant_members`).
+- Apple Wallet / Google Wallet non inclus (comptes développeurs payants et clés spécifiques requis).
+
+**Feuille de route**
+
+- Paiements réels et facturation, e-mails transactionnels (Brevo/Resend), limite de débit par IP.
+- Passes Apple Wallet et Google Wallet, application installable (PWA) et notifications.
+- Multi-points de vente, rôles gérants, import de fichiers clients, campagnes et relances.
+- API publique versionnée et webhooks sortants pour les intégrations caisse.
+
+---
+
+## Licence
+
+Projet portfolio indépendant, sans affiliation à un éditeur existant. Code et identité visuelle
+originaux. Polices Google Fonts : Fraunces, Inter et IBM Plex Sans Arabic. Icônes : Lucide.

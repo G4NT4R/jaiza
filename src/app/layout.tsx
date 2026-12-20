@@ -1,0 +1,61 @@
+import type { Metadata, Viewport } from "next";
+import { Fraunces, IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
+import type { ReactNode } from "react";
+import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
+
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "600", "700"],
+  variable: "--font-plex-arabic",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "Jaiza — Chaque visite a sa récompense",
+    template: "%s · Jaiza",
+  },
+  description:
+    "Jaiza transforme votre comptoir en programme de fidélité : une carte sur le téléphone de vos clients, un QR à scanner, des récompenses qui se débloquent. Gratuit jusqu'à 30 clients.",
+  applicationName: "Jaiza",
+  keywords: ["fidélité", "carte de fidélité", "tampons", "points", "Maroc", "commerce de proximité", "Jaiza"],
+  openGraph: {
+    title: "Jaiza — Chaque visite a sa récompense",
+    description:
+      "Le programme de fidélité des commerces de proximité au Maroc. Une carte sur le téléphone, un QR au comptoir, des récompenses concrètes.",
+    siteName: "Jaiza",
+    locale: "fr_MA",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Jaiza — Chaque visite a sa récompense",
+    description: "La carte de fidélité de vos clients, sur leur téléphone. Gratuit jusqu'à 30 clients.",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#FBF7F0",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="fr" className={`${inter.variable} ${fraunces.variable} ${plexArabic.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
+}

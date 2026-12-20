@@ -1,0 +1,798 @@
+import "server-only";
+
+import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { db } from "@/db";
+import {
+  clients,
+  consents,
+  locations,
+  merchants,
+  programs,
+  rewards,
+  subscriptions,
+  transactions,
+  type Client,
+  type Location,
+  type Merchant,
+  type Program,
+  type Reward,
+  type Transaction,
+} from "@/db/schema";
+import { isSubscriptionActive, type TerminalContext } from "./auth";
+import {
+  FREE_CLIENT_LIMIT,
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+} from "./constants";
+import {
+  encryptEmail,
+  generateClientCode,
+  hashEmail,
+  hashToken,
+  normalizeClientCode,
+  randomToken,
+} from "./crypto";
+import { AppError } from "./errors";
+import { dayKey, dayLabel } from "./format";
+import { summarizeRewards, type RewardSummary, type RewardView } from "./reward-summary";
+
+export { summarizeRewards };
+export type { RewardSummary, RewardView };
+
+/* ------------------------------------------------------------------ */
+/* Reward helpers                                                       */
+/* ------------------------------------------------------------------ */
+
+function toRewardView(r: Reward): RewardView {
+  return { id: r.id, title: r.title, description: r.description, cost: r.cost };
+}
+
+export async function listActiveRewards(locationId: string): Promise<RewardView[]> {
+  const rows = await db
+    .select()
+    .from(rewards)
+    .where(and(eq(rewards.locationId, locationId), eq(rewards.active, true)))
+    .orderBy(asc(rewards.cost), asc(rewards.position), asc(rewards.createdAt));
+  return rows.map(toRewardView);
+}
+
+export async function listAllRewards(locationId: string) {
+  return db
+    .select()
+    .from(rewards)
+    .where(eq(rewards.locationId, locationId))
+    .orderBy(asc(rewards.position), asc(rewards.cost), asc(rewards.createdAt));
+}
+
+/* ------------------------------------------------------------------ */
+/* Public program context (join page, card page)                        */
+/* ------------------------------------------------------------------ */
+
+export type PublicProgram = {
+  merchant: Merchant;
+  location: Location;
+  program: Program;
+  rewards: RewardView[];
+  isPro: boolean;
+};
+
+async function isMerchantPro(merchantId: string) {
+  const rows = await db
+    .select()
+    .from(subscriptions)
+    .where(eq(subscriptions.merchantId, merchantId))
+    .limit(1);
+  return isSubscriptionActive(rows[0] ?? null);
+}
+
+export async function getPublicProgramBySlug(slug: string): Promise<PublicProgram | null> {
+  const rows = await db
+    .select({ merchant: merchants, location: locations, program: programs })
+    .from(merchants)
+    .innerJoin(locations, eq(locations.merchantId, merchants.id))
+    .innerJoin(programs, eq(programs.locationId, locations.id))
+    .where(eq(merchants.slug, slug))
+    .orderBy(asc(locations.createdAt))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return null;
+  const [rewardRows, isPro] = await Promise.all([
+    listActiveRewards(row.location.id),
+    isMerchantPro(row.merchant.id),
+  ]);
+  return { ...row, rewards: rewardRows, isPro };
+}
+
+/* ------------------------------------------------------------------ */
+/* Client snapshots                                                     */
+/* ------------------------------------------------------------------ */
+
+export type ClientSnapshot = {
+  id: string;
+  code: string;
+  balance: number;
+  visitsCount: number;
+  createdAt: number;
+  lastVisitAt: number | null;
+  summary: RewardSummary;
+};
+
+function toSnapshot(client: Client, rewardList: RewardView[]): ClientSnapshot {
+  return {
+    id: client.id,
+    code: client.code,
+    balance: client.balance,
+    visitsCount: client.visitsCount,
+    createdAt: client.createdAt,
+    lastVisitAt: client.lastVisitAt,
+    summary: summarizeRewards(client.balance, rewardList),
+  };
+}
+
+async function snapshotForLocation(locationId: string, client: Client): Promise<ClientSnapshot> {
+  const rewardList = await listActiveRewards(locationId);
+  return toSnapshot(client, rewardList);
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  const e = error as { code?: string; message?: string };
+  const text = `${e?.code ?? ""} ${e?.message ?? ""}`;
+  return /UNIQUE|SQLITE_CONSTRAINT/i.test(text);
+}
+
+/* ------------------------------------------------------------------ */
+/* Join flow (public)                                                   */
+/* ------------------------------------------------------------------ */
+
+export type JoinInput = {
+  slug: string;
+  email?: string | null;
+  termsAccepted: boolean;
+  privacyAccepted: boolean;
+  marketingOptIn?: boolean;
+};
+
+export type JoinResult = {
+  token: string;
+  code: string;
+  existed: boolean;
+  merchantName: string;
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+class CodeCollision extends Error {}
+
+/**
+ * Creates a client card (or restores it when the email already has one).
+ * The 30-client free gate is enforced here, server-side, for new cards only.
+ */
+export async function joinClient(input: JoinInput): Promise<JoinResult> {
+  const context = await getPublicProgramBySlug(input.slug);
+  if (!context) throw new AppError("not_found", 404);
+  if (input.termsAccepted !== true || input.privacyAccepted !== true) {
+    throw new AppError("consent_required", 400);
+  }
+
+  let email: string | null = null;
+  if (context.program.collectEmail && input.email && input.email.trim().length > 0) {
+    email = input.email.trim().toLowerCase();
+    if (email.length > 254 || !EMAIL_RE.test(email)) throw new AppError("invalid_email", 400);
+  }
+  const emailHash = email ? hashEmail(email) : null;
+  const emailCiphertext = email ? encryptEmail(email) : null;
+  const marketingOptIn = Boolean(input.marketingOptIn);
+  const now = Date.now();
+
+  const restore = async (existing: Client): Promise<JoinResult> => {
+    const token = randomToken(24);
+    await db.transaction(async (tx) => {
+      await tx
+        .update(clients)
+        .set({ cardTokenHash: hashToken(token) })
+        .where(eq(clients.id, existing.id));
+      await tx.insert(consents).values({
+        id: crypto.randomUUID(),
+        clientId: existing.id,
+        termsVersion: TERMS_VERSION,
+        privacyVersion: PRIVACY_VERSION,
+        marketingOptIn,
+        createdAt: now,
+      });
+    });
+    return {
+      token,
+      code: existing.code,
+      existed: true,
+      merchantName: context.merchant.name,
+    };
+  };
+
+  // One card per email per location: bring the existing card back instead of duplicating it.
+  if (emailHash) {
+    const existingRows = await db
+      .select()
+      .from(clients)
+      .where(and(eq(clients.locationId, context.location.id), eq(clients.emailHash, emailHash)))
+      .limit(1);
+    if (existingRows[0]) return restore(existingRows[0]);
+  }
+
+  // The free plan stops at 30 active cards.
+  if (!context.isPro) {
+    const countRows = await db
+      .select({ value: sql<number>`count(*)` })
+      .from(clients)
+      .where(eq(clients.locationId, context.location.id));
+    if ((countRows[0]?.value ?? 0) >= FREE_CLIENT_LIMIT) {
+      throw new AppError("free_limit_reached", 409);
+    }
+  }
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const code = generateClientCode();
+    const token = randomToken(24);
+    const tokenHash = hashToken(token);
+    try {
+      const created = await db.transaction(async (tx) => {
+        // Re-check the gate inside the write transaction to make concurrent joins safe.
+        if (!context.isPro) {
+          const countRows = await tx
+            .select({ value: sql<number>`count(*)` })
+            .from(clients)
+            .where(eq(clients.locationId, context.location.id));
+          if ((countRows[0]?.value ?? 0) >= FREE_CLIENT_LIMIT) {
+            throw new AppError("free_limit_reached", 409);
+          }
+        }
+        const duplicate = await tx
+          .select({ id: clients.id })
+          .from(clients)
+          .where(and(eq(clients.locationId, context.location.id), eq(clients.code, code)))
+          .limit(1);
+        if (duplicate.length > 0) throw new CodeCollision();
+
+        const id = crypto.randomUUID();
+        await tx.insert(clients).values({
+          id,
+          locationId: context.location.id,
+          code,
+          emailHash,
+          emailCiphertext,
+          cardTokenHash: tokenHash,
+          balance: 0,
+          visitsCount: 0,
+          createdAt: now,
+          lastVisitAt: null,
+        });
+        await tx.insert(consents).values({
+          id: crypto.randomUUID(),
+          clientId: id,
+          termsVersion: TERMS_VERSION,
+          privacyVersion: PRIVACY_VERSION,
+          marketingOptIn,
+          createdAt: now,
+        });
+        return { id };
+      });
+      void created;
+      return { token, code, existed: false, merchantName: context.merchant.name };
+    } catch (error) {
+      if (error instanceof CodeCollision) continue;
+      if (isUniqueViolation(error) && emailHash) {
+        const existingRows = await db
+          .select()
+          .from(clients)
+          .where(and(eq(clients.locationId, context.location.id), eq(clients.emailHash, emailHash)))
+          .limit(1);
+        if (existingRows[0]) return restore(existingRows[0]);
+      }
+      throw error;
+    }
+  }
+  throw new AppError("invalid_input", 500, "Impossible de générer un code de carte. Réessayez.");
+}
+
+/* ------------------------------------------------------------------ */
+/* Public card page                                                     */
+/* ------------------------------------------------------------------ */
+
+export type PublicCard = {
+  code: string;
+  balance: number;
+  visitsCount: number;
+  createdAt: number;
+  lastVisitAt: number | null;
+  merchant: Merchant;
+  location: Location;
+  program: Program;
+  rewards: RewardSummary;
+};
+
+export async function getPublicCardByToken(token: string): Promise<PublicCard | null> {
+  if (!token || token.length < 16) return null;
+  const rows = await db
+    .select({ client: clients, merchant: merchants, location: locations, program: programs })
+    .from(clients)
+    .innerJoin(locations, eq(locations.id, clients.locationId))
+    .innerJoin(merchants, eq(merchants.id, locations.merchantId))
+    .innerJoin(programs, eq(programs.locationId, locations.id))
+    .where(eq(clients.cardTokenHash, hashToken(token)))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return null;
+  const activeRewards = await listActiveRewards(row.location.id);
+  return {
+    code: row.client.code,
+    balance: row.client.balance,
+    visitsCount: row.client.visitsCount,
+    createdAt: row.client.createdAt,
+    lastVisitAt: row.client.lastVisitAt,
+    merchant: row.merchant,
+    location: row.location,
+    program: row.program,
+    rewards: summarizeRewards(row.client.balance, activeRewards),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Cashier operations                                                   */
+/* ------------------------------------------------------------------ */
+
+export type CashierLookup = ClientSnapshot & {
+  program: Program;
+  merchantName: string;
+  locationName: string;
+};
+
+function actorFields(ctx: TerminalContext) {
+  return {
+    actorType: ctx.actorType,
+    cashierDeviceId: ctx.actorType === "cashier" ? (ctx.cashierDeviceId ?? null) : null,
+  };
+}
+
+async function findClientByCode(locationId: string, rawCode: string): Promise<Client> {
+  const code = normalizeClientCode(rawCode);
+  if (code.length < 4) throw new AppError("client_not_found", 404);
+  const rows = await db
+    .select()
+    .from(clients)
+    .where(and(eq(clients.locationId, locationId), eq(clients.code, code)))
+    .limit(1);
+  if (!rows[0]) throw new AppError("client_not_found", 404);
+  return rows[0];
+}
+
+export async function lookupClient(ctx: TerminalContext, rawCode: string): Promise<CashierLookup> {
+  const client = await findClientByCode(ctx.locationId, rawCode);
+  const snapshot = await snapshotForLocation(ctx.locationId, client);
+  return {
+    ...snapshot,
+    program: ctx.program,
+    merchantName: ctx.merchant.name,
+    locationName: ctx.location.name,
+  };
+}
+
+function cleanReference(reference: unknown): string {
+  if (typeof reference !== "string") return crypto.randomUUID();
+  const ref = reference.trim();
+  if (ref.length === 0) return crypto.randomUUID();
+  if (ref.length > 100 || !/^[A-Za-z0-9._:-]+$/.test(ref)) {
+    throw new AppError("invalid_reference", 400);
+  }
+  return ref;
+}
+
+export type MutationResult = {
+  status: "credited" | "redeemed" | "adjusted" | "duplicate";
+  snapshot: ClientSnapshot;
+  transactionId: string;
+  amount: number;
+  note: string | null;
+};
+
+async function existingTransaction(locationId: string, reference: string) {
+  const rows = await db
+    .select()
+    .from(transactions)
+    .where(and(eq(transactions.locationId, locationId), eq(transactions.reference, reference)))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+/**
+ * Adds one visit's worth of stamps/points. Idempotent on (location, reference):
+ * retries — including offline sync replays — never double-count a visit.
+ */
+export async function creditClient(
+  ctx: TerminalContext,
+  rawCode: string,
+  rawReference?: unknown,
+): Promise<MutationResult> {
+  const reference = cleanReference(rawReference);
+  const client = await findClientByCode(ctx.locationId, rawCode);
+
+  const duplicateResult = async (existing: Transaction): Promise<MutationResult> => {
+    if (existing.clientId !== client.id) throw new AppError("reference_conflict", 409);
+    const freshRows = await db.select().from(clients).where(eq(clients.id, client.id)).limit(1);
+    const fresh = freshRows[0] ?? client;
+    return {
+      status: "duplicate",
+      snapshot: await snapshotForLocation(ctx.locationId, fresh),
+      transactionId: existing.id,
+      amount: existing.amount,
+      note: existing.note,
+    };
+  };
+
+  const existing = await existingTransaction(ctx.locationId, reference);
+  if (existing) return duplicateResult(existing);
+
+  const amount = ctx.program.creditAmount;
+  const now = Date.now();
+  const note =
+    ctx.program.mode === "stamps"
+      ? `Visite · +${amount} ${amount > 1 ? "tampons" : "tampon"}`
+      : `Visite · +${amount} points`;
+
+  try {
+    const updated = await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(clients)
+        .set({
+          balance: sql`${clients.balance} + ${amount}`,
+          visitsCount: sql`${clients.visitsCount} + 1`,
+          lastVisitAt: now,
+        })
+        .where(eq(clients.id, client.id))
+        .returning();
+      const row = rows[0];
+      if (!row) throw new AppError("client_not_found", 404);
+      const txId = crypto.randomUUID();
+      await tx.insert(transactions).values({
+        id: txId,
+        locationId: ctx.locationId,
+        clientId: client.id,
+        type: "credit",
+        amount,
+        balanceAfter: row.balance,
+        rewardId: null,
+        note,
+        reference,
+        ...actorFields(ctx),
+        createdAt: now,
+      });
+      return { row, txId };
+    });
+    return {
+      status: "credited",
+      snapshot: await snapshotForLocation(ctx.locationId, updated.row),
+      transactionId: updated.txId,
+      amount,
+      note,
+    };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      const raced = await existingTransaction(ctx.locationId, reference);
+      if (raced) return duplicateResult(raced);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Redeems an active reward. Requires a connection (balance is checked server-side)
+ * and is idempotent on (location, reference).
+ */
+export async function redeemClient(
+  ctx: TerminalContext,
+  rawCode: string,
+  rewardId: string,
+  rawReference?: unknown,
+): Promise<MutationResult> {
+  const reference = cleanReference(rawReference);
+  const client = await findClientByCode(ctx.locationId, rawCode);
+
+  const duplicateResult = async (existing: Transaction): Promise<MutationResult> => {
+    if (existing.clientId !== client.id) throw new AppError("reference_conflict", 409);
+    const freshRows = await db.select().from(clients).where(eq(clients.id, client.id)).limit(1);
+    return {
+      status: "duplicate",
+      snapshot: await snapshotForLocation(ctx.locationId, freshRows[0] ?? client),
+      transactionId: existing.id,
+      amount: existing.amount,
+      note: existing.note,
+    };
+  };
+
+  const existing = await existingTransaction(ctx.locationId, reference);
+  if (existing) return duplicateResult(existing);
+
+  const rewardRows = await db
+    .select()
+    .from(rewards)
+    .where(and(eq(rewards.id, rewardId), eq(rewards.locationId, ctx.locationId)))
+    .limit(1);
+  const reward = rewardRows[0];
+  if (!reward) throw new AppError("reward_not_found", 404);
+  if (!reward.active) throw new AppError("reward_inactive", 409);
+
+  const now = Date.now();
+  try {
+    const updated = await db.transaction(async (tx) => {
+      // Atomic conditional decrement: two simultaneous redemptions cannot spend the same balance.
+      const rows = await tx
+        .update(clients)
+        .set({ balance: sql`${clients.balance} - ${reward.cost}` })
+        .where(and(eq(clients.id, client.id), gte(clients.balance, reward.cost)))
+        .returning();
+      const row = rows[0];
+      if (!row) throw new AppError("insufficient_balance", 409);
+      const txId = crypto.randomUUID();
+      await tx.insert(transactions).values({
+        id: txId,
+        locationId: ctx.locationId,
+        clientId: client.id,
+        type: "redeem",
+        amount: -reward.cost,
+        balanceAfter: row.balance,
+        rewardId: reward.id,
+        note: reward.title,
+        reference,
+        ...actorFields(ctx),
+        createdAt: now,
+      });
+      return { row, txId };
+    });
+    return {
+      status: "redeemed",
+      snapshot: await snapshotForLocation(ctx.locationId, updated.row),
+      transactionId: updated.txId,
+      amount: -reward.cost,
+      note: reward.title,
+    };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      const raced = await existingTransaction(ctx.locationId, reference);
+      if (raced) return duplicateResult(raced);
+    }
+    throw error;
+  }
+}
+
+/** Manual correction by the owner (from the client detail screen). */
+export async function adjustClient(
+  ctx: TerminalContext,
+  rawCode: string,
+  delta: number,
+  reason: string,
+): Promise<MutationResult> {
+  if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 10_000) {
+    throw new AppError("invalid_amount", 400);
+  }
+  const cleanReason = reason.trim();
+  if (cleanReason.length < 2 || cleanReason.length > 120) {
+    throw new AppError("invalid_reason", 400);
+  }
+  const client = await findClientByCode(ctx.locationId, rawCode);
+  const now = Date.now();
+  const reference = `adjust:${crypto.randomUUID()}`;
+  const note = `Ajustement manuel · ${cleanReason}`;
+  try {
+    const updated = await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(clients)
+        .set({ balance: sql`${clients.balance} + ${delta}` })
+        .where(and(eq(clients.id, client.id), sql`${clients.balance} + ${delta} >= 0`))
+        .returning();
+      const row = rows[0];
+      if (!row) throw new AppError("insufficient_balance", 409);
+      const txId = crypto.randomUUID();
+      await tx.insert(transactions).values({
+        id: txId,
+        locationId: ctx.locationId,
+        clientId: client.id,
+        type: "adjust",
+        amount: delta,
+        balanceAfter: row.balance,
+        rewardId: null,
+        note,
+        reference,
+        ...actorFields(ctx),
+        createdAt: now,
+      });
+      return { row, txId };
+    });
+    return {
+      status: "adjusted",
+      snapshot: await snapshotForLocation(ctx.locationId, updated.row),
+      transactionId: updated.txId,
+      amount: delta,
+      note,
+    };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      // Extremely unlikely (UUID reference); surface as generic failure.
+      throw new AppError("invalid_input", 500);
+    }
+    throw error;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Merchant reads                                                       */
+/* ------------------------------------------------------------------ */
+
+export async function listClientsForLocation(locationId: string, query?: string) {
+  const q = (query ?? "").trim().toUpperCase();
+  const rewardList = await listActiveRewards(locationId);
+  let rows: Client[];
+  if (q.length > 0) {
+    const normalized = normalizeClientCode(q);
+    const pattern = `%${normalized.replace(/^C-/, "")}%`;
+    rows = await db
+      .select()
+      .from(clients)
+      .where(and(eq(clients.locationId, locationId), sql`${clients.code} LIKE ${pattern}`))
+      .orderBy(desc(clients.lastVisitAt), desc(clients.createdAt))
+      .limit(100);
+  } else {
+    rows = await db
+      .select()
+      .from(clients)
+      .where(eq(clients.locationId, locationId))
+      .orderBy(desc(clients.lastVisitAt), desc(clients.createdAt))
+      .limit(100);
+  }
+  return rows.map((client) => toSnapshot(client, rewardList));
+}
+
+export async function getClientDetail(locationId: string, rawCode: string) {
+  const client = await findClientByCode(locationId, rawCode);
+  const [rewardList, history] = await Promise.all([
+    listActiveRewards(locationId),
+    db
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.locationId, locationId), eq(transactions.clientId, client.id)))
+      .orderBy(desc(transactions.createdAt))
+      .limit(100),
+  ]);
+  return { snapshot: toSnapshot(client, rewardList), history };
+}
+
+/* ------------------------------------------------------------------ */
+/* Dashboard                                                            */
+/* ------------------------------------------------------------------ */
+
+export type DashboardTransaction = {
+  id: string;
+  type: Transaction["type"];
+  amount: number;
+  balanceAfter: number;
+  note: string | null;
+  createdAt: number;
+  clientCode: string;
+};
+
+export type DashboardData = {
+  totalClients: number;
+  newClients30d: number;
+  returningClients: number;
+  returnRate: number;
+  visits30d: number;
+  rewardsGiven: number;
+  readyCount: number;
+  readyClients: { code: string; balance: number }[];
+  visitsChart: { key: string; label: string; count: number }[];
+  recent: DashboardTransaction[];
+  rewardSummaryForClients: RewardSummary;
+};
+
+export async function getDashboardData(location: Location, activeRewards: RewardView[]): Promise<DashboardData> {
+  const now = Date.now();
+  const since30 = now - 30 * 24 * 60 * 60 * 1000;
+  const days = 14;
+  const since14 = now - days * 24 * 60 * 60 * 1000;
+
+  const [clientRows, tx30, txChart, recentRows] = await Promise.all([
+    db.select().from(clients).where(eq(clients.locationId, location.id)),
+    db
+      .select({ type: transactions.type, createdAt: transactions.createdAt })
+      .from(transactions)
+      .where(and(eq(transactions.locationId, location.id), gte(transactions.createdAt, since30))),
+    db
+      .select({ createdAt: transactions.createdAt })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.locationId, location.id),
+          eq(transactions.type, "credit"),
+          gte(transactions.createdAt, since14),
+        ),
+      ),
+    db
+      .select({
+        id: transactions.id,
+        type: transactions.type,
+        amount: transactions.amount,
+        balanceAfter: transactions.balanceAfter,
+        note: transactions.note,
+        createdAt: transactions.createdAt,
+        clientCode: clients.code,
+      })
+      .from(transactions)
+      .innerJoin(clients, eq(clients.id, transactions.clientId))
+      .where(eq(transactions.locationId, location.id))
+      .orderBy(desc(transactions.createdAt))
+      .limit(8),
+  ]);
+
+  const totalClients = clientRows.length;
+  const returningClients = clientRows.filter((c) => c.visitsCount >= 2).length;
+  const returnRate = totalClients > 0 ? Math.round((returningClients / totalClients) * 100) : 0;
+  const newClients30d = clientRows.filter((c) => c.createdAt >= since30).length;
+  const visits30d = tx30.filter((t) => t.type === "credit").length;
+  const rewardsGiven = tx30.filter((t) => t.type === "redeem").length;
+
+  const summary = summarizeRewards(0, activeRewards);
+  const cheapestCost = summary.active[0]?.cost ?? null;
+  const readyClients =
+    cheapestCost === null
+      ? []
+      : clientRows
+          .filter((c) => c.balance >= cheapestCost)
+          .sort((a, b) => b.balance - a.balance)
+          .map((c) => ({ code: c.code, balance: c.balance }));
+  const readyCount = readyClients.length;
+
+  // Visits per calendar day in the location's timezone (not the server's).
+  const counts = new Map<string, number>();
+  for (const row of txChart) {
+    const key = dayKey(row.createdAt, location.timezone);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const visitsChart: DashboardData["visitsChart"] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const ts = now - i * 24 * 60 * 60 * 1000;
+    const key = dayKey(ts, location.timezone);
+    visitsChart.push({ key, label: dayLabel(ts, location.timezone), count: counts.get(key) ?? 0 });
+  }
+
+  return {
+    totalClients,
+    newClients30d,
+    returningClients,
+    returnRate,
+    visits30d,
+    rewardsGiven,
+    readyCount,
+    readyClients: readyClients.slice(0, 6),
+    visitsChart,
+    recent: recentRows,
+    rewardSummaryForClients: summarizeRewards(cheapestCost ?? 0, activeRewards),
+  };
+}
+
+/**
+ * Client codes CSV export. Deliberately excludes email (and any PII):
+ * the merchant can export their loyalty ledger without exporting contact data.
+ */
+export async function exportClientsCsv(locationId: string): Promise<string> {
+  const rows = await listClientsForLocation(locationId);
+  const lines = [
+    ["code", "solde", "visites", "inscrit_le", "derniere_visite"].join(","),
+    ...rows.map((c) =>
+      [
+        c.code,
+        String(c.balance),
+        String(c.visitsCount),
+        new Date(c.createdAt).toISOString(),
+        c.lastVisitAt ? new Date(c.lastVisitAt).toISOString() : "",
+      ].join(","),
+    ),
+  ];
+  return lines.join("\r\n") + "\r\n";
+}

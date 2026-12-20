@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/lib/auth";
+import { LoginForm } from "../_components/auth-forms";
+
+export const metadata: Metadata = {
+  title: "Connexion",
+  description: "Connectez-vous à votre espace commerçant Jaiza.",
+};
+
+function safeNext(value: string | string[] | undefined): string | undefined {
+  const next = Array.isArray(value) ? value[0] : value;
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return undefined;
+  return next;
+}
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const next = safeNext(sp.next);
+  const user = await getSessionUser();
+  if (user) redirect(next ?? "/dashboard");
+
+  return <LoginForm next={next} nextError={sp.demo === "missing"} />;
+}
