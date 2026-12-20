@@ -10,18 +10,23 @@ récompense en quelques secondes — sans application à installer, sans carte e
 Ce dépôt est un **projet portfolio** : démo gratuite, code et identité visuelle originaux.
 Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée, aucun e-mail envoyé).
 
+**Démo en ligne : [jaiza-six.vercel.app](https://jaiza-six.vercel.app)** — compte de démonstration
+`demo@jaiza.app` / `demo1234` (ou le bouton **Essayer la démo** sur l'accueil).
+
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Drizzle + libSQL](https://img.shields.io/badge/Drizzle-libSQL%20%2F%20SQLite-0D5C4B)](https://orm.drizzle.team)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev)
+[![Démo en ligne](https://img.shields.io/badge/Démo%20en%20ligne-jaiza--six.vercel.app-0D5C4B?logo=vercel&logoColor=white)](https://jaiza-six.vercel.app)
 
 > **EN — Summary.** Jaiza is an original, French-first loyalty-card SaaS demo for Moroccan counter
 > businesses: public join page, client web card, cashier terminal with camera scan and offline
 > queue, rewards, client book, dashboard KPIs, and a 30-client free gate lifted by a simulated Pro
 > subscription (249 MAD/month or 2 490 MAD/year). Built with Next.js 16 App Router, TypeScript,
-> Tailwind CSS v4, Drizzle ORM and SQLite/libSQL (Turso-ready). Payments and emails are simulated.
+> Tailwind CSS v4, Drizzle ORM and SQLite/libSQL on Turso. Payments and emails are simulated.
+> **Live demo:** https://jaiza-six.vercel.app (`demo@jaiza.app` / `demo1234`).
 
 ---
 
@@ -323,7 +328,14 @@ La démo est gratuite à héberger : Vercel (offre Hobby) pour l'application, Tu
 pour la base libSQL. Aucun autre service payant n'est requis puisque paiements et e-mails sont
 simulés.
 
+> **Démo actuelle :** [jaiza-six.vercel.app](https://jaiza-six.vercel.app), déployée depuis ce dépôt
+> sur Vercel (Hobby) avec une base Turso `jaiza` en `aws-eu-central-1`. Le QR code et les liens
+> d'activation utilisent `NEXT_PUBLIC_APP_URL`.
+
 1. **Créer la base Turso**
+
+   Sur macOS/Linux (ou WSL sous Windows), avec la [CLI Turso](https://docs.turso.tech/cli/installation) ;
+   sur Windows sans WSL, créez la base `jaiza` et un jeton depuis https://app.turso.tech :
 
    ```bash
    turso db create jaiza
@@ -351,7 +363,10 @@ simulés.
 
    Le build est le `next build` standard (`npm run build`). Les migrations ne sont pas jouées
    automatiquement au build : lancez `npm run db:migrate` avant le premier déploiement et après
-   chaque nouvelle migration.
+   chaque nouvelle migration. Avec la CLI Vercel : `vercel link`, `vercel env add …`, puis
+   `vercel deploy --prod` (ou connectez le dépôt GitHub au projet pour déployer à chaque push). Un
+   fichier `.vercelignore` exclut déjà `.env*`, `data/`, `replica/` et les rapports de test de
+   l'envoi.
 
 4. Vérifier `/api/health` (doit répondre `{"ok":true,"db":"up",…}`), puis parcourir
    `/j/cafe-zellige` et l'espace commerçant.

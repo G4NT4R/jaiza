@@ -1,0 +1,9 @@
+# Files never uploaded with a CLI deployment (the app reads config from Vercel env vars).
+.env*
+!.env.example
+.vercel
+data/
+replica/
+test-results/
+playwright-report/
+*.tsbuildinfo
