@@ -1,0 +1,166 @@
+# Feuille de route — Jaiza
+
+Cette feuille de route liste les évolutions prévues après la démo portfolio. Elle est pensée pour
+avancer **une tâche par jour** : chaque entrée est assez petite pour tenir dans un commit (ou une
+petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
+
+> La démo actuelle reste volontairement gratuite : paiements et e-mails sont simulés. Les
+> intégrations réelles sont regroupées en fin de document.
+
+## Principes
+
+- **Un thème par jour.** Une branche ou un commit direct sur `main`, un seul sujet à la fois.
+- **Definition of Done** pour chaque tâche :
+  - `npx tsc --noEmit`, `npm run lint`, `npm run build` verts ;
+  - tests Playwright ajoutés ou mis à jour, suite complète verte ;
+  - captures `docs/screenshots/` régénérées si l'interface change ;
+  - `README.md` / cette feuille de route mis à jour ;
+  - aucun nom, logo, texte ou asset d'un autre produit (balayage de marque) ;
+  - push sur `main` → déploiement Vercel automatique, `/api/health` vérifié.
+- **Contributions réelles uniquement.** Pas de commits vides : chaque point coché correspond à du
+  code, des tests ou de la documentation livrés.
+
+## Design & expérience
+
+### 1. Mode sombre
+
+- [ ] Extraire les couleurs en jetons CSS (`--surface`, `--ink`, `--accent`…) pour light et dark.
+- [ ] Ajouter un sélecteur clair / sombre / système (en-tête + réglages), sans flash au chargement.
+- [ ] Auditer chaque écran : accueil, tableau de bord, clients, carte web, terminal caissier,
+      pages légales. Le QR et l'affiche imprimée restent sur fond clair.
+- [ ] Vérifier les contrastes WCAG AA dans les deux thèmes.
+- [ ] Test Playwright de persistance + captures sombres.
+
+### 2. En-tête « verre » arrondi
+
+- [ ] Définir le style : barre flottante collante, surface translucide, `backdrop-blur`, coins
+      `rounded-full`, bordure fine et ombre douce, dans la palette Jaiza.
+- [ ] Appliquer à l'accueil et aux pages publiques (carte, inscription).
+- [ ] Appliquer à l'espace commerçant (barre supérieure) + menu mobile en panneau.
+- [ ] Variante sombre, repli `prefers-reduced-transparency`, contraste vérifié.
+- [ ] Captures + test de navigation mobile.
+
+### 3. Micro-interactions et finitions
+
+- [ ] Squelettes de chargement, états vides soignés, pages 404 et 500 personnalisées.
+- [ ] Système de toasts, états pressés/survol, transitions douces.
+- [ ] Confettis à la remise d'une récompense (désactivés avec `prefers-reduced-motion`).
+
+### 4. Studio d'affiches QR
+
+- [ ] Gabarits A4 / A5 avec motifs Jaiza et préréglages de couleurs.
+- [ ] Export PNG et PDF, feuille de style d'impression.
+- [ ] Aperçu mobile du QR avant impression.
+
+## Langues et accessibilité
+
+### 5. Français, arabe et anglais (RTL)
+
+- [ ] Structure de dictionnaires par domaine, sélecteur de langue (en-tête + réglages), français
+      par défaut, préférence conservée en cookie, URLs stables.
+- [ ] Traduire l'espace commerçant (tableau de bord, clients, récompenses, programme, caissiers).
+- [ ] Traduire les pages publiques (accueil, inscription, carte, mentions légales).
+- [ ] Passage au RTL : propriétés logiques (`ms-*`, `me-*`, `ps-*`), `dir="rtl"`, police arabe
+      (IBM Plex Sans Arabic déjà chargée).
+- [ ] Tests de bascule de langue + captures arabes (accueil, carte, terminal).
+
+### 6. Passe d'accessibilité
+
+- [ ] Vérifications axe dans Playwright, navigation clavier complète, focus visible.
+- [ ] Piège de focus dans les modales, libellés `aria` sur les boutons icônes.
+- [ ] Audit de contraste light/dark et ordre de lecture cohérent.
+
+## Produit
+
+### 7. PWA et carte installable
+
+- [ ] Manifeste web, icônes, invite d'installation.
+- [ ] Coque hors ligne, carte client mise en cache, toast « mise à jour disponible ».
+- [ ] Test d'installation et de rechargement hors ligne.
+
+### 8. Récompenses 2.0 et paliers
+
+- [ ] Bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2.
+- [ ] Paliers Bronze / Argent / Or avec seuils et avantages.
+- [ ] Règles affichées dans la page Programme + tests.
+
+### 9. Engagement client (simulations)
+
+- [ ] Segments : inactifs 30 jours et plus, proches d'une récompense, meilleurs clients.
+- [ ] Constructeur de campagne : audience → message → envoi simulé avec statistiques d'aperçu.
+- [ ] Relance « plus qu'un tampon » et notification « récompense prête ».
+
+### 10. Analytique
+
+- [ ] Graphiques visites par jour et par heure, rétention, taux de remise des récompenses.
+- [ ] Meilleurs clients, export CSV et rapport mensuel PDF.
+- [ ] Graphiques SVG légers, sans bibliothèque de charting.
+
+### 11. Multi-points de vente et rôles
+
+- [ ] Activer la table `locations` dans l'interface et le sélecteur de point de vente.
+- [ ] Rôles propriétaire / gérant / caissier, statistiques par point de vente.
+- [ ] Journal d'activité et tests de cloisonnement.
+
+### 12. Terminal caissier
+
+- [ ] Mode douchette USB (saisie clavier rapide), annulation du dernier tampon sous 30 s.
+- [ ] Compteur du jour, retour sonore/haptique réglable.
+- [ ] Recherche rapide par code court.
+
+### 13. Accueil et argumentaire
+
+- [ ] Calculateur interactif (« 200 clients × 4 visites = … »).
+- [ ] Chiffres animés, visite guidée en GIF, image Open Graph dynamique.
+- [ ] `sitemap.xml` et `robots.txt`.
+
+## Ingénierie
+
+### 14. Intégration continue
+
+- [ ] Workflow GitHub Actions sur push/PR : `tsc`, `lint`, `build`, Playwright.
+- [ ] Badge CI dans le README, Dependabot.
+
+### 15. Sécurité et exploitation
+
+- [ ] Limitation de débit sur connexion, inscription et routes caissier.
+- [ ] En-têtes de sécurité (CSP, `Referrer-Policy`, etc.).
+- [ ] Liste des sessions et révocation d'appareils, journal d'audit.
+- [ ] Réinitialisation de mot de passe via boîte simulée (déjà en place) puis e-mail réel.
+
+### 16. Intégrations réelles (optionnel, comptes requis)
+
+- [ ] E-mails transactionnels (Resend ou Brevo).
+- [ ] Paiement Stripe en mode test, puis webhook signé.
+- [ ] Passes Apple Wallet / Google Wallet.
+
+## Cadence proposée (deux semaines)
+
+| Jour | Tâche | Portée de commit |
+| --- | --- | --- |
+| 1 | Ajouter cette feuille de route + issues GitHub | `docs:` |
+| 2 | Jetons de thème et base du mode sombre | `feat(theme):` |
+| 3 | Audit sombre de tous les écrans + tests | `feat(theme):` |
+| 4 | En-tête verre arrondi (accueil + public) | `feat(ui):` |
+| 5 | En-tête espace commerçant + menu mobile + a11y | `feat(ui):` |
+| 6 | Base i18n + sélecteur de langue | `feat(i18n):` |
+| 7 | Traductions arabes + RTL | `feat(i18n):` |
+| 8 | Anglais + pages légales + tests RTL | `feat(i18n):` |
+| 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` |
+| 10 | Workflow CI + badges README | `ci:` |
+| Ensuite | Récompenses 2.0 → analytique → engagement → multi-points de vente → caissier → studio QR | `feat:` |
+
+## Idées en réserve
+
+- Parrainage client et cartes cadeaux.
+- Séries de visites (streaks) et thèmes saisonniers.
+- Partage de la carte par WhatsApp / lien court.
+- Domaine personnalisé par commerce (si un jour hébergement multi-tenant).
+- API publique versionnée et webhooks sortants pour les caisses.
+- Mode « kiosque » tablette pour l'inscription autonome au comptoir.
+
+## Hors périmètre de la démo
+
+- Paiements et e-mails réels : simulés par choix, aucune clé ni carte bancaire requise.
+- Un seul point de vente actif par commerce (le schéma gère déjà plusieurs emplacements).
+- Apple Wallet / Google Wallet : comptes développeurs payants et certificats nécessaires.

@@ -387,6 +387,9 @@ simulés.
 
 **Feuille de route**
 
+> La feuille de route détaillée, découpée en tâches d'une journée avec leur définition de
+> « terminé », est dans **[ROADMAP.md](ROADMAP.md)**.
+
 - Paiements réels et facturation, e-mails transactionnels (Brevo/Resend), limite de débit par IP.
 - Passes Apple Wallet et Google Wallet, application installable (PWA) et notifications.
 - Multi-points de vente, rôles gérants, import de fichiers clients, campagnes et relances.
