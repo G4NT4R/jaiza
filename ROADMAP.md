@@ -84,11 +84,28 @@ petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
 - [ ] Paliers Bronze / Argent / Or avec seuils et avantages.
 - [ ] Règles affichées dans la page Programme + tests.
 
-### 9. Engagement client (simulations)
+### 9. Notifications et automatisations (offre Pro)
 
-- [ ] Segments : inactifs 30 jours et plus, proches d'une récompense, meilleurs clients.
-- [ ] Constructeur de campagne : audience → message → envoi simulé avec statistiques d'aperçu.
-- [ ] Relance « plus qu'un tampon » et notification « récompense prête ».
+Fonctionnalité **réservée à l'offre Pro** (activation simulée comme le reste de l'abonnement) :
+les comptes Gratuit en voient un aperçu verrouillé, les règles ne sont éditables qu'avec un
+abonnement Pro actif.
+
+- [ ] Verrouillage Pro : écran « Automatisations » en aperçu pour les comptes Gratuit, règles
+      éditables et exécutées uniquement avec un abonnement Pro actif.
+- [ ] Segments : inactifs depuis 21 / 30 / 45 jours, proches d'une récompense (un tampon restant),
+      récompense prête ou expirant bientôt, anniversaire, meilleurs clients.
+- [ ] Constructeur de règles : déclencheur → délai → audience (compteur en direct) → canal →
+      message avec variables (`{{prénom}}`, `{{tampons_restants}}`) → aperçu, avec pause / reprise.
+- [ ] Canaux simulés en démo : boîte de réception de la carte web, e-mail et WhatsApp (lien
+      `wa.me` prérempli) ; statistiques d'aperçu (envoyés, ouverts, récompenses remises).
+- [ ] Préférences client par canal sur la carte web, lien de désinscription, plafond de fréquence
+      (1 à 2 messages par mois) et heures calmes.
+- [ ] Journal des envois et anti-doublon : tables `automation_rules`, `automation_runs`,
+      `client_notification_prefs` ; aucune donnée de localisation stockée.
+- [ ] Phase ultérieure : envoi réel par e-mail (Resend/Brevo) et Web Push pour la PWA installée.
+- [ ] Proximité / géorepérage : aperçu « Bientôt » (offre Pro). Nécessite une application mobile
+      native ou une passe Wallet avec localisation (comptes développeurs payants) — hors périmètre
+      web actuel.
 
 ### 10. Analytique
 
@@ -148,7 +165,7 @@ petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
 | 8 | Anglais + pages légales + tests RTL | `feat(i18n):` |
 | 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` |
 | 10 | Workflow CI + badges README | `ci:` |
-| Ensuite | Récompenses 2.0 → analytique → engagement → multi-points de vente → caissier → studio QR | `feat:` |
+| Ensuite | Récompenses 2.0 → analytique → notifications et automatisations (Pro) → multi-points de vente → caissier → studio QR | `feat:` |
 
 ## Idées en réserve
 
