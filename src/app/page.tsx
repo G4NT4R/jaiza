@@ -20,6 +20,7 @@ import { loginDemoAction } from "@/actions/auth";
 import { LoyaltyCard } from "@/components/loyalty-card";
 import { JaizaLogo } from "@/components/logo";
 import { SubmitButton } from "@/components/submit-button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { BRAND_PRESETS } from "@/lib/brand";
 import type { RewardView } from "@/lib/reward-summary";
 
@@ -243,6 +244,7 @@ export default function LandingPage() {
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link href="/login" className="btn btn-ghost btn-sm hidden sm:inline-flex">
               Se connecter
             </Link>
@@ -256,10 +258,7 @@ export default function LandingPage() {
       <main>
         {/* ---------------- Hero ---------------- */}
         <section className="relative">
-          <div
-            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_78%_18%,rgba(221,239,231,0.9)_0%,rgba(251,247,240,0)_70%)]"
-            aria-hidden
-          />
+          <div className="hero-glow pointer-events-none absolute inset-0 -z-10" aria-hidden />
           <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-12 pb-20 lg:grid-cols-[1.04fr_0.96fr] lg:gap-10 lg:pt-20 lg:pb-28">
             <div className="animate-fade-up">
               <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12px] font-medium text-muted shadow-card">
@@ -268,7 +267,7 @@ export default function LandingPage() {
               </span>
               <h1 className="mt-6 font-display text-[2.65rem] leading-[1.04] font-semibold tracking-[-0.02em] text-ink sm:text-6xl lg:text-[4.15rem]">
                 Chaque visite a sa{" "}
-                <span className="relative inline-block text-mint italic">
+                <span className="relative inline-block text-accent italic">
                   récompense.
                   <svg
                     className="absolute -bottom-2 left-0 h-3 w-full text-saffron"
@@ -311,7 +310,7 @@ export default function LandingPage() {
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink">
                 {["Gratuit jusqu'à 30 clients", "Prêt en 5 minutes", "Sans engagement"].map((item) => (
                   <li key={item} className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-mint-soft text-mint">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-mint-soft text-accent">
                       <Check size={12} strokeWidth={3} aria-hidden />
                     </span>
                     {item}
@@ -367,7 +366,7 @@ export default function LandingPage() {
                     </span>
                   ))}
                 </div>
-                <p className="mt-6 mono text-xs font-semibold tracking-[0.18em] text-mint">01</p>
+                <p className="mt-6 mono text-xs font-semibold tracking-[0.18em] text-accent">01</p>
                 <h3 className="mt-2 text-lg font-semibold text-ink">Créez votre programme</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">
                   Tampons ou points, rythme, récompenses, couleur : l&apos;aperçu de la carte se met à
@@ -379,7 +378,7 @@ export default function LandingPage() {
                 <div className="flex h-36 items-center justify-center gap-4 rounded-2xl bg-ivory">
                   <DemoQr />
                   <div className="hidden text-left sm:block">
-                    <p className="text-[11px] font-semibold tracking-[0.16em] text-mint uppercase">Affiche A4</p>
+                    <p className="text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">Affiche A4</p>
                     <p className="mt-1 font-display text-lg leading-tight font-semibold text-ink">
                       Scannez,
                       <br />
@@ -388,7 +387,7 @@ export default function LandingPage() {
                     <p className="mt-1.5 text-[11px] text-muted">Votre QR est prêt à imprimer.</p>
                   </div>
                 </div>
-                <p className="mt-6 mono text-xs font-semibold tracking-[0.18em] text-mint">02</p>
+                <p className="mt-6 mono text-xs font-semibold tracking-[0.18em] text-accent">02</p>
                 <h3 className="mt-2 text-lg font-semibold text-ink">Affichez votre QR</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">
                   Imprimez l&apos;affiche et posez-la au comptoir. Le client scanne, accepte les
@@ -414,7 +413,7 @@ export default function LandingPage() {
                   </div>
                   <p className="text-xs font-medium text-muted">5 / 8 tampons</p>
                 </div>
-                <p className="mt-6 mono text-xs font-semibold tracking-[0.18em] text-mint">03</p>
+                <p className="mt-6 mono text-xs font-semibold tracking-[0.18em] text-accent">03</p>
                 <h3 className="mt-2 text-lg font-semibold text-ink">Un tampon par visite</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">
                   Le caissier scanne la carte — ou tape le code C-XXXXXX. Le compteur grimpe, la
@@ -476,7 +475,7 @@ export default function LandingPage() {
                       </>
                     ) : (
                       <>
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint-soft text-mint">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint-soft text-accent">
                           <Icon size={21} aria-hidden />
                         </span>
                         <h3 className="mt-5 text-lg font-semibold text-ink">{feature.title}</h3>
@@ -509,13 +508,13 @@ export default function LandingPage() {
                     <span
                       key={preset.hex}
                       title={preset.name}
-                      className="h-6 w-6 rounded-full ring-2 ring-white shadow-sm"
+                      className="h-6 w-6 rounded-full ring-2 ring-surface shadow-sm"
                       style={{ background: preset.hex }}
                     />
                   ))}
                   <span className="ml-1 text-xs font-medium text-muted">Vos couleurs</span>
                 </div>
-                <span className="inline-flex items-center gap-2 rounded-full bg-saffron-soft px-3.5 py-2 text-xs font-semibold text-saffron-ink">
+                <span className="inline-flex items-center gap-2 rounded-full bg-saffron-soft px-3.5 py-2 text-xs font-semibold text-saffron-strong">
                   <Sparkles size={13} aria-hidden />
                   Contraste vérifié
                 </span>
@@ -559,7 +558,7 @@ export default function LandingPage() {
 
             <div className="mx-auto mt-12 grid max-w-4xl items-stretch gap-5 md:grid-cols-2">
               <article className="card flex flex-col p-7 sm:p-8">
-                <p className="text-sm font-semibold text-mint">Gratuit</p>
+                <p className="text-sm font-semibold text-accent">Gratuit</p>
                 <div className="mt-4 flex items-end gap-1.5">
                   <span className="font-display text-5xl leading-none font-semibold text-ink">0</span>
                   <span className="pb-1 text-sm font-medium text-muted">MAD / mois</span>
@@ -577,7 +576,7 @@ export default function LandingPage() {
                     "Tableau de bord et export sans e-mail",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <Check size={16} className="mt-0.5 shrink-0 text-mint" strokeWidth={2.5} aria-hidden />
+                      <Check size={16} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.5} aria-hidden />
                       {item}
                     </li>
                   ))}
@@ -657,7 +656,7 @@ export default function LandingPage() {
                     {item.q}
                     <Plus
                       size={18}
-                      className="shrink-0 text-mint transition duration-300 group-open:rotate-45"
+                      className="shrink-0 text-accent transition duration-300 group-open:rotate-45"
                       aria-hidden
                     />
                   </summary>

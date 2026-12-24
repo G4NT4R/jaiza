@@ -29,7 +29,7 @@ export default async function ScanPage() {
         rewards={activeRewards.map((r) => ({ id: r.id, title: r.title, cost: r.cost }))}
       />
 
-      <div className="mt-6 flex items-start gap-2.5 rounded-2xl bg-mint-mist px-4 py-3.5 text-[13px] leading-6 text-mint-dark ring-1 ring-mint/10">
+      <div className="mt-6 flex items-start gap-2.5 rounded-2xl bg-mint-mist px-4 py-3.5 text-[13px] leading-6 text-accent-strong ring-1 ring-accent/10">
         <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
         <p>
           <span className="font-semibold">Bon à savoir :</span> la caméra fonctionne sur HTTPS ou sur{" "}

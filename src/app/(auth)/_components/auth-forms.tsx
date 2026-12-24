@@ -147,7 +147,7 @@ export function LoginForm({ next, nextError }: { next?: string; nextError?: bool
           <PasswordInput name="password" autoComplete="current-password" />
 
           <div className="flex items-center justify-end">
-            <Link href="/forgot-password" className="text-[13px] font-medium text-mint hover:underline">
+            <Link href="/forgot-password" className="text-[13px] font-medium text-accent hover:underline">
               Mot de passe oublié ?
             </Link>
           </div>
@@ -286,7 +286,7 @@ export function ForgotForm() {
 
   return (
     <div>
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-soft text-mint">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-soft text-accent">
         <KeyRound size={22} aria-hidden />
       </span>
       <h1 className="mt-5 font-display text-[2.1rem] leading-tight font-semibold tracking-[-0.015em] text-ink">
@@ -356,7 +356,7 @@ export function ResetForm({ token }: { token: string }) {
 
   return (
     <div>
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-soft text-mint">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-soft text-accent">
         <KeyRound size={22} aria-hidden />
       </span>
       <h1 className="mt-5 font-display text-[2.1rem] leading-tight font-semibold tracking-[-0.015em] text-ink">

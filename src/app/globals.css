@@ -1,28 +1,147 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Theme primitives — light is the default on :root; .dark swaps the semantic
+ * roles. Brand fills (mint, saffron, plum) stay fixed so cards and buttons keep
+ * their identity; text/accent roles get brighter variants on dark surfaces.
+ */
+:root {
+  color-scheme: light;
+
+  --jaiza-ivory: #fbf7f0;
+  --jaiza-surface: #ffffff;
+  --jaiza-ink: #1c1b18;
+  --jaiza-muted: #5e574d;
+  --jaiza-mint: #0d5c4b;
+  --jaiza-mint-dark: #0a4a3c;
+  --jaiza-mint-soft: #ddefe7;
+  --jaiza-mint-mist: #eff6f2;
+  --jaiza-saffron-soft: #fcefd8;
+  --jaiza-plum-soft: #f3e8f1;
+  --jaiza-line: #e6ded1;
+  --jaiza-line-strong: #7d7468;
+  --jaiza-danger: #b3261e;
+  --jaiza-danger-soft: #fbeae8;
+  --jaiza-danger-fill: #b3261e;
+  --jaiza-success: #17603e;
+  --jaiza-success-soft: #e4f2e9;
+  --jaiza-warning: #8a5a00;
+  --jaiza-warning-soft: #fbf0d9;
+
+  /* Semantic roles used for text, icons and tints on neutral surfaces. */
+  --jaiza-accent: #0d5c4b;
+  --jaiza-accent-strong: #0a4a3c;
+  --jaiza-saffron-strong: #8a5a00;
+  --jaiza-plum-ink: #5b2a56;
+
+  --jaiza-hero-glow: radial-gradient(60% 55% at 78% 18%, rgba(221, 239, 231, 0.9) 0%, rgba(251, 247, 240, 0) 70%);
+  --jaiza-dots: rgba(13, 92, 75, 0.12);
+
+  --jaiza-shadow-card: 0 1px 2px rgba(28, 27, 24, 0.05), 0 2px 8px rgba(28, 27, 24, 0.05);
+  --jaiza-shadow-pop: 0 18px 48px -16px rgba(28, 27, 24, 0.28), 0 8px 20px -12px rgba(28, 27, 24, 0.16);
+  --jaiza-shadow-lift: 0 24px 60px -24px rgba(13, 92, 75, 0.35);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --jaiza-ivory: #12110e;
+  --jaiza-surface: #1c1a16;
+  --jaiza-ink: #f4efe4;
+  --jaiza-muted: #b9b0a2;
+  --jaiza-mint: #0f6b58;
+  --jaiza-mint-dark: #0b5747;
+  --jaiza-mint-soft: #163a33;
+  --jaiza-mint-mist: #14231f;
+  --jaiza-saffron-soft: #3b2c14;
+  --jaiza-plum-soft: #32202f;
+  --jaiza-line: #322e27;
+  --jaiza-line-strong: #8b8174;
+  --jaiza-danger: #ff9d94;
+  --jaiza-danger-soft: #3a1c19;
+  --jaiza-success: #7fdcae;
+  --jaiza-success-soft: #142f22;
+  --jaiza-warning: #f2c879;
+  --jaiza-warning-soft: #372a12;
+
+  --jaiza-accent: #6ed3b6;
+  --jaiza-accent-strong: #a6eedb;
+  --jaiza-saffron-strong: #f4c26b;
+  --jaiza-plum-ink: #e6b9df;
+
+  --jaiza-hero-glow: radial-gradient(60% 55% at 78% 18%, rgba(15, 107, 88, 0.38) 0%, rgba(18, 17, 14, 0) 70%);
+  --jaiza-dots: rgba(110, 211, 182, 0.12);
+
+  --jaiza-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --jaiza-shadow-pop: 0 18px 48px -16px rgba(0, 0, 0, 0.65), 0 8px 20px -12px rgba(0, 0, 0, 0.45);
+  --jaiza-shadow-lift: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+}
+
+/*
+ * Force a light subtree (e.g. the printable QR poster) even when the app is in
+ * dark mode: components inside keep their light tokens and stay print-ready.
+ */
+.theme-light {
+  color-scheme: light;
+
+  --jaiza-ivory: #fbf7f0;
+  --jaiza-surface: #ffffff;
+  --jaiza-ink: #1c1b18;
+  --jaiza-muted: #5e574d;
+  --jaiza-mint: #0d5c4b;
+  --jaiza-mint-dark: #0a4a3c;
+  --jaiza-mint-soft: #ddefe7;
+  --jaiza-mint-mist: #eff6f2;
+  --jaiza-saffron-soft: #fcefd8;
+  --jaiza-plum-soft: #f3e8f1;
+  --jaiza-line: #e6ded1;
+  --jaiza-line-strong: #7d7468;
+  --jaiza-danger: #b3261e;
+  --jaiza-danger-soft: #fbeae8;
+  --jaiza-success: #17603e;
+  --jaiza-success-soft: #e4f2e9;
+  --jaiza-warning: #8a5a00;
+  --jaiza-warning-soft: #fbf0d9;
+  --jaiza-accent: #0d5c4b;
+  --jaiza-accent-strong: #0a4a3c;
+  --jaiza-saffron-strong: #8a5a00;
+  --jaiza-plum-ink: #5b2a56;
+  --jaiza-hero-glow: radial-gradient(60% 55% at 78% 18%, rgba(221, 239, 231, 0.9) 0%, rgba(251, 247, 240, 0) 70%);
+  --jaiza-dots: rgba(13, 92, 75, 0.12);
+  --jaiza-shadow-card: 0 1px 2px rgba(28, 27, 24, 0.05), 0 2px 8px rgba(28, 27, 24, 0.05);
+  --jaiza-shadow-pop: 0 18px 48px -16px rgba(28, 27, 24, 0.28), 0 8px 20px -12px rgba(28, 27, 24, 0.16);
+  --jaiza-shadow-lift: 0 24px 60px -24px rgba(13, 92, 75, 0.35);
+}
+
 @theme inline {
-  /* Colour roles — Jaiza palette (replica/design/tokens.json, WCAG AA checked) */
-  --color-ivory: #fbf7f0;
-  --color-surface: #ffffff;
-  --color-ink: #1c1b18;
-  --color-muted: #5e574d;
-  --color-mint: #0d5c4b;
-  --color-mint-dark: #0a4a3c;
-  --color-mint-soft: #ddefe7;
-  --color-mint-mist: #eff6f2;
+  /* Colour roles mapped to the theme primitives above (WCAG AA checked). */
+  --color-ivory: var(--jaiza-ivory);
+  --color-surface: var(--jaiza-surface);
+  --color-ink: var(--jaiza-ink);
+  --color-muted: var(--jaiza-muted);
+  --color-mint: var(--jaiza-mint);
+  --color-mint-dark: var(--jaiza-mint-dark);
+  --color-mint-soft: var(--jaiza-mint-soft);
+  --color-mint-mist: var(--jaiza-mint-mist);
   --color-saffron: #e8a33d;
-  --color-saffron-soft: #fcefd8;
+  --color-saffron-soft: var(--jaiza-saffron-soft);
   --color-saffron-ink: #2a1e08;
   --color-plum: #5b2a56;
-  --color-plum-soft: #f3e8f1;
-  --color-line: #e6ded1;
-  --color-line-strong: #7d7468;
-  --color-danger: #b3261e;
-  --color-danger-soft: #fbeae8;
-  --color-success: #17603e;
-  --color-success-soft: #e4f2e9;
-  --color-warning: #8a5a00;
-  --color-warning-soft: #fbf0d9;
+  --color-plum-soft: var(--jaiza-plum-soft);
+  --color-line: var(--jaiza-line);
+  --color-line-strong: var(--jaiza-line-strong);
+  --color-danger: var(--jaiza-danger);
+  --color-danger-soft: var(--jaiza-danger-soft);
+  --color-success: var(--jaiza-success);
+  --color-success-soft: var(--jaiza-success-soft);
+  --color-warning: var(--jaiza-warning);
+  --color-warning-soft: var(--jaiza-warning-soft);
+  --color-accent: var(--jaiza-accent);
+  --color-accent-strong: var(--jaiza-accent-strong);
+  --color-saffron-strong: var(--jaiza-saffron-strong);
+  --color-plum-ink: var(--jaiza-plum-ink);
 
   /* Typography */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -30,9 +149,9 @@
   --font-arabic: var(--font-plex-arabic), "Segoe UI", Tahoma, sans-serif;
 
   /* Elevation */
-  --shadow-card: 0 1px 2px rgba(28, 27, 24, 0.05), 0 2px 8px rgba(28, 27, 24, 0.05);
-  --shadow-pop: 0 18px 48px -16px rgba(28, 27, 24, 0.28), 0 8px 20px -12px rgba(28, 27, 24, 0.16);
-  --shadow-lift: 0 24px 60px -24px rgba(13, 92, 75, 0.35);
+  --shadow-card: var(--jaiza-shadow-card);
+  --shadow-pop: var(--jaiza-shadow-pop);
+  --shadow-lift: var(--jaiza-shadow-lift);
 
   /* Motion */
   --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -45,20 +164,20 @@
   }
 
   body {
-    background-color: var(--color-ivory);
-    color: var(--color-ink);
+    background-color: var(--jaiza-ivory);
+    color: var(--jaiza-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: var(--color-saffron);
-    color: var(--color-saffron-ink);
+    background: var(--jaiza-saffron);
+    color: var(--jaiza-saffron-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-mint);
+    outline: 2px solid var(--jaiza-accent);
     outline-offset: 2px;
   }
 
@@ -110,7 +229,7 @@
     @apply bg-mint text-white shadow-[0_10px_24px_-12px_rgba(13,92,75,0.65)] hover:bg-mint-dark active:translate-y-px;
   }
   .btn-secondary {
-    @apply border border-line bg-surface text-ink shadow-card hover:border-mint/40 hover:bg-mint-mist active:translate-y-px;
+    @apply border border-line bg-surface text-ink shadow-card hover:border-accent/40 hover:bg-mint-mist active:translate-y-px;
   }
   .btn-ghost {
     @apply text-ink hover:bg-ink/5 active:translate-y-px;
@@ -119,7 +238,11 @@
     @apply bg-saffron text-saffron-ink shadow-[0_10px_24px_-12px_rgba(232,163,61,0.7)] hover:brightness-95 active:translate-y-px;
   }
   .btn-danger {
-    @apply bg-danger-soft text-danger hover:bg-danger hover:text-white active:translate-y-px;
+    @apply bg-danger-soft text-danger active:translate-y-px;
+  }
+  .btn-danger:hover {
+    background-color: var(--jaiza-danger-fill);
+    color: #ffffff;
   }
   .btn-on-brand {
     @apply border border-white/25 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20;
@@ -130,7 +253,7 @@
     @apply mb-1.5 block text-sm font-medium text-ink;
   }
   .input {
-    @apply w-full rounded-xl border border-line-strong/70 bg-surface px-3.5 py-2.5 text-[15px] text-ink shadow-[inset_0_1px_2px_rgba(28,27,24,0.04)] transition outline-none placeholder:text-muted/65 focus:border-mint focus:ring-4 focus:ring-mint/15 disabled:cursor-not-allowed disabled:bg-ivory disabled:text-muted;
+    @apply w-full rounded-xl border border-line-strong/70 bg-surface px-3.5 py-2.5 text-[15px] text-ink shadow-[inset_0_1px_2px_rgba(28,27,24,0.04)] transition outline-none placeholder:text-muted/65 focus:border-accent focus:ring-4 focus:ring-accent/20 disabled:cursor-not-allowed disabled:bg-ivory disabled:text-muted;
   }
   .input-error {
     @apply border-danger focus:border-danger focus:ring-danger/15;
@@ -142,14 +265,20 @@
     @apply mt-1.5 text-[13px] font-medium text-danger;
   }
   .checkbox {
-    @apply mt-0.5 h-[18px] w-[18px] shrink-0 cursor-pointer rounded-[5px] border-line-strong accent-mint;
+    @apply mt-0.5 h-[18px] w-[18px] shrink-0 cursor-pointer rounded-[5px] border-line-strong accent-accent;
   }
   textarea.input {
     @apply min-h-24 resize-y;
   }
   select.input {
-    @apply appearance-none bg-[length:16px] bg-[right_0.85rem_center] bg-no-repeat pr-10;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E574D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    @apply appearance-none bg-no-repeat pr-10;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--jaiza-muted) 50%),
+      linear-gradient(135deg, var(--jaiza-muted) 50%, transparent 50%);
+    background-position:
+      calc(100% - 18px) calc(50% + 1px),
+      calc(100% - 13px) calc(50% + 1px);
+    background-size: 5px 5px, 5px 5px;
   }
 
   /* ---------------- Surfaces ---------------- */
@@ -160,19 +289,19 @@
     @apply rounded-3xl border border-line bg-surface;
   }
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-mint;
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-accent;
   }
   .badge {
     @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap;
   }
   .badge-mint {
-    @apply bg-mint-soft text-mint;
+    @apply bg-mint-soft text-accent;
   }
   .badge-saffron {
-    @apply bg-saffron-soft text-saffron-ink;
+    @apply bg-saffron-soft text-saffron-strong;
   }
   .badge-plum {
-    @apply bg-plum-soft text-plum;
+    @apply bg-plum-soft text-plum-ink;
   }
   .badge-danger {
     @apply bg-danger-soft text-danger;
@@ -194,14 +323,14 @@
     @apply border-success/20 bg-success-soft text-success;
   }
   .alert-info {
-    @apply border-mint/15 bg-mint-soft/60 text-mint-dark;
+    @apply border-accent/20 bg-mint-soft/60 text-accent-strong;
   }
   .alert-warning {
     @apply border-warning/20 bg-warning-soft text-warning;
   }
 
   .link {
-    @apply font-medium text-mint underline decoration-mint/30 underline-offset-4 transition hover:decoration-mint;
+    @apply font-medium text-accent underline decoration-accent/30 underline-offset-4 transition hover:decoration-accent;
   }
   .table-head {
     @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-muted;
@@ -220,8 +349,11 @@
     background-position: 0 0, 14px 14px;
   }
   .bg-dots-ivory {
-    background-image: radial-gradient(rgba(13, 92, 75, 0.12) 1.2px, transparent 1.2px);
+    background-image: radial-gradient(var(--jaiza-dots) 1.2px, transparent 1.2px);
     background-size: 22px 22px;
+  }
+  .hero-glow {
+    background-image: var(--jaiza-hero-glow);
   }
   .card-pattern {
     background-image:
@@ -330,6 +462,9 @@
 
 /* Printable QR poster: hide the app chrome and let the poster fill the page. */
 @media print {
+  html {
+    color-scheme: light;
+  }
   body {
     background: #ffffff !important;
   }

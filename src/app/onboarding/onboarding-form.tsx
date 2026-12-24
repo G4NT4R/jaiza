@@ -60,7 +60,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
         {/* Votre commerce */}
         <section className="card p-6 sm:p-7">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint-soft text-sm font-bold text-mint">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint-soft text-sm font-bold text-accent">
               1
             </span>
             <h2 className="text-lg font-semibold text-ink">Votre commerce</h2>
@@ -152,7 +152,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
         {/* Votre programme */}
         <section className="card p-6 sm:p-7">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint-soft text-sm font-bold text-mint">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint-soft text-sm font-bold text-accent">
               2
             </span>
             <h2 className="text-lg font-semibold text-ink">Votre programme</h2>
@@ -163,7 +163,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
             <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Mode de fidélité">
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition ${
-                  isStamps ? "border-mint bg-mint-mist" : "border-line bg-surface hover:border-line-strong/50"
+                  isStamps ? "border-accent bg-mint-mist" : "border-line bg-surface hover:border-line-strong/50"
                 }`}
               >
                 <input
@@ -175,11 +175,11 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                     setMode("stamps");
                     setRewardCost(String(goal));
                   }}
-                  className="mt-1 accent-mint"
+                  className="mt-1 accent-accent"
                 />
                 <span>
                   <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                    <Stamp size={16} className="text-mint" aria-hidden />
+                    <Stamp size={16} className="text-accent" aria-hidden />
                     Tampons
                   </span>
                   <span className="mt-1 block text-[13px] leading-5 text-muted">
@@ -189,7 +189,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
               </label>
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition ${
-                  !isStamps ? "border-mint bg-mint-mist" : "border-line bg-surface hover:border-line-strong/50"
+                  !isStamps ? "border-accent bg-mint-mist" : "border-line bg-surface hover:border-line-strong/50"
                 }`}
               >
                 <input
@@ -202,11 +202,11 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                     setRewardCost("100");
                     setCreditAmount((c) => (Number(c) < 10 ? "10" : c));
                   }}
-                  className="mt-1 accent-mint"
+                  className="mt-1 accent-accent"
                 />
                 <span>
                   <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                    <Coins size={16} className="text-mint" aria-hidden />
+                    <Coins size={16} className="text-accent" aria-hidden />
                     Points
                   </span>
                   <span className="mt-1 block text-[13px] leading-5 text-muted">
@@ -324,7 +324,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
         {/* Votre carte */}
         <section className="card p-6 sm:p-7">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint-soft text-sm font-bold text-mint">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint-soft text-sm font-bold text-accent">
               3
             </span>
             <h2 className="text-lg font-semibold text-ink">Votre carte</h2>
@@ -397,7 +397,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                   key={s}
                   type="button"
                   onClick={() => setTagline(s)}
-                  className="cursor-pointer rounded-full border border-line bg-ivory px-3 py-1 text-[12px] text-muted transition hover:border-mint/40 hover:text-ink"
+                  className="cursor-pointer rounded-full border border-line bg-ivory px-3 py-1 text-[12px] text-muted transition hover:border-accent/40 hover:text-ink"
                 >
                   {s}
                 </button>
@@ -442,15 +442,15 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
           <p className="text-sm font-semibold text-ink">Ce que vos clients verront</p>
           <ul className="mt-3 space-y-2.5 text-[13px] leading-5 text-muted">
             <li className="flex gap-2.5">
-              <Check size={15} className="mt-0.5 shrink-0 text-mint" strokeWidth={2.5} aria-hidden />
+              <Check size={15} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.5} aria-hidden />
               Une carte web à leur nom, à garder en favori — sans application à installer.
             </li>
             <li className="flex gap-2.5">
-              <Check size={15} className="mt-0.5 shrink-0 text-mint" strokeWidth={2.5} aria-hidden />
+              <Check size={15} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.5} aria-hidden />
               Un QR personnel à présenter au comptoir pour ajouter {isStamps ? "un tampon" : "des points"}.
             </li>
             <li className="flex gap-2.5">
-              <Check size={15} className="mt-0.5 shrink-0 text-mint" strokeWidth={2.5} aria-hidden />
+              <Check size={15} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.5} aria-hidden />
               La progression vers « {rewardTitle.trim() || "votre récompense"} » visible à chaque visite.
             </li>
           </ul>

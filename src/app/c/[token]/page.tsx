@@ -5,6 +5,7 @@ import Link from "next/link";
 import { db } from "@/db";
 import { cashierDevices, locations, merchants } from "@/db/schema";
 import { JaizaLogo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { normalizeHex } from "@/lib/brand";
 import { hashToken } from "@/lib/crypto";
 import { nowMs } from "@/lib/time";
@@ -43,7 +44,10 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
     <main className="flex min-h-screen flex-col bg-ivory">
       <header className="flex items-center justify-between px-5 py-5 sm:px-8">
         <JaizaLogo href="/" size={30} />
-        <span className="badge badge-neutral">Espace caissier</span>
+        <div className="flex items-center gap-2">
+          <span className="badge badge-neutral">Espace caissier</span>
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className="flex flex-1 items-center justify-center px-4 py-8 sm:py-12">
@@ -73,7 +77,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
 
                 <div className="mt-5 rounded-2xl bg-ivory px-4 py-3.5 text-[12px] leading-5 text-muted ring-1 ring-line">
                   <p className="flex items-start gap-2">
-                    <ShieldCheck size={15} className="mt-0.5 shrink-0 text-mint" aria-hidden />
+                    <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                     <span>
                       Accès limité au comptoir : chercher une carte, ajouter une visite, remettre une
                       récompense. Ni statistiques, ni liste de clients, ni réglages.
@@ -88,7 +92,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
           </section>
         ) : (
           <section className="w-full max-w-md animate-fade-up rounded-[28px] bg-surface p-8 text-center shadow-pop ring-1 ring-line">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-saffron-soft text-saffron-ink">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-saffron-soft text-saffron-strong">
               <Link2Off size={28} aria-hidden />
             </span>
             <h1 className="mt-5 font-display text-[1.9rem] leading-tight font-semibold text-ink">
@@ -110,7 +114,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
         <Link href="/" className="font-semibold text-ink hover:underline">
           jaiza
         </Link>
-        <span className="text-saffron">.</span> — démo portfolio, aucune donnée réelle requise.
+        <span className="text-saffron-strong">.</span> — démo portfolio, aucune donnée réelle requise.
       </footer>
     </main>
   );

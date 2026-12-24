@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { JaizaLogo } from "@/components/logo";
 import { LoyaltyCard } from "@/components/loyalty-card";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Alert } from "@/components/ui/alert";
 import { normalizeHex } from "@/lib/brand";
 import { formatDateLong, initials, progressPercent, unitLabel } from "@/lib/format";
@@ -67,7 +68,10 @@ export default async function CardPage({ params, searchParams }: Props) {
             )}
             <span className="truncate text-sm font-semibold text-ink">{merchant.name}</span>
           </span>
-          <AutoRefresh />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <AutoRefresh />
+          </div>
         </div>
       </header>
 
@@ -141,15 +145,15 @@ export default async function CardPage({ params, searchParams }: Props) {
               </div>
               <div className="mt-5 grid gap-2.5 border-t border-line pt-4 text-[13px] leading-5 text-muted sm:grid-cols-3">
                 <p className="flex items-center gap-2">
-                  <Check size={14} className="text-mint" strokeWidth={3} aria-hidden />
+                  <Check size={14} className="text-accent" strokeWidth={3} aria-hidden />
                   Sans application à installer
                 </p>
                 <p className="flex items-center gap-2">
-                  <Check size={14} className="text-mint" strokeWidth={3} aria-hidden />
+                  <Check size={14} className="text-accent" strokeWidth={3} aria-hidden />
                   Membre depuis le {formatDateLong(card.createdAt)}
                 </p>
                 <p className="flex items-center gap-2">
-                  <Check size={14} className="text-mint" strokeWidth={3} aria-hidden />
+                  <Check size={14} className="text-accent" strokeWidth={3} aria-hidden />
                   {card.visitsCount} {card.visitsCount > 1 ? "visites comptées" : "visite comptée"}
                 </p>
               </div>
@@ -186,7 +190,7 @@ export default async function CardPage({ params, searchParams }: Props) {
                     Ce que vous pouvez débloquer
                   </h2>
                 </div>
-                <Gift size={20} className="shrink-0 text-saffron" aria-hidden />
+                <Gift size={20} className="shrink-0 text-saffron-strong" aria-hidden />
               </div>
 
               {rewards.active.length === 0 ? (
@@ -230,13 +234,13 @@ export default async function CardPage({ params, searchParams }: Props) {
               )}
 
               {balance > goal && rewards.ready ? (
-                <p className="mt-5 rounded-2xl bg-saffron-soft px-4 py-3 text-[13px] leading-5 text-saffron-ink">
+                <p className="mt-5 rounded-2xl bg-saffron-soft px-4 py-3 text-[13px] leading-5 text-saffron-strong">
                   Vous avez plusieurs récompenses disponibles : le comptoir peut en retirer plusieurs à la suite.
                 </p>
               ) : null}
             </section>
 
-            <div className="flex items-start gap-2.5 rounded-2xl bg-mint-mist px-4 py-3.5 text-[12px] leading-5 text-mint-dark ring-1 ring-mint/10">
+            <div className="flex items-start gap-2.5 rounded-2xl bg-mint-mist px-4 py-3.5 text-[12px] leading-5 text-accent-strong ring-1 ring-accent/10">
               <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden />
               <p>
                 Cette page est votre accès personnel : elle contient un jeton secret. Si vous changez de

@@ -96,22 +96,22 @@ export default async function ProgramPage() {
 
           <section className="card p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Info size={16} className="text-mint" aria-hidden />
+              <Info size={16} className="text-accent" aria-hidden />
               Bon à savoir
             </h2>
             <ul className="mt-3 space-y-2.5 text-[13px] leading-6 text-muted">
               <li className="flex gap-2.5">
-                <Gift size={15} className="mt-1 shrink-0 text-saffron" aria-hidden />
+                <Gift size={15} className="mt-1 shrink-0 text-saffron-strong" aria-hidden />
                 Les paliers de récompense se gèrent dans l&apos;onglet « Récompenses ». Le coût le plus bas
                 sert de cible sur la carte.
               </li>
               <li className="flex gap-2.5">
-                <Gift size={15} className="mt-1 shrink-0 text-saffron" aria-hidden />
+                <Gift size={15} className="mt-1 shrink-0 text-saffron-strong" aria-hidden />
                 Modifier le rythme ne touche pas aux soldes déjà cumulés : seules les prochaines visites
                 appliquent le nouveau montant.
               </li>
               <li className="flex gap-2.5">
-                <Gift size={15} className="mt-1 shrink-0 text-saffron" aria-hidden />
+                <Gift size={15} className="mt-1 shrink-0 text-saffron-strong" aria-hidden />
                 Le mode choisi se verrouille dès le premier client inscrit, pour ne jamais mélanger deux
                 unités sur une même carte.
               </li>

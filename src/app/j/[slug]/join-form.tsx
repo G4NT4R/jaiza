@@ -131,7 +131,7 @@ export function JoinForm({
           </SubmitButton>
 
           <div className="flex items-start gap-2.5 text-[12px] leading-5 text-muted">
-            <ShieldCheck size={15} className="mt-0.5 shrink-0 text-mint" aria-hidden />
+            <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
             <p>
               Vous avez déjà une carte ? Utilisez le même e-mail : on vous la retrouve. Sans e-mail,
               aucune donnée de contact n&apos;est demandée — votre carte reste sur ce téléphone.
@@ -139,7 +139,7 @@ export function JoinForm({
           </div>
 
           <p className="flex items-center justify-center gap-2 border-t border-line pt-4 text-[12px] text-muted">
-            <Stamp size={14} className="text-saffron" aria-hidden />1 visite = {creditAmount}{" "}
+            <Stamp size={14} className="text-saffron-strong" aria-hidden />1 visite = {creditAmount}{" "}
             {unitLabel(mode, creditAmount)} · {mode === "stamps" ? "carte à tampons" : "carte à points"}
           </p>
         </form>

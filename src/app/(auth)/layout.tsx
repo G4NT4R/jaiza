@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { JaizaLogo, JaizaMark } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -80,10 +81,13 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <ArrowLeft size={16} aria-hidden />
             Retour à l&apos;accueil
           </Link>
-          <span className="hidden items-center gap-2 text-xs font-medium text-muted sm:inline-flex">
-            <JaizaMark size={22} />
-            jaiza<span className="text-saffron">.</span>
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="hidden items-center gap-2 text-xs font-medium text-muted sm:inline-flex">
+              <JaizaMark size={22} />
+              jaiza<span className="text-saffron-strong">.</span>
+            </span>
+            <ThemeToggle />
+          </div>
         </header>
         <main className="flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
           <div className="w-full max-w-[430px]">{children}</div>

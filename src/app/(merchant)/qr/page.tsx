@@ -87,25 +87,25 @@ export default async function QrPage() {
 
           <section className="card p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Info size={16} className="text-mint" aria-hidden />
+              <Info size={16} className="text-accent" aria-hidden />
               Poser l&apos;affiche au comptoir
             </h2>
             <ul className="mt-3 space-y-3 text-[13px] leading-6 text-muted">
               <li className="flex gap-2.5">
-                <Printer size={15} className="mt-1 shrink-0 text-mint" aria-hidden />
+                <Printer size={15} className="mt-1 shrink-0 text-accent" aria-hidden />
                 Imprimez en A4 portrait (l&apos;affiche ci-contre est déjà formatée). Idéalement en couleur.
               </li>
               <li className="flex gap-2.5">
-                <Smartphone size={15} className="mt-1 shrink-0 text-mint" aria-hidden />
+                <Smartphone size={15} className="mt-1 shrink-0 text-accent" aria-hidden />
                 Placez-la à hauteur de téléphone, près de la caisse ou sur le présentoir à cartes.
               </li>
               <li className="flex gap-2.5">
-                <QrCode size={15} className="mt-1 shrink-0 text-mint" aria-hidden />
+                <QrCode size={15} className="mt-1 shrink-0 text-accent" aria-hidden />
                 Testez le QR avec votre propre téléphone avant de l&apos;afficher.
               </li>
               {!ctx.isPro ? (
                 <li className="flex gap-2.5">
-                  <Info size={15} className="mt-1 shrink-0 text-saffron" aria-hidden />
+                  <Info size={15} className="mt-1 shrink-0 text-saffron-strong" aria-hidden />
                   Offre gratuite : {ctx.merchant.name} peut accueillir jusqu&apos;à 30 clients. Au-delà, les
                   nouvelles inscriptions sont suspendues jusqu&apos;au passage à Pro.
                 </li>
@@ -116,7 +116,7 @@ export default async function QrPage() {
 
         {/* The poster */}
         <div className="print:mx-auto print:w-full print:max-w-[190mm]">
-          <div className="mx-auto max-w-[560px] overflow-hidden rounded-[28px] border border-line bg-white shadow-pop print:max-w-none print:rounded-none print:border-0 print:shadow-none">
+          <div className="theme-light mx-auto max-w-[560px] overflow-hidden rounded-[28px] border border-line bg-white shadow-pop print:max-w-none print:rounded-none print:border-0 print:shadow-none">
             {/* Poster header */}
             <div
               className="card-pattern relative px-8 pt-9 pb-8 text-center text-white"
@@ -197,7 +197,7 @@ export default async function QrPage() {
             <div className="flex items-center justify-between gap-3 border-t border-line px-8 py-4">
               <span className="text-[11px] text-muted">© 2026 {ctx.merchant.name}</span>
               <span className="text-[11px] font-semibold tracking-[-0.02em] text-ink">
-                Propulsé par jaiza<span className="text-saffron">.</span>
+                Propulsé par jaiza<span className="text-saffron-strong">.</span>
               </span>
             </div>
           </div>

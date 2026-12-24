@@ -551,7 +551,7 @@ export function CashierTerminal({
             </p>
 
             {/* Camera viewport */}
-            <div className="relative mt-5 aspect-[4/3] overflow-hidden rounded-3xl bg-ink">
+            <div className="relative mt-5 aspect-[4/3] overflow-hidden rounded-3xl bg-black">
               {camera === "on" || camera === "starting" ? (
                 <>
                   <video
@@ -573,12 +573,12 @@ export function CashierTerminal({
                     </div>
                   </div>
                   {camera === "starting" ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/80 text-white">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 text-white">
                       <Spinner size={22} />
                       <p className="text-sm font-medium">Ouverture de la caméra…</p>
                     </div>
                   ) : (
-                    <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-ink/70 px-3 py-1 text-[12px] font-medium whitespace-nowrap text-white backdrop-blur">
+                    <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-[12px] font-medium whitespace-nowrap text-white backdrop-blur">
                       Placez le QR dans le cadre
                     </span>
                   )}
@@ -775,7 +775,7 @@ export function CashierTerminal({
               {/* Rewards to redeem */}
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Gift size={16} className="text-saffron" aria-hidden />
+                  <Gift size={16} className="text-saffron-strong" aria-hidden />
                   Remettre une récompense
                 </h3>
                 {sortedRewards.length === 0 ? (
@@ -792,7 +792,7 @@ export function CashierTerminal({
                           key={reward.id}
                           className={clsx(
                             "flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5",
-                            affordable ? "border-mint/25 bg-mint-mist" : "border-line bg-surface",
+                            affordable ? "border-accent/25 bg-mint-mist" : "border-line bg-surface",
                           )}
                         >
                           <div className="min-w-0">
@@ -858,7 +858,7 @@ export function CashierTerminal({
           </section>
         ) : (
           <section className="card flex flex-col items-center justify-center px-6 py-12 text-center sm:py-16">
-            <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-mint-soft text-mint">
+            <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-mint-soft text-accent">
               <QrCode size={28} aria-hidden />
             </span>
             <h2 className="mt-5 font-display text-2xl leading-tight font-semibold text-ink">

@@ -52,7 +52,7 @@ export function AdjustForm({
               aria-pressed={direction === "add"}
               className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-3 py-2.5 text-sm font-semibold transition ${
                 direction === "add"
-                  ? "border-mint bg-mint-mist text-mint"
+                  ? "border-accent bg-mint-mist text-accent"
                   : "border-line bg-surface text-muted hover:border-line-strong/50"
               }`}
             >
@@ -65,7 +65,7 @@ export function AdjustForm({
               aria-pressed={direction === "remove"}
               className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-3 py-2.5 text-sm font-semibold transition ${
                 direction === "remove"
-                  ? "border-plum bg-plum-soft text-plum"
+                  ? "border-plum-ink bg-plum-soft text-plum-ink"
                   : "border-line bg-surface text-muted hover:border-line-strong/50"
               }`}
             >

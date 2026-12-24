@@ -100,7 +100,7 @@ export default async function ClientsPage({
 
       {rows.length === 0 ? (
         <div className="card px-6 py-14 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-mint-soft text-mint">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-mint-soft text-accent">
             {q ? <Search size={24} aria-hidden /> : <UserRound size={24} aria-hidden />}
           </span>
           <h2 className="mt-4 font-display text-2xl font-semibold text-ink">
@@ -194,7 +194,7 @@ export default async function ClientsPage({
 
                     <ChevronRight
                       size={17}
-                      className="hidden text-muted transition group-hover:translate-x-0.5 group-hover:text-mint md:block"
+                      className="hidden text-muted transition group-hover:translate-x-0.5 group-hover:text-accent md:block"
                       aria-hidden
                     />
                   </Link>
@@ -206,7 +206,7 @@ export default async function ClientsPage({
       )}
 
       <p className="mt-5 flex items-start gap-2 text-[12px] leading-5 text-muted">
-        <ShieldCheck size={15} className="mt-0.5 shrink-0 text-mint" aria-hidden />
+        <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
         <span>
           Confidentiel par conception : les e-mails clients et les données de contact ne sont jamais affichés
           dans cet espace, ni inclus dans l&apos;export CSV. Celui-ci ne contient que le code, le solde, le

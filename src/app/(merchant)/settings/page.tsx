@@ -1,7 +1,8 @@
-import { ExternalLink, Info, KeyRound, ShieldCheck, UserRound } from "lucide-react";
+import { ExternalLink, Info, KeyRound, ShieldCheck, SunMoon, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { ThemePicker } from "@/components/theme-toggle";
 import { requireMerchant } from "@/lib/auth";
 import { formatDateLong } from "@/lib/format";
 import { PasswordForm, ProfileForm } from "./settings-forms";
@@ -23,7 +24,28 @@ export default async function SettingsPage() {
         <div className="space-y-6">
           <section className="card p-5 sm:p-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-mint-soft text-mint">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-mint-soft text-accent">
+                <SunMoon size={18} aria-hidden />
+              </span>
+              <div>
+                <h2 className="text-lg leading-tight font-semibold text-ink">Apparence</h2>
+                <p className="text-[13px] text-muted">
+                  Choisissez le thème clair, sombre, ou aligné sur votre appareil.
+                </p>
+              </div>
+            </div>
+            <div className="mt-5">
+              <ThemePicker />
+            </div>
+            <p className="mt-3 text-[12px] leading-5 text-muted">
+              Votre préférence est enregistrée sur cet appareil et s&apos;applique à tout l&apos;espace
+              commerçant, y compris le terminal caissier.
+            </p>
+          </section>
+
+          <section className="card p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-mint-soft text-accent">
                 <UserRound size={18} aria-hidden />
               </span>
               <div>
@@ -46,7 +68,7 @@ export default async function SettingsPage() {
 
           <section className="card p-5 sm:p-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-plum-soft text-plum">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-plum-soft text-plum-ink">
                 <KeyRound size={18} aria-hidden />
               </span>
               <div>
@@ -98,7 +120,7 @@ export default async function SettingsPage() {
 
           <section className="card p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <ShieldCheck size={16} className="text-mint" aria-hidden />
+              <ShieldCheck size={16} className="text-accent" aria-hidden />
               Vos données clients
             </h2>
             <ul className="mt-3 space-y-2.5 text-[13px] leading-6 text-muted">
@@ -114,7 +136,7 @@ export default async function SettingsPage() {
             </ul>
           </section>
 
-          <section className="rounded-3xl bg-mint-mist p-5 text-[13px] leading-6 text-mint-dark ring-1 ring-mint/10">
+          <section className="rounded-3xl bg-mint-mist p-5 text-[13px] leading-6 text-accent-strong ring-1 ring-accent/10">
             <p className="flex items-start gap-2.5">
               <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
               <span>

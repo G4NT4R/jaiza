@@ -24,12 +24,12 @@ petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
 
 ### 1. Mode sombre
 
-- [ ] Extraire les couleurs en jetons CSS (`--surface`, `--ink`, `--accent`…) pour light et dark.
-- [ ] Ajouter un sélecteur clair / sombre / système (en-tête + réglages), sans flash au chargement.
-- [ ] Auditer chaque écran : accueil, tableau de bord, clients, carte web, terminal caissier,
+- [x] Extraire les couleurs en jetons CSS (`--surface`, `--ink`, `--accent`…) pour light et dark.
+- [x] Ajouter un sélecteur clair / sombre / système (en-tête + réglages), sans flash au chargement.
+- [x] Auditer chaque écran : accueil, tableau de bord, clients, carte web, terminal caissier,
       pages légales. Le QR et l'affiche imprimée restent sur fond clair.
-- [ ] Vérifier les contrastes WCAG AA dans les deux thèmes.
-- [ ] Test Playwright de persistance + captures sombres.
+- [x] Vérifier les contrastes WCAG AA dans les deux thèmes.
+- [x] Test Playwright de persistance + captures sombres.
 
 ### 2. En-tête « verre » arrondi
 

@@ -59,7 +59,7 @@ export function ProfileForm({
 
       <div className="border-t border-line pt-5">
         <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Building2 size={16} className="text-mint" aria-hidden />
+          <Building2 size={16} className="text-accent" aria-hidden />
           Votre commerce
         </p>
       </div>
@@ -213,7 +213,7 @@ export function PasswordForm() {
           type="checkbox"
           checked={show}
           onChange={(e) => setShow(e.target.checked)}
-          className="h-4 w-4 cursor-pointer accent-mint"
+          className="h-4 w-4 cursor-pointer accent-accent"
         />
         Afficher les mots de passe
       </label>

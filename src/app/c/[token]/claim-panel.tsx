@@ -58,11 +58,11 @@ export function ClaimPanel({ token, deviceName }: { token: string; deviceName: s
 
       <ul className="mt-4 space-y-2 text-[12px] leading-5 text-muted">
         <li className="flex gap-2">
-          <ShieldCheck size={14} className="mt-0.5 shrink-0 text-mint" aria-hidden />
+          <ShieldCheck size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
           Cet appareil gardera l&apos;accès au scanner jusqu&apos;à ce que le responsable le révoque.
         </li>
         <li className="flex gap-2">
-          <Check size={14} className="mt-0.5 shrink-0 text-mint" aria-hidden />
+          <Check size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
           Aucun mot de passe n&apos;est nécessaire : ce lien à usage unique fait office d&apos;invitation.
         </li>
       </ul>

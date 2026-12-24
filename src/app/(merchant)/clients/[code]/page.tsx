@@ -152,7 +152,7 @@ export default async function ClientDetailPage({ params }: Props) {
             <div className="mt-5 rounded-2xl bg-ivory p-4 ring-1 ring-line">
               {ready && featured ? (
                 <p className="flex items-start gap-2.5 text-[13px] leading-6 text-ink">
-                  <Sparkles size={16} className="mt-0.5 shrink-0 text-saffron" aria-hidden />
+                  <Sparkles size={16} className="mt-0.5 shrink-0 text-saffron-strong" aria-hidden />
                   <span>
                     <span className="font-semibold">Récompense prête :</span> « {featured.title} » (
                     {featured.cost} {unitLabel(mode, featured.cost)}). Le client peut la réclamer au
@@ -161,7 +161,7 @@ export default async function ClientDetailPage({ params }: Props) {
                 </p>
               ) : featured ? (
                 <p className="flex items-start gap-2.5 text-[13px] leading-6 text-ink">
-                  <Gift size={16} className="mt-0.5 shrink-0 text-mint" aria-hidden />
+                  <Gift size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                   <span>
                     Encore <span className="font-semibold">{snapshot.summary.remaining}</span>{" "}
                     {unitLabel(mode, snapshot.summary.remaining)} avant « {featured.title} » (
@@ -176,7 +176,7 @@ export default async function ClientDetailPage({ params }: Props) {
             </div>
 
             <p className="mt-4 flex items-start gap-2 text-[12px] leading-5 text-muted">
-              <ShieldCheck size={15} className="mt-0.5 shrink-0 text-mint" aria-hidden />
+              <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
               <span>
                 Aucune donnée de contact n&apos;est affichée ici. Si le client a fourni un e-mail, il est
                 conservé chiffré, uniquement pour retrouver sa carte.
@@ -189,7 +189,7 @@ export default async function ClientDetailPage({ params }: Props) {
         <div className="space-y-5">
           <section className="card p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-plum-soft text-plum">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-plum-soft text-plum-ink">
                 <SlidersHorizontal size={18} aria-hidden />
               </span>
               <div>
@@ -233,10 +233,10 @@ export default async function ClientDetailPage({ params }: Props) {
                 {history.map((tx) => {
                   const meta =
                     tx.type === "credit"
-                      ? { icon: PlusCircle, tint: "bg-mint-soft text-mint", label: "Visite créditée" }
+                      ? { icon: PlusCircle, tint: "bg-mint-soft text-accent", label: "Visite créditée" }
                       : tx.type === "redeem"
-                        ? { icon: Gift, tint: "bg-saffron-soft text-saffron-ink", label: "Récompense remise" }
-                        : { icon: SlidersHorizontal, tint: "bg-plum-soft text-plum", label: "Ajustement" };
+                        ? { icon: Gift, tint: "bg-saffron-soft text-saffron-strong", label: "Récompense remise" }
+                        : { icon: SlidersHorizontal, tint: "bg-plum-soft text-plum-ink", label: "Ajustement" };
                   const Icon = meta.icon;
                   return (
                     <li key={tx.id} className="flex items-start gap-3.5 px-5 py-3.5">

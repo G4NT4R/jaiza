@@ -40,7 +40,7 @@ function RewardForm({
   }, [state, onSaved]);
 
   return (
-    <section className="card animate-fade-up border-mint/30 p-5 sm:p-6">
+    <section className="card animate-fade-up border-accent/30 p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow">{reward ? "Modifier" : "Nouvelle"}</p>
@@ -227,7 +227,7 @@ export function RewardsManager({
 
       {rewards.length === 0 ? (
         <div className="card px-6 py-14 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-saffron-soft text-saffron-ink">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-saffron-soft text-saffron-strong">
             <Gift size={26} aria-hidden />
           </span>
           <h2 className="mt-4 font-display text-2xl font-semibold text-ink">Aucune récompense pour l&apos;instant.</h2>
@@ -247,7 +247,7 @@ export function RewardsManager({
               <div className="flex items-start gap-3.5">
                 <span
                   className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl text-base leading-none font-bold ${
-                    reward.active ? "bg-saffron-soft text-saffron-ink" : "bg-ivory text-muted ring-1 ring-line"
+                    reward.active ? "bg-saffron-soft text-saffron-strong" : "bg-ivory text-muted ring-1 ring-line"
                   }`}
                 >
                   {reward.cost}

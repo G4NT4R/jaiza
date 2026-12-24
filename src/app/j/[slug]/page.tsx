@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { clients } from "@/db/schema";
 import { JaizaLogo, JaizaMark } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { FREE_CLIENT_LIMIT } from "@/lib/constants";
 import { normalizeHex, shadeHex } from "@/lib/brand";
 import { initials, unitLabel } from "@/lib/format";
@@ -57,10 +58,13 @@ export default async function JoinPage({ params }: Props) {
             <JaizaMark size={24} tileColor="#FFFFFF" dotColor={color} />
             Propulsé par Jaiza
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-medium ring-1 ring-white/20">
-            <MapPin size={13} aria-hidden />
-            {merchant.city}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-medium ring-1 ring-white/20">
+              <MapPin size={13} aria-hidden />
+              {merchant.city}
+            </span>
+            <ThemeToggle tone="on-brand" />
+          </div>
         </div>
 
         <div className="mx-auto max-w-6xl px-5 pt-8 pb-24 sm:pt-12 sm:pb-28">
@@ -177,7 +181,7 @@ export default async function JoinPage({ params }: Props) {
                   const Icon = step.icon;
                   return (
                     <li key={step.title} className="flex gap-4">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-soft text-mint">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-soft text-accent">
                         <Icon size={19} aria-hidden />
                       </span>
                       <div>
@@ -204,7 +208,7 @@ export default async function JoinPage({ params }: Props) {
                 <ul className="mt-5 divide-y divide-line">
                   {rewards.map((reward, i) => (
                     <li key={reward.id} className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-saffron-soft text-lg font-semibold text-saffron-ink">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-saffron-soft text-lg font-semibold text-saffron-strong">
                         {reward.cost}
                       </span>
                       <div className="min-w-0 flex-1">

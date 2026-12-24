@@ -212,6 +212,47 @@ async function main() {
     await mobile.getByText("Bienvenue ! Votre carte est prête.").waitFor();
     await capture(mobile, "16-mobile-card.png");
     await mobileContext.close();
+
+    /* -------------------------------- Dark mode ------------------------------ */
+    // The preference is stored in localStorage under "jaiza-theme"; the inline
+    // script in the root layout applies it before first paint.
+    const darkContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      locale: "fr-FR",
+      timezoneId: "Africa/Casablanca",
+      colorScheme: "dark",
+    });
+    await darkContext.addInitScript(() => {
+      try {
+        localStorage.setItem("jaiza-theme", "dark");
+      } catch {
+        /* ignore */
+      }
+    });
+    const dark = await darkContext.newPage();
+    dark.setDefaultTimeout(30_000);
+
+    await open(dark, "/");
+    await capture(dark, "17-dark-landing.png");
+
+    await loginOwner(dark);
+    await open(dark, "/dashboard");
+    await dark.getByRole("heading", { level: 1 }).waitFor();
+    await capture(dark, "18-dark-dashboard.png");
+
+    // The QR poster keeps its always-light surface so it prints as intended.
+    await open(dark, "/qr");
+    await dark.getByRole("heading", { name: "QR & affiche" }).waitFor();
+    await capture(dark, "19-dark-qr.png");
+
+    await open(dark, "/clients");
+    await dark.getByRole("heading", { name: "Clients", exact: true }).waitFor();
+    await capture(dark, "20-dark-clients.png");
+
+    await dark.goto(cardUrl, { waitUntil: "load", timeout: 60_000 });
+    await dark.getByText("Bienvenue ! Votre carte est prête.").waitFor();
+    await capture(dark, "21-dark-card.png");
+    await darkContext.close();
   } finally {
     await browser.close();
   }

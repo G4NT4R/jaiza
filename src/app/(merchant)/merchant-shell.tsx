@@ -21,6 +21,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { logoutAction } from "@/actions/auth";
 import { JaizaLogo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { initials } from "@/lib/format";
 
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
@@ -84,16 +85,19 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 shrink-0 items-center justify-between px-5">
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-5">
         <JaizaLogo href="/dashboard" size={32} />
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-ink/5 lg:hidden"
-          aria-label="Fermer le menu"
-        >
-          <X size={19} aria-hidden />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-ink/5 lg:hidden"
+            aria-label="Fermer le menu"
+          >
+            <X size={19} aria-hidden />
+          </button>
+        </div>
       </div>
 
       <div className="px-4">
@@ -179,7 +183,7 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
                   style={{ width: `${Math.min(100, Math.round((plan.clientCount / plan.freeLimit) * 100))}%` }}
                 />
               </div>
-              <Link href="/subscription" className="mt-3 inline-flex text-[12px] font-semibold text-mint hover:underline">
+              <Link href="/subscription" className="mt-3 inline-flex text-[12px] font-semibold text-accent hover:underline">
                 Passer à Pro →
               </Link>
             </>
@@ -189,7 +193,7 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
         </div>
 
         <div className="mt-3 flex items-center gap-2.5 px-1">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-saffron-soft text-[12px] font-bold text-saffron-ink">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-saffron-soft text-[12px] font-bold text-saffron-strong">
             {initials(user.name)}
           </span>
           <div className="min-w-0 flex-1 leading-tight">
@@ -230,9 +234,12 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
           <Menu size={20} aria-hidden />
         </button>
         <JaizaLogo href="/dashboard" size={26} />
-        <span className="flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-[12px] font-bold text-white" style={{ background: merchant.brandColor }}>
-          {initials(merchant.name)}
-        </span>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <span className="flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-[12px] font-bold text-white" style={{ background: merchant.brandColor }}>
+            {initials(merchant.name)}
+          </span>
+        </div>
       </header>
 
       {/* Mobile drawer */}
@@ -240,7 +247,7 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button
             type="button"
-            className="absolute inset-0 cursor-pointer bg-ink/45 backdrop-blur-[2px]"
+            className="absolute inset-0 cursor-pointer bg-black/45 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
             aria-label="Fermer le menu"
             tabIndex={-1}

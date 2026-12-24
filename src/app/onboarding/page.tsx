@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { JaizaLogo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getAuthContext, getSessionUser } from "@/lib/auth";
 import { nowMs } from "@/lib/time";
 import { OnboardingForm } from "./onboarding-form";
@@ -21,9 +22,12 @@ export default async function OnboardingPage() {
       <header className="border-b border-line/70 bg-ivory/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <JaizaLogo href="/" size={32} />
-          <span className="hidden text-[13px] text-muted sm:block">
-            Connecté en tant que <span className="font-medium text-ink">{user.email}</span>
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-[13px] text-muted sm:block">
+              Connecté en tant que <span className="font-medium text-ink">{user.email}</span>
+            </span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-10 sm:py-14">

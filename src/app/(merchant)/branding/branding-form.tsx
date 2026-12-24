@@ -88,7 +88,7 @@ export function BrandingForm({
         {/* Colour */}
         <section className="card p-5 sm:p-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-mint-soft text-mint">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-mint-soft text-accent">
               <Palette size={18} aria-hidden />
             </span>
             <div>
@@ -246,7 +246,7 @@ export function BrandingForm({
                 key={s}
                 type="button"
                 onClick={() => setTagline(s)}
-                className="cursor-pointer rounded-full border border-line bg-ivory px-3 py-1 text-[12px] text-muted transition hover:border-mint/40 hover:text-ink"
+                className="cursor-pointer rounded-full border border-line bg-ivory px-3 py-1 text-[12px] text-muted transition hover:border-accent/40 hover:text-ink"
               >
                 {s}
               </button>

@@ -226,7 +226,7 @@ export function CashiersManager({
         {/* Create */}
         <section className="card p-5 sm:p-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-mint-soft text-mint">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-mint-soft text-accent">
               <Plus size={18} aria-hidden />
             </span>
             <div>
@@ -292,7 +292,7 @@ export function CashiersManager({
         <section>
           {devices.length === 0 ? (
             <div className="card px-6 py-12 text-center">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-mint-soft text-mint">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-mint-soft text-accent">
                 <Smartphone size={26} aria-hidden />
               </span>
               <h2 className="mt-4 font-display text-2xl font-semibold text-ink">Aucun caissier pour l&apos;instant.</h2>
@@ -322,9 +322,9 @@ export function CashiersManager({
                         className={clsx(
                           "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl",
                           device.status === "active"
-                            ? "bg-mint-soft text-mint"
+                            ? "bg-mint-soft text-accent"
                             : device.status === "pending"
-                              ? "bg-saffron-soft text-saffron-ink"
+                              ? "bg-saffron-soft text-saffron-strong"
                               : "bg-ivory text-muted ring-1 ring-line",
                         )}
                       >
@@ -408,7 +408,7 @@ export function CashiersManager({
             </ul>
           )}
 
-          <ul className="mt-5 space-y-2.5 rounded-2xl bg-mint-mist px-4 py-4 text-[12px] leading-5 text-mint-dark ring-1 ring-mint/10">
+          <ul className="mt-5 space-y-2.5 rounded-2xl bg-mint-mist px-4 py-4 text-[12px] leading-5 text-accent-strong ring-1 ring-accent/10">
             <li className="flex gap-2.5">
               <ShieldCheck size={15} className="mt-0.5 shrink-0" aria-hidden />
               <span>

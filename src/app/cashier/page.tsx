@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CashierTerminal } from "@/components/cashier-terminal";
 import { JaizaLogo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { normalizeHex } from "@/lib/brand";
 import { getAuthContext, getCashierContext } from "@/lib/auth";
 import { listActiveRewards } from "@/lib/loyalty";
@@ -23,11 +24,14 @@ export default async function CashierPage() {
       <main className="flex min-h-screen flex-col bg-ivory">
         <header className="flex items-center justify-between px-5 py-5 sm:px-8">
           <JaizaLogo href="/" size={30} />
-          <span className="badge badge-neutral">Espace caissier</span>
+          <div className="flex items-center gap-2">
+            <span className="badge badge-neutral">Espace caissier</span>
+            <ThemeToggle />
+          </div>
         </header>
         <div className="flex flex-1 items-center justify-center px-4 py-10">
           <section className="w-full max-w-md rounded-[28px] bg-surface p-8 text-center shadow-pop ring-1 ring-line">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-saffron-soft text-saffron-ink">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-saffron-soft text-saffron-strong">
               <Smartphone size={28} aria-hidden />
             </span>
             <h1 className="mt-5 font-display text-[1.9rem] leading-tight font-semibold text-ink">
@@ -95,6 +99,7 @@ export default async function CashierPage() {
               <p className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">Caissier</p>
               <p className="truncate text-[13px] font-semibold text-ink">{cashier.device.name}</p>
             </div>
+            <ThemeToggle />
             <CashierLogoutButton />
           </div>
         </div>
@@ -133,7 +138,7 @@ export default async function CashierPage() {
         <p className="mt-6 text-center text-[12px] leading-5 text-muted">
           Accès caissier limité · {cashier.merchant.name} · Propulsé par{" "}
           <span className="font-semibold text-ink">
-            jaiza<span className="text-saffron">.</span>
+            jaiza<span className="text-saffron-strong">.</span>
           </span>
         </p>
       </main>

@@ -180,21 +180,21 @@ export default async function DashboardPage({
           value={data.totalClients}
           sub={`+${data.newClients30d} au cours des 30 derniers jours`}
           icon={Users}
-          tint="bg-mint-soft text-mint"
+          tint="bg-mint-soft text-accent"
         />
         <KpiCard
           label="Visites · 30 jours"
           value={data.visits30d}
           sub={`${data.rewardsGiven} récompense${data.rewardsGiven > 1 ? "s" : ""} remise${data.rewardsGiven > 1 ? "s" : ""} sur la période`}
           icon={ScanLine}
-          tint="bg-saffron-soft text-saffron-ink"
+          tint="bg-saffron-soft text-saffron-strong"
         />
         <KpiCard
           label="Taux de retour"
           value={`${data.returnRate}%`}
           sub={`${data.returningClients} client${data.returningClients > 1 ? "s" : ""} revenu${data.returningClients > 1 ? "s" : ""} au moins 2 fois`}
           icon={Repeat}
-          tint="bg-plum-soft text-plum"
+          tint="bg-plum-soft text-plum-ink"
         />
         <KpiCard
           label="Récompenses prêtes"
@@ -223,7 +223,7 @@ export default async function DashboardPage({
                 <p className="eyebrow">Au comptoir</p>
                 <h2 className="mt-1 font-display text-xl leading-tight font-semibold text-ink">Prêts à récompenser</h2>
               </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-saffron-soft text-saffron-ink">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-saffron-soft text-saffron-strong">
                 <Sparkles size={19} aria-hidden />
               </span>
             </div>
@@ -247,7 +247,7 @@ export default async function DashboardPage({
                         <span className="badge badge-success">
                           {client.balance} {unitLabel(ctx.program.mode, client.balance)}
                         </span>
-                        <ArrowUpRight size={15} className="text-muted transition group-hover:text-mint" aria-hidden />
+                        <ArrowUpRight size={15} className="text-muted transition group-hover:text-accent" aria-hidden />
                       </span>
                     </Link>
                   </li>
@@ -338,10 +338,10 @@ export default async function DashboardPage({
             {data.recent.map((tx) => {
               const meta =
                 tx.type === "credit"
-                  ? { icon: PlusCircle, tint: "bg-mint-soft text-mint", sign: "+" }
+                  ? { icon: PlusCircle, tint: "bg-mint-soft text-accent", sign: "+" }
                   : tx.type === "redeem"
-                    ? { icon: Gift, tint: "bg-saffron-soft text-saffron-ink", sign: "−" }
-                    : { icon: SlidersHorizontal, tint: "bg-plum-soft text-plum", sign: tx.amount > 0 ? "+" : "−" };
+                    ? { icon: Gift, tint: "bg-saffron-soft text-saffron-strong", sign: "−" }
+                    : { icon: SlidersHorizontal, tint: "bg-plum-soft text-plum-ink", sign: tx.amount > 0 ? "+" : "−" };
               const Icon = meta.icon;
               return (
                 <li key={tx.id}>
@@ -405,13 +405,13 @@ export default async function DashboardPage({
         ].map((item) => {
           const Icon = item.icon;
           return (
-            <Link key={item.href} href={item.href} className="card group block p-5 transition hover:border-mint/40 hover:shadow-lift">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mint-soft text-mint">
+            <Link key={item.href} href={item.href} className="card group block p-5 transition hover:border-accent/40 hover:shadow-lift">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mint-soft text-accent">
                 <Icon size={17} aria-hidden />
               </span>
               <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-ink">
                 {item.title}
-                <ArrowRight size={14} className="text-muted transition group-hover:translate-x-0.5 group-hover:text-mint" aria-hidden />
+                <ArrowRight size={14} className="text-muted transition group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden />
               </p>
               <p className="mt-1 text-[13px] leading-5 text-muted">{item.body}</p>
             </Link>

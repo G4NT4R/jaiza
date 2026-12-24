@@ -38,7 +38,7 @@ export function StampGrid({
               isFilled
                 ? tone === "on-brand"
                   ? "bg-saffron text-saffron-ink shadow-[0_6px_14px_-6px_rgba(0,0,0,0.5)] ring-2 ring-white/25"
-                  : "bg-mint text-white shadow-[0_6px_14px_-8px_rgba(13,92,75,0.8)] ring-2 ring-mint/15"
+                  : "bg-mint text-white shadow-[0_6px_14px_-8px_rgba(13,92,75,0.8)] ring-2 ring-accent/15"
                 : tone === "on-brand"
                   ? "border-2 border-dashed border-white/30 bg-white/5 text-white/50"
                   : "border-2 border-dashed border-line-strong/40 bg-ivory text-muted/50",

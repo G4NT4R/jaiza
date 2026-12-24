@@ -69,7 +69,7 @@ export function ProgramForm({
         <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Mode de fidélité">
           <label
             className={`flex items-start gap-3 rounded-2xl border-2 p-4 transition ${
-              isStamps ? "border-mint bg-mint-mist" : "border-line bg-surface"
+              isStamps ? "border-accent bg-mint-mist" : "border-line bg-surface"
             } ${modeLocked ? "cursor-not-allowed opacity-70" : "cursor-pointer hover:border-line-strong/50"}`}
           >
             <input
@@ -79,11 +79,11 @@ export function ProgramForm({
               checked={isStamps}
               disabled={modeLocked}
               onChange={() => setMode("stamps")}
-              className="mt-1 accent-mint"
+              className="mt-1 accent-accent"
             />
             <span>
               <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Stamp size={16} className="text-mint" aria-hidden />
+                <Stamp size={16} className="text-accent" aria-hidden />
                 Tampons
               </span>
               <span className="mt-1 block text-[13px] leading-5 text-muted">
@@ -93,7 +93,7 @@ export function ProgramForm({
           </label>
           <label
             className={`flex items-start gap-3 rounded-2xl border-2 p-4 transition ${
-              !isStamps ? "border-mint bg-mint-mist" : "border-line bg-surface"
+              !isStamps ? "border-accent bg-mint-mist" : "border-line bg-surface"
             } ${modeLocked ? "cursor-not-allowed opacity-70" : "cursor-pointer hover:border-line-strong/50"}`}
           >
             <input
@@ -103,11 +103,11 @@ export function ProgramForm({
               checked={!isStamps}
               disabled={modeLocked}
               onChange={() => setMode("points")}
-              className="mt-1 accent-mint"
+              className="mt-1 accent-accent"
             />
             <span>
               <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Coins size={16} className="text-mint" aria-hidden />
+                <Coins size={16} className="text-accent" aria-hidden />
                 Points
               </span>
               <span className="mt-1 block text-[13px] leading-5 text-muted">
@@ -157,7 +157,7 @@ export function ProgramForm({
 
           <div>
             <label className="label" htmlFor="program-goal">
-              Cases dessinées sur la carte : <span className="font-semibold text-mint">{stampGoal}</span>
+              Cases dessinées sur la carte : <span className="font-semibold text-accent">{stampGoal}</span>
             </label>
             <input
               id="program-goal"
@@ -168,7 +168,7 @@ export function ProgramForm({
               step={1}
               value={stampGoal}
               onChange={(e) => setStampGoal(Number(e.target.value))}
-              className="mt-3 w-full cursor-pointer accent-mint"
+              className="mt-3 w-full cursor-pointer accent-accent"
               aria-valuemin={STAMP_GOAL_MIN}
               aria-valuemax={STAMP_GOAL_MAX}
               aria-valuenow={stampGoal}

@@ -54,6 +54,18 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
   <img src="docs/screenshots/16-mobile-card.png" alt="Carte de fidélité sur mobile" width="300" />
 </p>
 
+### Mode sombre
+
+Le thème **clair / sombre / système** se choisit depuis l'en-tête ou **Réglages → Apparence**. La
+préférence est enregistrée sur l'appareil et appliquée avant le premier rendu, sans flash. L'affiche
+QR et les zones imprimables restent toujours claires.
+
+| Accueil en mode sombre | Tableau de bord en mode sombre |
+| --- | --- |
+| ![Accueil sombre](docs/screenshots/17-dark-landing.png) | ![Tableau de bord sombre](docs/screenshots/18-dark-dashboard.png) |
+| **QR & affiche : l'affiche reste claire** | **Carte web en mode sombre** |
+| ![QR en mode sombre](docs/screenshots/19-dark-qr.png) | ![Carte web sombre](docs/screenshots/21-dark-card.png) |
+
 ---
 
 ## Ce que couvre la démo
@@ -78,7 +90,8 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
   seule fois), régénération, révocation immédiate. L'offre gratuite inclut 3 appareils actifs.
 - **Abonnement** : Gratuit (0 MAD), Pro mensuel (249 MAD/mois), Pro annuel (2 490 MAD/an, deux mois
   offerts) — activation, résiliation en fin de période, reprise et changement de formule.
-- **Réglages** : profil (nom, e-mail) et changement de mot de passe.
+- **Réglages** : profil (nom, e-mail), changement de mot de passe et apparence (thème clair, sombre
+  ou système).
 
 ### Côté client
 
@@ -125,11 +138,11 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | --- | --- | --- |
 | Application | **Next.js 16.5** (App Router, Server Components, Server Actions), **React 19** | Rendu serveur, mutations typées sans API intermédiaire, un seul déploiement |
 | Langage | **TypeScript 5** strict | Contrats partagés entre actions, routes API et composants |
-| Style | **Tailwind CSS 4** + tokens de design (mint zellige, safran, aubergine, ivoire) | Thème par commerce, responsive, palette vérifiée AA |
+| Style | **Tailwind CSS 4** + tokens de design (mint zellige, safran, aubergine, ivoire) | Thèmes clair et sombre, thème par commerce, responsive, palettes vérifiées AA |
 | Base de données | **SQLite** via **libSQL** (`@libsql/client`) + **Drizzle ORM** | Zéro dépendance locale ; la même URL `libsql://` fonctionne sur **Turso** en production |
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
-| Tests | **Playwright** (12 tests de bout en bout) + captures automatisées | Parcours critiques vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (16 tests de bout en bout) + captures automatisées | Parcours critiques et thème vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -201,7 +214,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 
 ```
 .
-├── e2e/                    # tests Playwright : accueil, auth, inscription, caissier, récompenses, abonnement
+├── e2e/                    # tests Playwright : accueil, auth, thème, inscription, caissier, récompenses, abonnement
 ├── docs/screenshots/       # captures générées par npm run screenshots
 ├── drizzle/                # migration SQL versionnée
 ├── scripts/                # migrate.ts, seed.ts, reset.ts, screenshots.ts
@@ -221,7 +234,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 │   │   └── onboarding/     # assistant de création du programme
 │   ├── components/         # shell commerçant, carte de fidélité, terminal, composants UI
 │   ├── db/                 # schéma Drizzle, client libSQL, migrations
-│   └── lib/                # auth, crypto, fidélité, formatage, marque, file hors ligne, validation
+│   └── lib/                # auth, crypto, fidélité, formatage, marque, thème, file hors ligne, validation
 ├── data/                   # base SQLite locale (ignorée par git)
 ├── playwright.config.ts
 └── next.config.ts

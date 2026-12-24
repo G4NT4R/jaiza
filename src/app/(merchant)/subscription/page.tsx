@@ -137,7 +137,7 @@ export default async function SubscriptionPage({
             <div className="flex items-start gap-3.5">
               <span
                 className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
-                  active ? "bg-plum text-white" : "bg-mint-soft text-mint"
+                  active ? "bg-plum text-white" : "bg-mint-soft text-accent"
                 }`}
               >
                 {active ? <Sparkles size={21} aria-hidden /> : <ShieldCheck size={21} aria-hidden />}
@@ -196,11 +196,11 @@ export default async function SubscriptionPage({
             <div className="border-t border-line bg-ivory/60 px-5 py-4 sm:px-6">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-muted">
                 <span className="flex items-center gap-2">
-                  <Users size={15} className="text-mint" aria-hidden />
+                  <Users size={15} className="text-accent" aria-hidden />
                   <strong className="font-semibold text-ink">{clientCount}</strong> / {FREE_CLIENT_LIMIT} clients
                 </span>
                 <span className="flex items-center gap-2">
-                  <CreditCard size={15} className="text-mint" aria-hidden />
+                  <CreditCard size={15} className="text-accent" aria-hidden />
                   <strong className="font-semibold text-ink">{deviceCount}</strong> / {FREE_CASHIER_LIMIT} caissiers
                 </span>
                 <Link href="/clients" className="link ml-auto inline-flex items-center gap-1">
@@ -236,7 +236,7 @@ export default async function SubscriptionPage({
             <ul className="mt-5 flex-1 space-y-2.5 text-[13px] leading-5 text-ink">
               {FREE_FEATURES.map((f) => (
                 <li key={f} className="flex gap-2.5">
-                  <Check size={15} className="mt-0.5 shrink-0 text-mint" strokeWidth={2.6} aria-hidden />
+                  <Check size={15} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.6} aria-hidden />
                   <span>{f}</span>
                 </li>
               ))}
@@ -258,8 +258,8 @@ export default async function SubscriptionPage({
           </section>
 
           {/* Monthly */}
-          <section className="card flex flex-col border-mint/30 p-6 ring-1 ring-mint/10">
-            <p className="eyebrow text-mint">Pour grandir</p>
+          <section className="card flex flex-col border-accent/30 p-6 ring-1 ring-accent/10">
+            <p className="eyebrow text-accent">Pour grandir</p>
             <h2 className="mt-1 font-display text-2xl leading-tight font-semibold text-ink">Pro · mensuel</h2>
             <p className="mt-3 flex items-baseline gap-1.5">
               <span className="font-display text-[2.6rem] leading-none font-semibold tracking-tight text-ink">
@@ -274,7 +274,7 @@ export default async function SubscriptionPage({
             <ul className="mt-5 flex-1 space-y-2.5 text-[13px] leading-5 text-ink">
               {PRO_FEATURES.map((f) => (
                 <li key={f} className="flex gap-2.5">
-                  <Check size={15} className="mt-0.5 shrink-0 text-mint" strokeWidth={2.6} aria-hidden />
+                  <Check size={15} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.6} aria-hidden />
                   <span>{f}</span>
                 </li>
               ))}
@@ -344,7 +344,7 @@ export default async function SubscriptionPage({
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-2xl">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Info size={16} className="text-saffron" aria-hidden />
+                <Info size={16} className="text-saffron-strong" aria-hidden />
                 Comment ça marche dans cette démo
               </h2>
               <p className="mt-2 text-[13px] leading-6 text-muted">
@@ -360,14 +360,14 @@ export default async function SubscriptionPage({
             </div>
             <dl className="grid shrink-0 gap-3 text-[13px] sm:grid-cols-2 lg:w-[340px] lg:grid-cols-1">
               <div className="flex items-start gap-2.5 rounded-2xl bg-ivory px-4 py-3 ring-1 ring-line">
-                <Clock size={16} className="mt-0.5 shrink-0 text-mint" aria-hidden />
+                <Clock size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                 <div>
                   <dt className="font-semibold text-ink">Sans engagement</dt>
                   <dd className="text-[12px] leading-5 text-muted">Résiliez en un clic, l&apos;accès court jusqu&apos;à la fin de la période.</dd>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 rounded-2xl bg-ivory px-4 py-3 ring-1 ring-line">
-                <CalendarCheck size={16} className="mt-0.5 shrink-0 text-mint" aria-hidden />
+                <CalendarCheck size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                 <div>
                   <dt className="font-semibold text-ink">Vos données restent</dt>
                   <dd className="text-[12px] leading-5 text-muted">Un retour à l&apos;offre gratuite ne supprime ni clients ni soldes.</dd>
