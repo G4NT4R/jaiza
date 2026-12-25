@@ -153,19 +153,19 @@ abonnement Pro actif.
 
 ## Cadence proposée (deux semaines)
 
-| Jour | Tâche | Portée de commit |
-| --- | --- | --- |
-| 1 | Ajouter cette feuille de route + issues GitHub | `docs:` |
-| 2 | Jetons de thème et base du mode sombre | `feat(theme):` |
-| 3 | Audit sombre de tous les écrans + tests | `feat(theme):` |
-| 4 | En-tête verre arrondi (accueil + public) | `feat(ui):` |
-| 5 | En-tête espace commerçant + menu mobile + a11y | `feat(ui):` |
-| 6 | Base i18n + sélecteur de langue | `feat(i18n):` |
-| 7 | Traductions arabes + RTL | `feat(i18n):` |
-| 8 | Anglais + pages légales + tests RTL | `feat(i18n):` |
-| 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` |
-| 10 | Workflow CI + badges README | `ci:` |
-| Ensuite | Récompenses 2.0 → analytique → notifications et automatisations (Pro) → multi-points de vente → caissier → studio QR | `feat:` |
+| Jour | Tâche | Portée de commit | Statut |
+| --- | --- | --- | --- |
+| 1 | Ajouter cette feuille de route + issues GitHub | `docs:` | ✅ |
+| 2 | Jetons de thème et base du mode sombre | `feat(theme):` | ✅ |
+| 3 | Audit sombre de tous les écrans + tests (livré avec le jour 2) | `feat(theme):` | ✅ |
+| 4 | En-tête verre arrondi (accueil + public) | `feat(ui):` | ⏳ |
+| 5 | En-tête espace commerçant + menu mobile + a11y | `feat(ui):` | ⏳ |
+| 6 | Base i18n + sélecteur de langue | `feat(i18n):` | ⏳ |
+| 7 | Traductions arabes + RTL | `feat(i18n):` | ⏳ |
+| 8 | Anglais + pages légales + tests RTL | `feat(i18n):` | ⏳ |
+| 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` | ⏳ |
+| 10 | Workflow CI + badges README | `ci:` | ⏳ |
+| Ensuite | Récompenses 2.0 → analytique → notifications et automatisations (Pro) → multi-points de vente → caissier → studio QR | `feat:` | — |
 
 ## Idées en réserve
 
