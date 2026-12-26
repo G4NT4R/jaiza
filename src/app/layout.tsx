@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
+import { Cairo, Fraunces, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { LOCALE_META } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
@@ -19,10 +19,10 @@ const fraunces = Fraunces({
   display: "swap",
 });
 
-const plexArabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
+const cairo = Cairo({
+  subsets: ["arabic", "latin"],
   weight: ["400", "600", "700"],
-  variable: "--font-plex-arabic",
+  variable: "--font-cairo",
   display: "swap",
 });
 
@@ -64,7 +64,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang={meta.htmlLang}
       dir={meta.dir}
-      className={`${inter.variable} ${fraunces.variable} ${plexArabic.variable}`}
+      className={`${inter.variable} ${fraunces.variable} ${cairo.variable}`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

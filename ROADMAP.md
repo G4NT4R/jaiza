@@ -62,7 +62,7 @@ petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
       identité de la carte, QR, abonnement, réglages, scan) en anglais et en arabe.
 - [ ] Traduire les pages publiques (accueil, inscription, carte, mentions légales).
 - [x] Passage au RTL de l'espace commerçant : propriétés logiques (`ms-*`, `me-*`, `ps-*`, `pe-*`),
-      `dir="rtl"`, police arabe (IBM Plex Sans Arabic) sans interlettrage, icônes miroir.
+      `dir="rtl"`, police arabe (Cairo) sans interlettrage, icônes miroir.
 - [ ] Passage au RTL des pages publiques, de la carte et du terminal caissier.
 - [ ] Tests de bascule de langue + captures arabes des pages publiques (accueil, carte, terminal).
 

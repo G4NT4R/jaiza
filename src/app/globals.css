@@ -161,7 +161,7 @@
   /* Typography */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
-  --font-arabic: var(--font-plex-arabic), "Segoe UI", Tahoma, sans-serif;
+  --font-arabic: var(--font-cairo), "Segoe UI", Tahoma, sans-serif;
 
   /* Elevation */
   --shadow-card: var(--jaiza-shadow-card);
@@ -186,7 +186,7 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Arabic is cursive: use IBM Plex Sans Arabic and never letter-space it. */
+  /* Arabic is cursive: use Cairo and never letter-space it. */
   html[lang="ar"] body,
   html[lang="ar"] .font-display,
   html[lang="ar"] .font-sans,

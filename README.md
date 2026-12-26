@@ -106,7 +106,7 @@ client, récompenses, règles du programme, identité de la carte, QR et affiche
 réglages et page de scan. Le formatage des nombres, montants MAD, dates et unités (tampons / points)
 suit la langue via `src/lib/format.ts` (`Intl`). Le passage au RTL utilise les propriétés logiques
 (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`), les icônes directionnelles se miroitent et le
-texte arabe utilise IBM Plex Sans Arabic sans interlettrage. La traduction des pages publiques
+texte arabe utilise Cairo sans interlettrage. La traduction des pages publiques
 (accueil, inscription, carte, mentions légales) et du terminal caissier arrive à l'étape 8 de la
 feuille de route.
 
@@ -482,4 +482,4 @@ simulés.
 ## Licence
 
 Projet portfolio indépendant, sans affiliation à un éditeur existant. Code et identité visuelle
-originaux. Polices Google Fonts : Fraunces, Inter et IBM Plex Sans Arabic. Icônes : Lucide.
+originaux. Polices Google Fonts : Fraunces, Inter et Cairo. Icônes : Lucide.
