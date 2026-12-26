@@ -157,6 +157,10 @@ async function main() {
     await owner.getByRole("heading", { name: "Abonnement", exact: true }).waitFor();
     await capture(owner, "10-subscription.png");
 
+    await open(owner, "/settings");
+    await owner.getByRole("heading", { name: "Réglages", exact: true }).waitFor();
+    await capture(owner, "27-settings-language.png");
+
     await ownerContext.close();
 
     /* ------------------------------ Cashier phone ---------------------------- */

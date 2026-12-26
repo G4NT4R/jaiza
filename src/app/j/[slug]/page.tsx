@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { clients } from "@/db/schema";
+import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo, JaizaMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FREE_CLIENT_LIMIT } from "@/lib/constants";
@@ -54,11 +55,12 @@ export default async function JoinPage({ params }: Props) {
             Propulsé par <span className="font-semibold">Jaiza</span>
           </span>
         </span>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-ivory px-3 py-1.5 text-[12px] font-medium text-muted ring-1 ring-line">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="hidden items-center gap-1.5 rounded-full bg-ivory px-3 py-1.5 text-[12px] font-medium text-muted ring-1 ring-line sm:inline-flex">
             <MapPin size={13} aria-hidden />
             {merchant.city}
           </span>
+          <LanguageToggle />
           <ThemeToggle />
         </div>
       </header>

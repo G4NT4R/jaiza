@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo, JaizaMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -86,6 +87,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
               <JaizaMark size={22} />
               jaiza<span className="text-saffron-strong">.</span>
             </span>
+            <LanguageToggle />
             <ThemeToggle />
           </div>
         </header>

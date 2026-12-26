@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
 import type { ReactNode } from "react";
+import { LOCALE_META } from "@/lib/i18n/config";
+import { I18nProvider } from "@/lib/i18n/provider";
+import { getLocale } from "@/lib/i18n/server";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -53,10 +56,14 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await getLocale();
+  const meta = LOCALE_META[locale];
+
   return (
     <html
-      lang="fr"
+      lang={meta.htmlLang}
+      dir={meta.dir}
       className={`${inter.variable} ${fraunces.variable} ${plexArabic.variable}`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
@@ -66,7 +73,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             keeps extensions that inject tags into <head> from tripping hydration. */}
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <I18nProvider locale={locale}>{children}</I18nProvider>
+      </body>
     </html>
   );
 }

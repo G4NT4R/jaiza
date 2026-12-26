@@ -1,6 +1,7 @@
 import { ArrowLeft, FileText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -10,6 +11,7 @@ export function LegalShell({ children }: { children: ReactNode }) {
       <header className="glass-header sticky top-3 z-40 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-4xl items-center justify-between gap-2 rounded-full px-3.5 sm:px-4">
         <JaizaLogo href="/" size={30} />
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <LanguageToggle />
           <ThemeToggle />
           <Link
             href="/"

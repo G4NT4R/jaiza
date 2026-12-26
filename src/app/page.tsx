@@ -17,11 +17,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { loginDemoAction } from "@/actions/auth";
+import { LanguageToggle } from "@/components/language-toggle";
 import { LoyaltyCard } from "@/components/loyalty-card";
 import { JaizaLogo } from "@/components/logo";
 import { SubmitButton } from "@/components/submit-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { BRAND_PRESETS } from "@/lib/brand";
+import { getI18n } from "@/lib/i18n/server";
 import type { RewardView } from "@/lib/reward-summary";
 
 export const metadata: Metadata = {
@@ -37,11 +39,11 @@ const DEMO_REWARDS: RewardView[] = [
 ];
 
 const NAV_LINKS = [
-  { href: "#fonctionnalites", label: "Fonctionnalités" },
-  { href: "#comment", label: "Comment ça marche" },
-  { href: "#tarifs", label: "Tarifs" },
-  { href: "#faq", label: "FAQ" },
-];
+  { href: "#fonctionnalites", key: "features" },
+  { href: "#comment", key: "how" },
+  { href: "#tarifs", key: "pricing" },
+  { href: "#faq", key: "faq" },
+] as const;
 
 async function DemoQr() {
   const svg = await QRCode.toString("https://jaiza.app/j/cafe-zellige", {
@@ -225,30 +227,33 @@ const FAQ_ITEMS = [
   },
 ];
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const { t } = await getI18n();
+
   return (
     <div className="min-h-screen overflow-x-clip bg-ivory">
       {/* ---------------- Header ---------------- */}
       <header className="glass-header sticky top-3 z-40 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-6xl items-center justify-between gap-3 rounded-full px-3 sm:px-4">
         <JaizaLogo href="/" size={30} />
-        <nav aria-label="Navigation principale" className="hidden items-center gap-6 md:flex">
+        <nav aria-label={t.landing.nav.label} className="hidden items-center gap-6 md:flex">
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
               className="text-sm font-medium text-muted transition hover:text-ink"
             >
-              {link.label}
+              {t.landing.nav[link.key]}
             </a>
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <LanguageToggle />
           <ThemeToggle />
           <Link href="/login" className="btn btn-ghost btn-sm hidden sm:inline-flex">
-            Se connecter
+            {t.landing.header.login}
           </Link>
           <Link href="/signup" className="btn btn-primary btn-sm">
-            Créer mon programme
+            {t.landing.header.signup}
           </Link>
         </div>
       </header>

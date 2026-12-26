@@ -56,7 +56,7 @@ petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
 
 ### 5. Français, arabe et anglais (RTL)
 
-- [ ] Structure de dictionnaires par domaine, sélecteur de langue (en-tête + réglages), français
+- [x] Structure de dictionnaires par domaine, sélecteur de langue (en-tête + réglages), français
       par défaut, préférence conservée en cookie, URLs stables.
 - [ ] Traduire l'espace commerçant (tableau de bord, clients, récompenses, programme, caissiers).
 - [ ] Traduire les pages publiques (accueil, inscription, carte, mentions légales).
@@ -160,7 +160,7 @@ abonnement Pro actif.
 | 3 | Audit sombre de tous les écrans + tests (livré avec le jour 2) | `feat(theme):` | ✅ |
 | 4 | En-tête verre arrondi (accueil + public) | `feat(ui):` | ✅ |
 | 5 | En-tête espace commerçant + menu mobile + a11y | `feat(ui):` | ✅ |
-| 6 | Base i18n + sélecteur de langue | `feat(i18n):` | ⏳ |
+| 6 | Base i18n + sélecteur de langue | `feat(i18n):` | ✅ |
 | 7 | Traductions arabes + RTL | `feat(i18n):` | ⏳ |
 | 8 | Anglais + pages légales + tests RTL | `feat(i18n):` | ⏳ |
 | 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` | ⏳ |

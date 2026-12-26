@@ -20,36 +20,50 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { logoutAction } from "@/actions/auth";
+import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { initials } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/provider";
 
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
+type NavKey =
+  | "dashboard"
+  | "scan"
+  | "clients"
+  | "rewards"
+  | "program"
+  | "branding"
+  | "qr"
+  | "cashiers"
+  | "subscription"
+  | "settings";
+type GroupKey = "manage" | "program" | "account";
+type NavItem = { href: string; labelKey: NavKey; icon: typeof LayoutDashboard };
 
-const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+const NAV_GROUPS: { titleKey: GroupKey; items: NavItem[] }[] = [
   {
-    title: "Pilotage",
+    titleKey: "manage",
     items: [
-      { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
-      { href: "/scan", label: "Scanner une carte", icon: ScanLine },
-      { href: "/clients", label: "Clients", icon: Users },
+      { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
+      { href: "/scan", labelKey: "scan", icon: ScanLine },
+      { href: "/clients", labelKey: "clients", icon: Users },
     ],
   },
   {
-    title: "Programme",
+    titleKey: "program",
     items: [
-      { href: "/rewards", label: "Récompenses", icon: Gift },
-      { href: "/program", label: "Règles du programme", icon: SlidersHorizontal },
-      { href: "/branding", label: "Identité de la carte", icon: Palette },
-      { href: "/qr", label: "QR & affiche", icon: QrCode },
+      { href: "/rewards", labelKey: "rewards", icon: Gift },
+      { href: "/program", labelKey: "program", icon: SlidersHorizontal },
+      { href: "/branding", labelKey: "branding", icon: Palette },
+      { href: "/qr", labelKey: "qr", icon: QrCode },
     ],
   },
   {
-    title: "Équipe & compte",
+    titleKey: "account",
     items: [
-      { href: "/cashiers", label: "Caissiers", icon: Smartphone },
-      { href: "/subscription", label: "Abonnement", icon: CreditCard },
-      { href: "/settings", label: "Réglages", icon: Settings },
+      { href: "/cashiers", labelKey: "cashiers", icon: Smartphone },
+      { href: "/subscription", labelKey: "subscription", icon: CreditCard },
+      { href: "/settings", labelKey: "settings", icon: Settings },
     ],
   },
 ];
@@ -62,6 +76,8 @@ export type MerchantShellProps = {
 };
 
 export function MerchantShell({ children, user, merchant, plan }: MerchantShellProps) {
+  const { t } = useI18n();
+  const copy = t.merchant;
   const pathname = usePathname();
   // The drawer remembers which page it was opened on, so navigating to another page closes it.
   const [openPath, setOpenPath] = useState<string | null>(null);
@@ -130,14 +146,15 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-5">
         <JaizaLogo href="/dashboard" size={32} />
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
+          <LanguageToggle />
           <ThemeToggle />
           <button
             ref={closeRef}
             type="button"
             onClick={closeMenu}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted transition hover:bg-ink/5 lg:hidden"
-            aria-label="Fermer le menu"
+            aria-label={copy.closeMenu}
           >
             <X size={19} aria-hidden />
           </button>
@@ -159,11 +176,11 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
         </div>
       </div>
 
-      <nav aria-label="Navigation de l'espace commerçant" className="mt-4 flex-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label={copy.navLabel} className="mt-4 flex-1 overflow-y-auto px-3 pb-4">
         {NAV_GROUPS.map((group) => (
-          <div key={group.title} className="mb-5">
+          <div key={group.titleKey} className="mb-5">
             <p className="px-3 pb-1.5 text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
-              {group.title}
+              {copy.groups[group.titleKey]}
             </p>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
@@ -182,11 +199,11 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
                       )}
                     >
                       <Icon size={18} className={active ? "text-white" : "text-muted"} aria-hidden />
-                      {item.label}
+                      {copy.nav[item.labelKey]}
                       {item.href === "/clients" ? (
                         <span
                           className={clsx(
-                            "ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                            "ms-auto rounded-full px-2 py-0.5 text-[11px] font-semibold",
                             active ? "bg-white/20 text-white" : "bg-ivory text-muted ring-1 ring-line",
                           )}
                         >
@@ -206,14 +223,14 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
         <div className="rounded-2xl bg-ivory p-3.5 ring-1 ring-line">
           <div className="flex items-center justify-between gap-2">
             <span className={clsx("badge", plan.isPro ? "badge-plum" : "badge-mint")}>
-              {plan.isPro ? "Jaiza Pro" : "Offre gratuite"}
+              {plan.isPro ? copy.plan.pro : copy.plan.free}
             </span>
             {!plan.isPro ? (
               <span className="text-[12px] font-medium text-muted">
-                {plan.clientCount}/{plan.freeLimit} clients
+                {plan.clientCount}/{plan.freeLimit} {copy.plan.clients}
               </span>
             ) : (
-              <span className="text-[12px] font-medium text-muted">Illimité</span>
+              <span className="text-[12px] font-medium text-muted">{copy.plan.unlimited}</span>
             )}
           </div>
           {!plan.isPro ? (
@@ -228,11 +245,11 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
                 />
               </div>
               <Link href="/subscription" className="mt-3 inline-flex text-[12px] font-semibold text-accent hover:underline">
-                Passer à Pro →
+                {copy.plan.upgrade}
               </Link>
             </>
           ) : (
-            <p className="mt-2 text-[12px] leading-5 text-muted">Clients illimités. Merci de soutenir Jaiza !</p>
+            <p className="mt-2 text-[12px] leading-5 text-muted">{copy.plan.proThanks}</p>
           )}
         </div>
 
@@ -247,8 +264,8 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
           <form action={logoutAction}>
             <button
               type="submit"
-              title="Se déconnecter"
-              aria-label="Se déconnecter"
+              title={t.common.logout}
+              aria-label={t.common.logout}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted transition hover:bg-danger-soft hover:text-danger"
             >
               <LogOut size={17} aria-hidden />
@@ -263,15 +280,15 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
     <div className="min-h-screen bg-ivory">
       <a
         href="#merchant-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:border focus:border-line focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-pop"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[60] focus:rounded-full focus:border focus:border-line focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-pop"
       >
-        Aller au contenu principal
+        {t.common.skipToContent}
       </a>
 
       {/* Desktop sidebar */}
       <aside
-        aria-label="Espace commerçant"
-        className="fixed inset-y-0 left-0 z-40 hidden w-[268px] border-r border-line bg-surface lg:block print:hidden"
+        aria-label={copy.sidebarLabel}
+        className="fixed inset-y-0 start-0 z-40 hidden w-[268px] border-e border-line bg-surface lg:block print:hidden"
       >
         {sidebar}
       </aside>
@@ -286,7 +303,7 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
           type="button"
           onClick={() => setOpenPath(pathname)}
           className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink transition hover:bg-ink/5"
-          aria-label="Ouvrir le menu"
+          aria-label={copy.openMenu}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? "merchant-mobile-menu" : undefined}
@@ -294,7 +311,8 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
           <Menu size={20} aria-hidden />
         </button>
         <JaizaLogo href="/dashboard" size={26} />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <LanguageToggle />
           <ThemeToggle />
           <span
             className="flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-[12px] font-bold text-white"
@@ -313,7 +331,7 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
             type="button"
             className="absolute inset-0 animate-fade-in cursor-pointer bg-black/45 backdrop-blur-[2px]"
             onClick={closeMenu}
-            aria-label="Fermer le menu"
+            aria-label={copy.closeMenu}
             tabIndex={-1}
           />
           <div
@@ -322,17 +340,17 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
             role="dialog"
             aria-modal="true"
             aria-labelledby="merchant-menu-title"
-            className="absolute inset-y-3 left-3 flex w-[288px] max-w-[calc(86vw-12px)] animate-drawer-in flex-col overflow-hidden rounded-[28px] border border-line bg-surface shadow-pop"
+            className="absolute inset-y-3 start-3 flex w-[288px] max-w-[calc(86vw-12px)] animate-drawer-in flex-col overflow-hidden rounded-[28px] border border-line bg-surface shadow-pop"
           >
             <h2 id="merchant-menu-title" className="sr-only">
-              Menu de navigation
+              {copy.menuTitle}
             </h2>
             {sidebar}
           </div>
         </div>
       ) : null}
 
-      <div className="lg:pl-[268px] print:pl-0" inert={open || undefined}>
+      <div className="lg:ps-[268px] print:ps-0" inert={open || undefined}>
         <main
           id="merchant-main"
           tabIndex={-1}

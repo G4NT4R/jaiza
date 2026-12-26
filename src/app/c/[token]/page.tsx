@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/db";
 import { cashierDevices, locations, merchants } from "@/db/schema";
+import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { normalizeHex } from "@/lib/brand";
@@ -46,6 +47,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
         <JaizaLogo href="/" size={30} />
         <div className="flex items-center gap-2">
           <span className="badge badge-neutral">Espace caissier</span>
+          <LanguageToggle />
           <ThemeToggle />
         </div>
       </header>

@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useI18n } from "@/lib/i18n/provider";
 import {
   THEME_COLORS,
   THEME_EVENT,
@@ -11,17 +12,11 @@ import {
   type ThemeMode,
 } from "@/lib/theme";
 
-const OPTIONS: { mode: ThemeMode; label: string; icon: typeof Sun }[] = [
-  { mode: "light", label: "Clair", icon: Sun },
-  { mode: "dark", label: "Sombre", icon: Moon },
-  { mode: "system", label: "Système", icon: Monitor },
+const OPTIONS: { mode: ThemeMode; icon: typeof Sun }[] = [
+  { mode: "light", icon: Sun },
+  { mode: "dark", icon: Moon },
+  { mode: "system", icon: Monitor },
 ];
-
-const MODE_LABEL: Record<ThemeMode, string> = {
-  light: "Clair",
-  dark: "Sombre",
-  system: "Système",
-};
 
 function systemPrefersDark(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -121,6 +116,8 @@ export function ThemeToggle({
   className?: string;
 }) {
   const { mode, hydrated, select } = useThemeMode();
+  const { t } = useI18n();
+  const copy = t.common.theme;
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -162,11 +159,11 @@ export function ThemeToggle({
         data-theme-toggle=""
         data-ready={hydrated ? "true" : "false"}
         onClick={() => setOpen((value) => !value)}
-        aria-label="Thème d'affichage"
+        aria-label={copy.label}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        title={`Thème : ${MODE_LABEL[current]}`}
+        title={`${copy.title} : ${copy[current]}`}
         className={clsx(
           "flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition",
           tone === "on-brand"
@@ -181,8 +178,8 @@ export function ThemeToggle({
         <div
           id={menuId}
           role="menu"
-          aria-label="Thème d'affichage"
-          className="absolute top-full right-0 z-50 mt-2 w-44 animate-fade-in rounded-2xl border border-line bg-surface p-1.5 shadow-pop"
+          aria-label={copy.label}
+          className="absolute end-0 top-full z-50 mt-2 w-44 animate-fade-in rounded-2xl border border-line bg-surface p-1.5 shadow-pop"
         >
           {OPTIONS.map((option) => {
             const active = current === option.mode;
@@ -195,12 +192,12 @@ export function ThemeToggle({
                 aria-checked={active}
                 onClick={() => choose(option.mode)}
                 className={clsx(
-                  "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition",
+                  "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-start text-[13px] font-medium transition",
                   active ? "bg-mint-soft text-accent" : "text-ink hover:bg-ivory",
                 )}
               >
                 <Icon size={15} aria-hidden />
-                <span className="flex-1">{option.label}</span>
+                <span className="flex-1">{copy[option.mode]}</span>
                 {active ? <Check size={14} aria-hidden /> : null}
               </button>
             );
@@ -214,12 +211,14 @@ export function ThemeToggle({
 /** Inline three-option picker for the settings page. */
 export function ThemePicker() {
   const { mode, hydrated, select } = useThemeMode();
+  const { t } = useI18n();
+  const copy = t.common.theme;
   const current = mode;
 
   return (
     <div
       role="radiogroup"
-      aria-label="Thème d'affichage"
+      aria-label={copy.label}
       data-theme-picker=""
       data-ready={hydrated ? "true" : "false"}
       className="grid grid-cols-3 gap-2"
@@ -242,7 +241,7 @@ export function ThemePicker() {
             )}
           >
             <Icon size={17} aria-hidden />
-            {option.label}
+            {copy[option.mode]}
           </button>
         );
       })}

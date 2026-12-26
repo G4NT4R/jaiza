@@ -1,16 +1,20 @@
-import { ExternalLink, Info, KeyRound, ShieldCheck, SunMoon, UserRound } from "lucide-react";
+import { ExternalLink, Info, KeyRound, Languages, ShieldCheck, SunMoon, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LanguagePicker } from "@/components/language-toggle";
 import { PageHeader } from "@/components/page-header";
 import { ThemePicker } from "@/components/theme-toggle";
 import { requireMerchant } from "@/lib/auth";
 import { formatDateLong } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 import { PasswordForm, ProfileForm } from "./settings-forms";
 
 export const metadata: Metadata = { title: "Réglages" };
 
 export default async function SettingsPage() {
   const ctx = await requireMerchant();
+  const { t } = await getI18n();
+  const languageCopy = t.common.language;
 
   return (
     <div>
@@ -22,6 +26,22 @@ export default async function SettingsPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
         <div className="space-y-6">
+          <section className="card p-5 sm:p-6" data-settings-language="">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-plum-soft text-plum-ink">
+                <Languages size={18} aria-hidden />
+              </span>
+              <div>
+                <h2 className="text-lg leading-tight font-semibold text-ink">{languageCopy.title}</h2>
+                <p className="text-[13px] text-muted">{languageCopy.description}</p>
+              </div>
+            </div>
+            <div className="mt-5">
+              <LanguagePicker />
+            </div>
+            <p className="mt-3 text-[12px] leading-5 text-muted">{languageCopy.note}</p>
+          </section>
+
           <section className="card p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-mint-soft text-accent">

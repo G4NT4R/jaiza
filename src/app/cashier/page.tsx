@@ -2,6 +2,7 @@ import { LockKeyhole, ShieldAlert, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CashierTerminal } from "@/components/cashier-terminal";
+import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { normalizeHex } from "@/lib/brand";
@@ -24,8 +25,9 @@ export default async function CashierPage() {
       <main className="flex min-h-screen flex-col bg-ivory">
         <header className="glass-header mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-5xl items-center justify-between gap-3 rounded-full px-3.5 sm:px-4">
           <JaizaLogo href="/" size={30} />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <span className="badge badge-neutral">Espace caissier</span>
+            <LanguageToggle />
             <ThemeToggle />
           </div>
         </header>
@@ -98,6 +100,7 @@ export default async function CashierPage() {
             <p className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">Caissier</p>
             <p className="truncate text-[13px] font-semibold text-ink">{cashier.device.name}</p>
           </div>
+          <LanguageToggle />
           <ThemeToggle />
           <CashierLogoutButton />
         </div>

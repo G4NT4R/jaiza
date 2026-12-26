@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo } from "@/components/logo";
 import { LoyaltyCard } from "@/components/loyalty-card";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -67,7 +68,8 @@ export default async function CardPage({ params, searchParams }: Props) {
           )}
           <span className="truncate text-sm font-semibold text-ink">{merchant.name}</span>
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <LanguageToggle />
           <ThemeToggle />
           <AutoRefresh />
         </div>

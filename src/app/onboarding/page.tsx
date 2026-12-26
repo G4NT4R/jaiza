@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getAuthContext, getSessionUser } from "@/lib/auth";
@@ -25,6 +26,7 @@ export default async function OnboardingPage() {
           <span className="hidden text-[13px] text-muted sm:block">
             Connecté en tant que <span className="font-medium text-ink">{user.email}</span>
           </span>
+          <LanguageToggle />
           <ThemeToggle />
         </div>
       </header>
