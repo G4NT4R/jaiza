@@ -2,25 +2,30 @@
 
 import { cancelSubscriptionAction } from "@/actions/subscription";
 import { SubmitButton } from "@/components/submit-button";
+import { useI18n } from "@/lib/i18n/provider";
 
 /** Cancellation must be confirmed before the server action runs (client-side). */
 export function CancelSubscriptionForm() {
+  const { t } = useI18n();
+  const copy = t.merchantSubscription.cancel;
+
   return (
     <form
       action={cancelSubscriptionAction}
       className="shrink-0"
       onSubmit={(event) => {
-        if (
-          !window.confirm(
-            "Résilier Jaiza Pro ? Vous gardez l'accès jusqu'à la fin de la période déjà réglée, puis le compte repasse sur l'offre gratuite (30 clients).",
-          )
-        ) {
+        if (!window.confirm(copy.confirm)) {
           event.preventDefault();
         }
       }}
     >
-      <SubmitButton variant="ghost" size="sm" pendingText="Résiliation…" className="text-muted hover:text-danger">
-        Résilier à la fin de la période
+      <SubmitButton
+        variant="ghost"
+        size="sm"
+        pendingText={copy.pending}
+        className="text-muted hover:text-danger"
+      >
+        {copy.action}
       </SubmitButton>
     </form>
   );

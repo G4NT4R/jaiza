@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/lib/i18n/provider";
 
 /**
  * Keeps the client card fresh: the cashier credits a visit on their terminal,
@@ -10,6 +11,7 @@ import { useRouter } from "next/navigation";
  */
 export function AutoRefresh({ intervalMs = 12_000 }: { intervalMs?: number }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -37,13 +39,14 @@ export function AutoRefresh({ intervalMs = 12_000 }: { intervalMs?: number }) {
   return (
     <span
       className="inline-flex items-center gap-2 text-[12px] text-muted"
-      title={`Actualisation automatique toutes les ${Math.round(intervalMs / 1000)} secondes`}
+      title={t.common.autoRefresh.title(Math.round(intervalMs / 1000))}
     >
       <span className="relative flex h-2 w-2" aria-hidden>
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-mint" />
       </span>
-      Se met à jour toute seule{tick > 0 ? " ✓" : ""}
+      {t.common.autoRefresh.label}
+      {tick > 0 ? " ✓" : ""}
     </span>
   );
 }

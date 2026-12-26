@@ -1,5 +1,29 @@
 import { common } from "./common";
 import { landing } from "./landing";
 import { merchant } from "./merchant";
+import { merchantBranding } from "./merchant-branding";
+import { merchantCashiers } from "./merchant-cashiers";
+import { merchantClients } from "./merchant-clients";
+import { merchantDashboard } from "./merchant-dashboard";
+import { merchantProgram } from "./merchant-program";
+import { merchantQr } from "./merchant-qr";
+import { merchantRewards } from "./merchant-rewards";
+import { merchantScan } from "./merchant-scan";
+import { merchantSettings } from "./merchant-settings";
+import { merchantSubscription } from "./merchant-subscription";
 
-export const ar = { common, landing, merchant };
+export const ar = {
+  common,
+  landing,
+  merchant,
+  merchantDashboard,
+  merchantClients,
+  merchantRewards,
+  merchantProgram,
+  merchantCashiers,
+  merchantBranding,
+  merchantQr,
+  merchantSubscription,
+  merchantSettings,
+  merchantScan,
+};

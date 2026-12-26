@@ -1,0 +1,108 @@
+﻿import type { MerchantClientsMessages } from "../fr/merchant-clients";
+
+export const merchantClients: MerchantClientsMessages = {
+  meta: {
+    listTitle: "Clients",
+    detailTitle: (code) => `Client ${code}`,
+  },
+  list: {
+    eyebrow: "Your client list",
+    title: "Clients",
+    description:
+      "Each card has a unique code. Track balances, spot who is ready for a reward and open a record for details.",
+    exportCsv: "Export as CSV",
+    searchLabel: "Search for a client code",
+    searchPlaceholder: "Search a code (e.g. 7K2M9Q)",
+    searchButton: "Search",
+    clearSearch: "Clear search",
+    totalClients: (count) => `${count} ${count === 1 ? "client" : "clients"}`,
+    readyCount: (count) => `${count} ready for a reward`,
+    remainingSeats: (count) => `${count} ${count === 1 ? "place" : "places"} left`,
+    searchResultsBefore: (count) =>
+      `${count} ${count === 1 ? "result" : "results"} for “`,
+    searchResultsAfter: "”",
+    emptySearchTitle: "No card matches.",
+    emptyTitle: "No clients registered yet.",
+    emptySearchBody:
+      "Check the code or try the last 6 characters. Codes never contain 0, 1, L or O.",
+    emptyBody:
+      "Show your QR at the counter: every client who scans it appears here as soon as they create their card.",
+    seeAllClients: "See all clients",
+    showQr: "Show my QR",
+    table: {
+      card: "Card",
+      balance: "Balance",
+      visits: "Visits",
+      lastVisit: "Last visit",
+      status: "Status",
+    },
+    visitsCount: (count) => `${count} ${count === 1 ? "visit" : "visits"}`,
+    rewardReadyShort: "Reward ready",
+    remainingShort: (count) => `${count} to go`,
+    lastVisitNever: "Never yet",
+    statusReady: "Ready to reward",
+    statusRemaining: (remaining, unit) => `${remaining} ${unit} to go`,
+    statusNew: "New",
+    privacyNote:
+      "Private by design: client emails and contact details are never shown in this space or included in the CSV export. The export only contains the code, balance, visit count and dates.",
+  },
+  detail: {
+    backToClients: "All clients",
+    eyebrow: "Client record",
+    cardTitle: (code) => `Card ${code}`,
+    joinedOn: (date) => `Joined on ${date}`,
+    lastVisitRelative: (relative) => `last visit ${relative}`,
+    noVisitYet: "no visit recorded yet",
+    scanCard: "Scan a card",
+    cardViewEyebrow: "Client view",
+    infoTitle: "Card information",
+    codeLabel: "Client code",
+    balanceLabel: "Current balance",
+    visitsLabel: "Visits counted",
+    rewardsGivenLabel: "Rewards given",
+    joinedLabel: "Joined on",
+    lastVisitLabel: "Last visit",
+    never: "Never yet",
+    rewardReadyLabel: "Reward ready:",
+    rewardReadyBody: (title, cost, unit) =>
+      `“${title}” (${cost} ${unit}). The client can claim it at the counter.`,
+    stillNeededPrefix: "Still",
+    stillNeededSuffix: (unit, title, cost, costUnit) =>
+      `${unit} to go before “${title}” (${cost} ${costUnit}).`,
+    noActiveReward: "No active reward: add one so this client has a milestone to reach.",
+    privacyNote:
+      "No contact data is shown here. If the client provided an email, it is stored encrypted, only to help find their card.",
+    adjustTitle: "Correct the balance",
+    adjustBody:
+      "A missed visit, a data-entry error, a goodwill gesture? Correct the balance and give a reason. The balance can never go negative.",
+    historyEyebrow: "History",
+    historyTitle: "Card timeline",
+    operationsCount: (count) =>
+      `${count} ${count === 1 ? "transaction" : "transactions"}`,
+    historyEmptyTitle: "No visits yet.",
+    historyEmptyBody: "Scan the client's card to record their first visit.",
+    txCredit: "Visit credited",
+    txRedeem: "Reward given",
+    txAdjust: "Adjustment",
+    actorCashier: "Cashier",
+    actorOwner: "Manager",
+    balanceAfter: (value) => `balance ${value}`,
+  },
+  adjust: {
+    correctionType: "Correction type",
+    add: "Add",
+    remove: "Remove",
+    quantity: "Quantity",
+    reasonLabel: "Reason",
+    reasonHint: "(required, visible in history)",
+    reasonPlaceholder: "e.g. Missed visit on the 12th, goodwill gesture…",
+    balanceAfterCorrection: "Balance after correction",
+    insufficientBalance: "Insufficient balance",
+    pending: "Saving…",
+    submit: "Save adjustment",
+    hintBefore: "To credit a regular visit, prefer the ",
+    hintLink: "scanner",
+    hintAfter:
+      ": adjustments are for correcting errors or granting a goodwill gesture. Every correction is timestamped and kept in the history.",
+  },
+};

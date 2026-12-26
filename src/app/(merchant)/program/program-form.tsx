@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { emptyFormState, fieldError } from "@/lib/action-state";
 import { STAMP_GOAL_MAX, STAMP_GOAL_MIN } from "@/lib/constants";
 import { unitLabel } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function ProgramForm({
   initial,
@@ -22,6 +23,8 @@ export function ProgramForm({
   };
   clientsCount: number;
 }) {
+  const { locale, t } = useI18n();
+  const form = t.merchantProgram.form;
   const [state, formAction] = useActionState(updateProgramAction, emptyFormState);
   const modeLocked = clientsCount > 0;
   const [mode, setMode] = useState<"stamps" | "points">(initial.mode);
@@ -43,30 +46,24 @@ export function ProgramForm({
       <section className="card p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-ink">Mode de fidélité</h2>
-            <p className="mt-1 text-[13px] leading-6 text-muted">
-              Tampons pour une carte visuelle, points pour un solde libre.
-            </p>
+            <h2 className="text-lg font-semibold text-ink">{form.mode.title}</h2>
+            <p className="mt-1 text-[13px] leading-6 text-muted">{form.mode.description}</p>
           </div>
           {modeLocked ? (
             <span className="badge badge-neutral shrink-0">
               <Lock size={12} aria-hidden />
-              Verrouillé
+              {form.mode.locked}
             </span>
           ) : null}
         </div>
 
         {modeLocked ? (
           <div className="mt-4">
-            <Alert tone="info">
-              Le mode est verrouillé car {clientsCount} client{clientsCount > 1 ? "s ont" : " a"} déjà un solde.
-              Mélanger tampons et points fausserait les cartes. Vous pouvez toujours régler le rythme et les
-              récompenses.
-            </Alert>
+            <Alert tone="info">{form.mode.lockedNote(clientsCount)}</Alert>
           </div>
         ) : null}
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Mode de fidélité">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={form.mode.groupLabel}>
           <label
             className={`flex items-start gap-3 rounded-2xl border-2 p-4 transition ${
               isStamps ? "border-accent bg-mint-mist" : "border-line bg-surface"
@@ -84,10 +81,10 @@ export function ProgramForm({
             <span>
               <span className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <Stamp size={16} className="text-accent" aria-hidden />
-                Tampons
+                {form.mode.stamps.title}
               </span>
               <span className="mt-1 block text-[13px] leading-5 text-muted">
-                Une carte à {stampGoal} cases : chaque visite remplit des cases.
+                {form.mode.stamps.description(stampGoal)}
               </span>
             </span>
           </label>
@@ -108,10 +105,10 @@ export function ProgramForm({
             <span>
               <span className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <Coins size={16} className="text-accent" aria-hidden />
-                Points
+                {form.mode.points.title}
               </span>
               <span className="mt-1 block text-[13px] leading-5 text-muted">
-                Un solde en points, des récompenses à 100, 250, 500…
+                {form.mode.points.description}
               </span>
             </span>
           </label>
@@ -120,15 +117,13 @@ export function ProgramForm({
 
       {/* Rhythm */}
       <section className="card p-5 sm:p-6">
-        <h2 className="text-lg font-semibold text-ink">Rythme des visites</h2>
-        <p className="mt-1 text-[13px] leading-6 text-muted">
-          Ce que le comptoir ajoute à chaque passage et la façon dont la carte se dessine.
-        </p>
+        <h2 className="text-lg font-semibold text-ink">{form.rhythm.title}</h2>
+        <p className="mt-1 text-[13px] leading-6 text-muted">{form.rhythm.description}</p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="program-credit">
-              {isStamps ? "Tampons ajoutés par visite" : "Points ajoutés par visite"}
+              {isStamps ? form.rhythm.creditStamps : form.rhythm.creditPoints}
             </label>
             <input
               id="program-credit"
@@ -148,16 +143,14 @@ export function ProgramForm({
               <p className="field-error">{fieldError(state, "creditAmount")}</p>
             ) : (
               <p className="hint">
-                {isStamps
-                  ? "Ex. 2 lors d'une opération « double tampon »."
-                  : `Ex. 10 points par visite : le compteur grimpe vite.`}
+                {isStamps ? form.rhythm.creditStampsHint : form.rhythm.creditPointsHint}
               </p>
             )}
           </div>
 
           <div>
             <label className="label" htmlFor="program-goal">
-              Cases dessinées sur la carte : <span className="font-semibold text-accent">{stampGoal}</span>
+              {form.rhythm.goalLabel} <span className="font-semibold text-accent">{stampGoal}</span>
             </label>
             <input
               id="program-goal"
@@ -174,16 +167,14 @@ export function ProgramForm({
               aria-valuenow={stampGoal}
             />
             <div className="mt-1 flex justify-between text-[11px] text-muted">
-              <span>{STAMP_GOAL_MIN} cases</span>
-              <span>{STAMP_GOAL_MAX} cases</span>
+              <span>{form.rhythm.cases(STAMP_GOAL_MIN)}</span>
+              <span>{form.rhythm.cases(STAMP_GOAL_MAX)}</span>
             </div>
             {fieldError(state, "stampGoal") ? (
               <p className="field-error">{fieldError(state, "stampGoal")}</p>
             ) : (
               <p className="hint">
-                {isStamps
-                  ? `La grille montre ${stampGoal} cases, même si une récompense coûte plus cher.`
-                  : "La grille sert d'aperçu ; en mode points, le solde s'affiche en grand."}
+                {isStamps ? form.rhythm.goalStampsHint(stampGoal) : form.rhythm.goalPointsHint}
               </p>
             )}
           </div>
@@ -191,7 +182,7 @@ export function ProgramForm({
 
         <div className="mt-4">
           <label className="label" htmlFor="program-min">
-            Montant d&apos;achat minimum <span className="font-normal text-muted">(facultatif)</span>
+            {form.rhythm.minPurchaseLabel} <span className="font-normal text-muted">{form.optional}</span>
           </label>
           <div className="relative max-w-xs">
             <input
@@ -202,19 +193,16 @@ export function ProgramForm({
               value={minPurchase}
               onChange={(e) => setMinPurchase(e.target.value)}
               aria-invalid={fieldError(state, "minPurchaseMAD") ? true : undefined}
-              className={`input pr-14 ${fieldError(state, "minPurchaseMAD") ? "input-error" : ""}`}
+              className={`input pe-14 ${fieldError(state, "minPurchaseMAD") ? "input-error" : ""}`}
             />
-            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[13px] text-muted">
+            <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[13px] text-muted">
               MAD
             </span>
           </div>
           {fieldError(state, "minPurchaseMAD") ? (
             <p className="field-error">{fieldError(state, "minPurchaseMAD")}</p>
           ) : (
-            <p className="hint">
-              Affiché à titre indicatif au comptoir (0 = aucun minimum). Le personnel reste juge de
-              l&apos;application.
-            </p>
+            <p className="hint">{form.rhythm.minPurchaseHint}</p>
           )}
         </div>
       </section>
@@ -223,17 +211,14 @@ export function ProgramForm({
       <section className="card p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-ink">Proposer la saisie de l&apos;e-mail</h2>
-            <p className="mt-1 text-[13px] leading-6 text-muted">
-              Facultative pour le client. Elle sert uniquement à retrouver sa carte sur un autre téléphone :
-              chiffrée (AES-256-GCM), jamais affichée dans votre espace ni exportée.
-            </p>
+            <h2 className="text-lg font-semibold text-ink">{form.email.title}</h2>
+            <p className="mt-1 text-[13px] leading-6 text-muted">{form.email.description}</p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={collectEmail}
-            aria-label="Proposer la saisie de l'e-mail"
+            aria-label={form.email.title}
             onClick={() => setCollectEmail((v) => !v)}
             className={`relative mt-1 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition ${
               collectEmail ? "bg-mint" : "bg-line-strong/40"
@@ -241,7 +226,9 @@ export function ProgramForm({
           >
             <span
               className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
-                collectEmail ? "translate-x-[22px]" : "translate-x-0.5"
+                collectEmail
+                  ? "translate-x-[22px] rtl:-translate-x-[22px]"
+                  : "translate-x-0.5 rtl:-translate-x-0.5"
               }`}
             />
           </button>
@@ -251,18 +238,20 @@ export function ProgramForm({
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton pendingText="Enregistrement…" icon={<Save size={16} aria-hidden />}>
-          Enregistrer les règles
+        <SubmitButton pendingText={form.saving} icon={<Save size={16} aria-hidden />}>
+          {form.save}
         </SubmitButton>
         <p className="text-[13px] leading-5 text-muted">
-          Actuellement : 1 visite = +{initial.creditAmount} {unitLabel(initial.mode, initial.creditAmount)} ·{" "}
-          {clientsCount} client{clientsCount > 1 ? "s" : ""} inscrit{clientsCount > 1 ? "s" : ""}.
+          {form.currentSummary(
+            initial.creditAmount,
+            unitLabel(initial.mode, initial.creditAmount, locale),
+            clientsCount,
+          )}
         </p>
       </div>
       {isStamps !== (initial.mode === "stamps") ? (
         <p className="text-[12px] leading-5 text-muted">
-          Le mode « {isStamps ? "Tampons" : "Points"} » s&apos;appliquera après enregistrement (possible tant
-          qu&apos;aucun client n&apos;a de solde).
+          {form.modeSwitchNote(isStamps ? form.mode.stamps.title : form.mode.points.title)}
         </p>
       ) : null}
     </form>

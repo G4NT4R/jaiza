@@ -186,6 +186,17 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Arabic is cursive: use IBM Plex Sans Arabic and never letter-space it. */
+  html[lang="ar"] body,
+  html[lang="ar"] .font-display,
+  html[lang="ar"] .font-sans,
+  html[lang="ar"] .mono {
+    font-family: var(--font-arabic);
+  }
+  html[lang="ar"] * {
+    letter-spacing: 0 !important;
+  }
+
   ::selection {
     background: var(--jaiza-saffron);
     color: var(--jaiza-saffron-ink);
@@ -430,6 +441,10 @@
   .animate-drawer-in {
     animation: jaiza-drawer-in 0.34s var(--ease-soft) both;
   }
+  /* The drawer opens from the inline-start edge, so it slides in from the right in RTL. */
+  html[dir="rtl"] .animate-drawer-in {
+    animation-name: jaiza-drawer-in-rtl;
+  }
   .animate-float {
     animation: jaiza-float 7s ease-in-out infinite;
   }
@@ -495,6 +510,16 @@
   from {
     opacity: 0.5;
     transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes jaiza-drawer-in-rtl {
+  from {
+    opacity: 0.5;
+    transform: translateX(100%);
   }
   to {
     opacity: 1;

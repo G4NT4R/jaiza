@@ -9,19 +9,23 @@ import { formatDateLong } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { PasswordForm, ProfileForm } from "./settings-forms";
 
-export const metadata: Metadata = { title: "Réglages" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.merchantSettings.meta.title };
+}
 
 export default async function SettingsPage() {
   const ctx = await requireMerchant();
-  const { t } = await getI18n();
+  const { locale, t } = await getI18n();
   const languageCopy = t.common.language;
+  const copy = t.merchantSettings;
 
   return (
     <div>
       <PageHeader
-        eyebrow="Équipe & compte"
-        title="Réglages"
-        description="Votre profil, votre commerce et la sécurité de votre compte. Les réglages du programme de fidélité se trouvent dans « Règles du programme » et « Identité de la carte »."
+        eyebrow={copy.header.eyebrow}
+        title={copy.header.title}
+        description={copy.header.description}
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
@@ -48,9 +52,9 @@ export default async function SettingsPage() {
                 <SunMoon size={18} aria-hidden />
               </span>
               <div>
-                <h2 className="text-lg leading-tight font-semibold text-ink">Apparence</h2>
+                <h2 className="text-lg leading-tight font-semibold text-ink">{copy.appearance.title}</h2>
                 <p className="text-[13px] text-muted">
-                  Choisissez le thème clair, sombre, ou aligné sur votre appareil.
+                  {copy.appearance.description}
                 </p>
               </div>
             </div>
@@ -58,8 +62,7 @@ export default async function SettingsPage() {
               <ThemePicker />
             </div>
             <p className="mt-3 text-[12px] leading-5 text-muted">
-              Votre préférence est enregistrée sur cet appareil et s&apos;applique à tout l&apos;espace
-              commerçant, y compris le terminal caissier.
+              {copy.appearance.note}
             </p>
           </section>
 
@@ -69,8 +72,8 @@ export default async function SettingsPage() {
                 <UserRound size={18} aria-hidden />
               </span>
               <div>
-                <h2 className="text-lg leading-tight font-semibold text-ink">Profil & commerce</h2>
-                <p className="text-[13px] text-muted">Ce que voient vos clients et votre équipe.</p>
+                <h2 className="text-lg leading-tight font-semibold text-ink">{copy.profile.title}</h2>
+                <p className="text-[13px] text-muted">{copy.profile.description}</p>
               </div>
             </div>
             <div className="mt-5">
@@ -92,8 +95,8 @@ export default async function SettingsPage() {
                 <KeyRound size={18} aria-hidden />
               </span>
               <div>
-                <h2 className="text-lg leading-tight font-semibold text-ink">Mot de passe</h2>
-                <p className="text-[13px] text-muted">Changez-le régulièrement, surtout sur un appareil partagé.</p>
+                <h2 className="text-lg leading-tight font-semibold text-ink">{copy.password.title}</h2>
+                <p className="text-[13px] text-muted">{copy.password.description}</p>
               </div>
             </div>
             <div className="mt-5">
@@ -104,55 +107,51 @@ export default async function SettingsPage() {
 
         <aside className="space-y-5 lg:sticky lg:top-6">
           <section className="card p-5 sm:p-6">
-            <p className="eyebrow">Votre espace</p>
-            <h2 className="mt-1 font-display text-xl leading-tight font-semibold text-ink">En un coup d&apos;œil</h2>
+            <p className="eyebrow">{copy.overview.eyebrow}</p>
+            <h2 className="mt-1 font-display text-xl leading-tight font-semibold text-ink">
+              {copy.overview.title}
+            </h2>
             <dl className="mt-4 space-y-3.5 text-sm">
               <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
-                <dt className="text-muted">Commerce</dt>
-                <dd className="text-right font-semibold text-ink">{ctx.merchant.name}</dd>
+                <dt className="text-muted">{copy.overview.merchant}</dt>
+                <dd className="text-end font-semibold text-ink">{ctx.merchant.name}</dd>
               </div>
               <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
-                <dt className="text-muted">Point de vente</dt>
-                <dd className="text-right font-medium text-ink">{ctx.location.name}</dd>
+                <dt className="text-muted">{copy.overview.location}</dt>
+                <dd className="text-end font-medium text-ink">{ctx.location.name}</dd>
               </div>
               <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
-                <dt className="text-muted">Ville</dt>
-                <dd className="text-right font-medium text-ink">{ctx.merchant.city}</dd>
+                <dt className="text-muted">{copy.overview.city}</dt>
+                <dd className="text-end font-medium text-ink">{ctx.merchant.city}</dd>
               </div>
               <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
-                <dt className="text-muted">Rôle</dt>
-                <dd className="text-right font-medium text-ink">
-                  {ctx.role === "owner" ? "Responsable" : "Équipe"}
+                <dt className="text-muted">{copy.overview.role}</dt>
+                <dd className="text-end font-medium text-ink">
+                  {ctx.role === "owner" ? copy.overview.roleOwner : copy.overview.roleStaff}
                 </dd>
               </div>
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-muted">Membre depuis</dt>
-                <dd className="text-right font-medium text-ink">
-                  {formatDateLong(ctx.user.createdAt, ctx.location.timezone)}
+                <dt className="text-muted">{copy.overview.memberSince}</dt>
+                <dd className="text-end font-medium text-ink">
+                  {formatDateLong(ctx.user.createdAt, ctx.location.timezone, locale)}
                 </dd>
               </div>
             </dl>
             <Link href={`/j/${ctx.merchant.slug}`} target="_blank" className="btn btn-secondary btn-sm mt-5 w-full">
-              <ExternalLink size={15} aria-hidden />
-              Voir ma page d&apos;inscription
+              <ExternalLink size={15} className="rtl:-scale-x-100" aria-hidden />
+              {copy.overview.viewPublicPage}
             </Link>
           </section>
 
           <section className="card p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <ShieldCheck size={16} className="text-accent" aria-hidden />
-              Vos données clients
+              {copy.data.title}
             </h2>
             <ul className="mt-3 space-y-2.5 text-[13px] leading-6 text-muted">
-              <li>
-                Les e-mails clients sont chiffrés (AES-256-GCM) et ne s&apos;affichent jamais dans votre espace.
-              </li>
-              <li>
-                L&apos;export CSV ne contient que le code de la carte, le solde, le nombre de visites et les dates.
-              </li>
-              <li>
-                Chaque opération est horodatée et signée (responsable ou caissier) pour rester auditable.
-              </li>
+              <li>{copy.data.email}</li>
+              <li>{copy.data.export}</li>
+              <li>{copy.data.audit}</li>
             </ul>
           </section>
 
@@ -160,9 +159,7 @@ export default async function SettingsPage() {
             <p className="flex items-start gap-2.5">
               <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
               <span>
-                <strong className="font-semibold">Démo portfolio.</strong> Les données vivent dans une base
-                SQLite locale, les e-mails et paiements sont simulés. Aucune donnée réelle de client n&apos;est
-                nécessaire.
+                <strong className="font-semibold">{copy.demo.strong}</strong> {copy.demo.body}
               </span>
             </p>
           </section>

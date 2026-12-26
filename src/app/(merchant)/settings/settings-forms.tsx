@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { emptyFormState, fieldError } from "@/lib/action-state";
 import { CATEGORIES, CITIES } from "@/lib/constants";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function ProfileForm({
   initial,
@@ -14,6 +15,10 @@ export function ProfileForm({
   initial: { userName: string; email: string; merchantName: string; category: string; city: string };
 }) {
   const [state, formAction] = useActionState(updateProfileAction, emptyFormState);
+  const { t } = useI18n();
+  const copy = t.merchantSettings.profileForm;
+  const categories = t.merchantSettings.categories as Record<string, string>;
+  const cities = t.merchantSettings.cities as Record<string, string>;
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
@@ -23,8 +28,8 @@ export function ProfileForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="settings-user-name">
-            <UserRound size={13} className="inline -mt-0.5 mr-1 text-muted" aria-hidden />
-            Votre nom
+            <UserRound size={13} className="inline -mt-0.5 me-1 text-muted" aria-hidden />
+            {copy.nameLabel}
           </label>
           <input
             id="settings-user-name"
@@ -43,7 +48,7 @@ export function ProfileForm({
 
         <div>
           <label className="label" htmlFor="settings-email">
-            E-mail de connexion
+            {copy.emailLabel}
           </label>
           <input
             id="settings-email"
@@ -53,21 +58,21 @@ export function ProfileForm({
             disabled
             className="input cursor-not-allowed bg-ivory text-muted"
           />
-          <p className="hint">L&apos;adresse de connexion ne se change pas dans la démo.</p>
+          <p className="hint">{copy.emailHint}</p>
         </div>
       </div>
 
       <div className="border-t border-line pt-5">
         <p className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Building2 size={16} className="text-accent" aria-hidden />
-          Votre commerce
+          {copy.merchantSection}
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label className="label" htmlFor="settings-merchant-name">
-            Nom du commerce
+            {copy.merchantNameLabel}
           </label>
           <input
             id="settings-merchant-name"
@@ -83,13 +88,13 @@ export function ProfileForm({
           {fieldError(state, "merchantName") ? (
             <p className="field-error">{fieldError(state, "merchantName")}</p>
           ) : (
-            <p className="hint">Affiché sur la carte des clients, l&apos;affiche QR et la page d&apos;inscription.</p>
+            <p className="hint">{copy.merchantNameHint}</p>
           )}
         </div>
 
         <div>
           <label className="label" htmlFor="settings-category">
-            Catégorie
+            {copy.categoryLabel}
           </label>
           <select
             id="settings-category"
@@ -100,7 +105,7 @@ export function ProfileForm({
           >
             {[...new Set([initial.category, ...CATEGORIES])].map((c) => (
               <option key={c} value={c}>
-                {c}
+                {categories[c] ?? c}
               </option>
             ))}
           </select>
@@ -109,7 +114,7 @@ export function ProfileForm({
 
         <div>
           <label className="label" htmlFor="settings-city">
-            Ville
+            {copy.cityLabel}
           </label>
           <select
             id="settings-city"
@@ -120,7 +125,7 @@ export function ProfileForm({
           >
             {[...new Set([initial.city, ...CITIES])].map((c) => (
               <option key={c} value={c}>
-                {c}
+                {cities[c] ?? c}
               </option>
             ))}
           </select>
@@ -128,8 +133,8 @@ export function ProfileForm({
         </div>
       </div>
 
-      <SubmitButton pendingText="Enregistrement…" icon={<Save size={16} aria-hidden />}>
-        Enregistrer le profil
+      <SubmitButton pendingText={copy.pending} icon={<Save size={16} aria-hidden />}>
+        {copy.submit}
       </SubmitButton>
     </form>
   );
@@ -139,6 +144,8 @@ export function PasswordForm() {
   const [state, formAction] = useActionState(changePasswordAction, emptyFormState);
   const formRef = useRef<HTMLFormElement | null>(null);
   const [show, setShow] = useState(false);
+  const { t } = useI18n();
+  const copy = t.merchantSettings.passwordForm;
 
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
@@ -151,7 +158,7 @@ export function PasswordForm() {
 
       <div>
         <label className="label" htmlFor="password-current">
-          Mot de passe actuel
+          {copy.currentLabel}
         </label>
         <input
           id="password-current"
@@ -168,7 +175,7 @@ export function PasswordForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="password-next">
-            Nouveau mot de passe
+            {copy.newLabel}
           </label>
           <input
             id="password-next"
@@ -185,14 +192,14 @@ export function PasswordForm() {
             <p className="field-error">{fieldError(state, "next")}</p>
           ) : (
             <p id="password-next-hint" className="hint">
-              8 caractères minimum, avec au moins une lettre et un chiffre.
+              {copy.newHint}
             </p>
           )}
         </div>
 
         <div>
           <label className="label" htmlFor="password-confirm">
-            Confirmer le nouveau mot de passe
+            {copy.confirmLabel}
           </label>
           <input
             id="password-confirm"
@@ -215,16 +222,14 @@ export function PasswordForm() {
           onChange={(e) => setShow(e.target.checked)}
           className="h-4 w-4 cursor-pointer accent-accent"
         />
-        Afficher les mots de passe
+        {copy.showPasswords}
       </label>
 
       <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton pendingText="Modification…" icon={<KeyRound size={16} aria-hidden />}>
-          Changer le mot de passe
+        <SubmitButton pendingText={copy.pending} icon={<KeyRound size={16} aria-hidden />}>
+          {copy.submit}
         </SubmitButton>
-        <p className="text-[13px] leading-5 text-muted">
-          Par sécurité, les autres appareils connectés seront déconnectés.
-        </p>
+        <p className="text-[13px] leading-5 text-muted">{copy.securityNote}</p>
       </div>
     </form>
   );

@@ -8,10 +8,14 @@ import { PageHeader } from "@/components/page-header";
 import { requireMerchant } from "@/lib/auth";
 import { FREE_CLIENT_LIMIT } from "@/lib/constants";
 import { formatRelative, unitLabel } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 import { listClientsForLocation } from "@/lib/loyalty";
 import { nowMs } from "@/lib/time";
 
-export const metadata: Metadata = { title: "Clients" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.merchantClients.meta.listTitle };
+}
 
 export default async function ClientsPage({
   searchParams,
@@ -20,6 +24,8 @@ export default async function ClientsPage({
 }) {
   const ctx = await requireMerchant();
   const sp = await searchParams;
+  const { locale, t } = await getI18n();
+  const copy = t.merchantClients.list;
   const rawQ = Array.isArray(sp.q) ? sp.q[0] : sp.q;
   const q = (rawQ ?? "").trim();
   const rows = await listClientsForLocation(ctx.location.id, q);
@@ -37,13 +43,13 @@ export default async function ClientsPage({
   return (
     <div>
       <PageHeader
-        eyebrow="Votre fichier clients"
-        title="Clients"
-        description="Chaque carte a un code unique. Suivez les soldes, repérez qui est prêt pour une récompense et ouvrez une fiche pour le détail."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
         actions={
           <a href="/api/export/clients" className="btn btn-secondary btn-sm" download>
             <Download size={15} aria-hidden />
-            Exporter en CSV
+            {copy.exportCsv}
           </a>
         }
       />
@@ -52,49 +58,44 @@ export default async function ClientsPage({
       <div className="card mb-5 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <form action="/clients" method="get" className="flex w-full max-w-md items-center gap-2" role="search">
           <div className="relative flex-1">
-            <Search size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" aria-hidden />
+            <Search size={17} className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-muted" aria-hidden />
             <label htmlFor="clients-q" className="sr-only">
-              Rechercher un code client
+              {copy.searchLabel}
             </label>
             <input
               id="clients-q"
               name="q"
               type="search"
               defaultValue={q}
-              placeholder="Rechercher un code (ex. 7K2M9Q)"
-              className="input mono pl-10 uppercase placeholder:font-sans placeholder:normal-case"
+              placeholder={copy.searchPlaceholder}
+              className="input mono ps-10 uppercase placeholder:font-sans placeholder:normal-case"
             />
           </div>
           <button type="submit" className="btn btn-primary">
-            Chercher
+            {copy.searchButton}
           </button>
           {q ? (
-            <Link href="/clients" className="btn btn-ghost px-3" aria-label="Effacer la recherche">
+            <Link href="/clients" className="btn btn-ghost px-3" aria-label={copy.clearSearch}>
               <X size={17} aria-hidden />
             </Link>
           ) : null}
         </form>
 
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-          <span className="badge badge-neutral">
-            {total} client{total > 1 ? "s" : ""}
-          </span>
+          <span className="badge badge-neutral">{copy.totalClients(total)}</span>
           <span className="badge badge-success">
             <Sparkles size={12} aria-hidden />
-            {readyCount} prêt{readyCount > 1 ? "s" : ""} à récompenser
+            {copy.readyCount(readyCount)}
           </span>
           {!ctx.isPro ? (
-            <span className="badge badge-mint">
-              {remainingFree} place{remainingFree > 1 ? "s" : ""} restante{remainingFree > 1 ? "s" : ""}
-            </span>
+            <span className="badge badge-mint">{copy.remainingSeats(remainingFree)}</span>
           ) : null}
         </div>
       </div>
 
       {q ? (
         <p className="mb-3 text-[13px] text-muted">
-          {rows.length} résultat{rows.length > 1 ? "s" : ""} pour «{" "}
-          <span className="mono font-semibold text-ink">{q}</span> »
+          {copy.searchResultsBefore(rows.length)}<span className="mono font-semibold text-ink">{q}</span>{copy.searchResultsAfter}
         </p>
       ) : null}
 
@@ -104,21 +105,19 @@ export default async function ClientsPage({
             {q ? <Search size={24} aria-hidden /> : <UserRound size={24} aria-hidden />}
           </span>
           <h2 className="mt-4 font-display text-2xl font-semibold text-ink">
-            {q ? "Aucune carte ne correspond." : "Pas encore de client inscrit."}
+            {q ? copy.emptySearchTitle : copy.emptyTitle}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
-            {q
-              ? "Vérifiez le code ou essayez les 6 derniers caractères. Les codes ne contiennent ni 0, ni 1, ni L, ni O."
-              : "Affichez votre QR au comptoir : chaque client qui le scanne apparaît ici dès qu'il crée sa carte."}
+            {q ? copy.emptySearchBody : copy.emptyBody}
           </p>
           {q ? (
             <Link href="/clients" className="btn btn-secondary mt-5">
-              Voir tous les clients
+              {copy.seeAllClients}
             </Link>
           ) : (
             <Link href="/qr" className="btn btn-primary mt-5">
               <QrCode size={16} aria-hidden />
-              Afficher mon QR
+              {copy.showQr}
             </Link>
           )}
         </div>
@@ -126,11 +125,11 @@ export default async function ClientsPage({
         <section className="card overflow-hidden">
           {/* Table head (desktop) */}
           <div className="hidden grid-cols-[minmax(0,1.1fr)_0.8fr_0.7fr_1fr_1.1fr_24px] items-center gap-3 border-b border-line bg-ivory/60 px-5 py-3 md:grid">
-            <span className="table-head px-0">Carte</span>
-            <span className="table-head px-0">Solde</span>
-            <span className="table-head px-0">Visites</span>
-            <span className="table-head px-0">Dernière visite</span>
-            <span className="table-head px-0">Statut</span>
+            <span className="table-head px-0">{copy.table.card}</span>
+            <span className="table-head px-0">{copy.table.balance}</span>
+            <span className="table-head px-0">{copy.table.visits}</span>
+            <span className="table-head px-0">{copy.table.lastVisit}</span>
+            <span className="table-head px-0">{copy.table.status}</span>
             <span aria-hidden />
           </div>
 
@@ -155,46 +154,52 @@ export default async function ClientsPage({
                       <span className="min-w-0">
                         <span className="mono block text-[15px] font-semibold tracking-[0.08em] text-ink">{c.code}</span>
                         <span className="mt-0.5 block text-[12px] text-muted md:hidden">
-                          {c.visitsCount} visite{c.visitsCount > 1 ? "s" : ""}
-                          {c.lastVisitAt ? ` · ${formatRelative(c.lastVisitAt, now, ctx.location.timezone)}` : ""}
+                          {copy.visitsCount(c.visitsCount)}
+                          {c.lastVisitAt ? ` · ${formatRelative(c.lastVisitAt, now, ctx.location.timezone, locale)}` : ""}
                         </span>
                       </span>
                     </span>
 
-                    <span className="text-right md:text-left">
+                    <span className="text-end md:text-start">
                       <span className="block text-[15px] font-semibold text-ink tabular-nums">
                         {c.balance}
-                        <span className="ml-1 text-[12px] font-normal text-muted">{unitLabel(mode, c.balance)}</span>
+                        <span className="ms-1 text-[12px] font-normal text-muted">{unitLabel(mode, c.balance, locale)}</span>
                       </span>
                       <span className="mt-0.5 block text-[12px] text-muted md:hidden">
-                        {ready ? "Récompense prête" : featured ? `Encore ${c.summary.remaining}` : "—"}
+                        {ready
+                          ? copy.rewardReadyShort
+                          : featured
+                            ? copy.remainingShort(c.summary.remaining)
+                            : "—"}
                       </span>
                     </span>
 
                     <span className="hidden text-sm text-ink tabular-nums md:block">{c.visitsCount}</span>
 
                     <span className="hidden text-sm text-muted md:block">
-                      {c.lastVisitAt ? formatRelative(c.lastVisitAt, now, ctx.location.timezone) : "Jamais encore"}
+                      {c.lastVisitAt
+                        ? formatRelative(c.lastVisitAt, now, ctx.location.timezone, locale)
+                        : copy.lastVisitNever}
                     </span>
 
                     <span className="hidden md:block">
                       {ready ? (
                         <span className="badge badge-success">
                           <Sparkles size={12} aria-hidden />
-                          Prête à récompenser
+                          {copy.statusReady}
                         </span>
                       ) : featured ? (
                         <span className="badge badge-neutral">
-                          Encore {c.summary.remaining} {unitLabel(mode, c.summary.remaining)}
+                          {copy.statusRemaining(c.summary.remaining, unitLabel(mode, c.summary.remaining, locale))}
                         </span>
                       ) : (
-                        <span className="badge badge-neutral">Nouveau</span>
+                        <span className="badge badge-neutral">{copy.statusNew}</span>
                       )}
                     </span>
 
                     <ChevronRight
                       size={17}
-                      className="hidden text-muted transition group-hover:translate-x-0.5 group-hover:text-accent md:block"
+                      className="hidden text-muted transition group-hover:translate-x-0.5 group-hover:text-accent rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5 md:block"
                       aria-hidden
                     />
                   </Link>
@@ -207,11 +212,7 @@ export default async function ClientsPage({
 
       <p className="mt-5 flex items-start gap-2 text-[12px] leading-5 text-muted">
         <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-        <span>
-          Confidentiel par conception : les e-mails clients et les données de contact ne sont jamais affichés
-          dans cet espace, ni inclus dans l&apos;export CSV. Celui-ci ne contient que le code, le solde, le
-          nombre de visites et les dates.
-        </span>
+        <span>{copy.privacyNote}</span>
       </p>
     </div>
   );

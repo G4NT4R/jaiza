@@ -6,15 +6,22 @@ import { CopyButton, PrintButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
 import { requireMerchant } from "@/lib/auth";
 import { normalizeHex, shadeHex } from "@/lib/brand";
+import { FREE_CLIENT_LIMIT } from "@/lib/constants";
 import { initials, unitLabel } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 import { listActiveRewards } from "@/lib/loyalty";
 import { getOrigin } from "@/lib/url";
 
-export const metadata: Metadata = { title: "QR & affiche" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.merchantQr.metaTitle };
+}
 
 export default async function QrPage() {
   const ctx = await requireMerchant();
   const origin = await getOrigin();
+  const { locale, t } = await getI18n();
+  const q = t.merchantQr;
   const joinUrl = `${origin}/j/${ctx.merchant.slug}`;
   const rewards = await listActiveRewards(ctx.location.id);
   const cheapest = rewards[0] ?? null;
@@ -39,20 +46,49 @@ export default async function QrPage() {
     }),
   ]);
 
+  const steps = [
+    {
+      n: "1",
+      text: q.poster.step1,
+    },
+    {
+      n: "2",
+      text: isStamps
+        ? q.poster.step2Stamps(
+            String(ctx.program.creditAmount),
+            unitLabel("stamps", ctx.program.creditAmount, locale),
+          )
+        : q.poster.step2Points(
+            String(ctx.program.creditAmount),
+            unitLabel("points", ctx.program.creditAmount, locale),
+          ),
+    },
+    {
+      n: "3",
+      text: cheapest
+        ? q.poster.step3Reward(
+            cheapest.title,
+            String(cheapest.cost),
+            unitLabel(mode, cheapest.cost, locale),
+          )
+        : q.poster.step3Generic,
+    },
+  ];
+
   return (
     <div>
       <div className="print:hidden">
         <PageHeader
-          eyebrow="Le programme"
-          title="QR & affiche"
-          description="Imprimez l'affiche et posez-la au comptoir : le client scanne, obtient sa carte en dix secondes, et chaque visite compte."
+          eyebrow={q.eyebrow}
+          title={q.title}
+          description={q.description}
           actions={
             <>
               <a href={qrPng} download={`jaiza-qr-${ctx.merchant.slug}.png`} className="btn btn-secondary btn-sm">
                 <Download size={15} aria-hidden />
-                Télécharger le QR (PNG)
+                {q.downloadQr}
               </a>
-              <PrintButton />
+              <PrintButton label={t.common.actions.printPoster} />
             </>
           }
         />
@@ -62,24 +98,28 @@ export default async function QrPage() {
         {/* Controls & tips — hidden when printing */}
         <div className="space-y-5 print:hidden">
           <section className="card p-5 sm:p-6">
-            <p className="eyebrow">Lien d&apos;inscription</p>
-            <h2 className="mt-1 text-lg font-semibold text-ink">Le lien derrière le QR</h2>
+            <p className="eyebrow">{q.link.eyebrow}</p>
+            <h2 className="mt-1 text-lg font-semibold text-ink">{q.link.title}</h2>
             <p className="mt-1 text-[13px] leading-6 text-muted">
-              Vous pouvez aussi le partager sur WhatsApp, Instagram ou votre vitrine. Il ouvre votre page
-              d&apos;inscription.
+              {q.link.description}
             </p>
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-ivory p-1.5 pl-3.5">
+            <div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-ivory p-1.5 ps-3.5">
               <span className="mono min-w-0 flex-1 truncate text-[13px] text-ink">{joinUrl}</span>
-              <CopyButton value={joinUrl} />
+              <CopyButton
+                value={joinUrl}
+                label={t.common.actions.copy}
+                copiedLabel={t.common.actions.copied}
+              />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href={`/j/${ctx.merchant.slug}`} target="_blank" className="btn btn-ghost btn-sm">
-                <ExternalLink size={14} aria-hidden />
-                Ouvrir la page client
+                <ExternalLink size={14} className="rtl:-scale-x-100" aria-hidden />
+                {q.link.openClientPage}
               </Link>
               <CopyButton
-                value={`Rejoignez le programme de fidélité ${ctx.merchant.name} : ${joinUrl}`}
-                label="Copier le message de partage"
+                value={q.link.shareMessage(ctx.merchant.name, joinUrl)}
+                label={q.link.copyShareMessage}
+                copiedLabel={t.common.actions.copied}
                 className="btn btn-ghost btn-sm"
               />
             </div>
@@ -88,26 +128,25 @@ export default async function QrPage() {
           <section className="card p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Info size={16} className="text-accent" aria-hidden />
-              Poser l&apos;affiche au comptoir
+              {q.tips.heading}
             </h2>
             <ul className="mt-3 space-y-3 text-[13px] leading-6 text-muted">
               <li className="flex gap-2.5">
                 <Printer size={15} className="mt-1 shrink-0 text-accent" aria-hidden />
-                Imprimez en A4 portrait (l&apos;affiche ci-contre est déjà formatée). Idéalement en couleur.
+                {q.tips.print}
               </li>
               <li className="flex gap-2.5">
                 <Smartphone size={15} className="mt-1 shrink-0 text-accent" aria-hidden />
-                Placez-la à hauteur de téléphone, près de la caisse ou sur le présentoir à cartes.
+                {q.tips.place}
               </li>
               <li className="flex gap-2.5">
                 <QrCode size={15} className="mt-1 shrink-0 text-accent" aria-hidden />
-                Testez le QR avec votre propre téléphone avant de l&apos;afficher.
+                {q.tips.test}
               </li>
               {!ctx.isPro ? (
                 <li className="flex gap-2.5">
                   <Info size={15} className="mt-1 shrink-0 text-saffron-strong" aria-hidden />
-                  Offre gratuite : {ctx.merchant.name} peut accueillir jusqu&apos;à 30 clients. Au-delà, les
-                  nouvelles inscriptions sont suspendues jusqu&apos;au passage à Pro.
+                  {q.tips.freeLimit(ctx.merchant.name, FREE_CLIENT_LIMIT)}
                 </li>
               ) : null}
             </ul>
@@ -135,14 +174,15 @@ export default async function QrPage() {
                 </span>
               )}
               <p className="mt-3 text-lg font-semibold">{ctx.merchant.name}</p>
-              <p className="mt-0.5 text-[12px] tracking-[0.14em] text-white/75 uppercase">Programme de fidélité</p>
+              <p className="mt-0.5 text-[12px] tracking-[0.14em] text-white/75 uppercase">{q.poster.programLabel}</p>
               <h1 className="mt-5 font-display text-[2.4rem] leading-[1.02] font-semibold tracking-[-0.02em]">
-                Scannez,
+                {q.poster.headlineLine1}
                 <br />
-                c&apos;est <span className="text-saffron italic">offert.</span>
+                {q.poster.headlineLine2}{" "}
+                <span className="text-saffron italic">{q.poster.headlineAccent}</span>
               </h1>
               <p className="mx-auto mt-3 max-w-xs text-[14px] leading-6 text-white/85">
-                {ctx.merchant.tagline ?? "Votre carte de fidélité, directement sur votre téléphone."}
+                {ctx.merchant.tagline ?? q.poster.taglineFallback}
               </p>
             </div>
 
@@ -151,31 +191,14 @@ export default async function QrPage() {
               <div className="mx-auto w-fit rounded-3xl bg-white p-4 ring-1 ring-line">
                 <div
                   className="[&>svg]:block [&>svg]:h-[260px] [&>svg]:w-[260px] print:[&>svg]:h-[78mm] print:[&>svg]:w-[78mm]"
-                  aria-label={`QR code pour rejoindre le programme de fidélité de ${ctx.merchant.name}`}
+                  aria-label={q.poster.qrAria(ctx.merchant.name)}
                   role="img"
                   dangerouslySetInnerHTML={{ __html: qrSvg }}
                 />
               </div>
 
-              <ol className="mx-auto mt-7 grid max-w-md gap-2.5 text-left">
-                {[
-                  {
-                    n: "1",
-                    text: "Scannez ce QR avec l'appareil photo de votre téléphone.",
-                  },
-                  {
-                    n: "2",
-                    text: isStamps
-                      ? `Obtenez votre carte : ${ctx.program.creditAmount} ${unitLabel("stamps", ctx.program.creditAmount)} à chaque visite.`
-                      : `Obtenez votre carte : ${ctx.program.creditAmount} points à chaque visite.`,
-                  },
-                  {
-                    n: "3",
-                    text: cheapest
-                      ? `Cumulez et profitez de « ${cheapest.title} » dès ${cheapest.cost} ${unitLabel(mode, cheapest.cost)}.`
-                      : "Cumulez et profitez des récompenses du programme.",
-                  },
-                ].map((step) => (
+              <ol className="mx-auto mt-7 grid max-w-md gap-2.5 text-start">
+                {steps.map((step) => (
                   <li key={step.n} className="flex items-start gap-3 rounded-2xl bg-ivory px-4 py-3 ring-1 ring-line">
                     <span
                       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white"
@@ -189,7 +212,7 @@ export default async function QrPage() {
               </ol>
 
               <p className="mt-6 text-[12px] text-muted">
-                Aucune application à installer · {ctx.merchant.city}
+                {q.poster.noApp(ctx.merchant.city)}
               </p>
             </div>
 
@@ -197,7 +220,7 @@ export default async function QrPage() {
             <div className="flex items-center justify-between gap-3 border-t border-line px-8 py-4">
               <span className="text-[11px] text-muted">© 2026 {ctx.merchant.name}</span>
               <span className="text-[11px] font-semibold tracking-[-0.02em] text-ink">
-                Propulsé par jaiza<span className="text-saffron-strong">.</span>
+                {q.poster.poweredBy} jaiza<span className="text-saffron-strong">.</span>
               </span>
             </div>
           </div>

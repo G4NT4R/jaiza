@@ -19,6 +19,15 @@ export const common = {
     dark: "Sombre",
     system: "Système",
   },
+  actions: {
+    copy: "Copier",
+    copied: "Copié !",
+    printPoster: "Imprimer l'affiche",
+  },
+  autoRefresh: {
+    label: "Se met à jour toute seule",
+    title: (seconds: number) => `Actualisation automatique toutes les ${seconds} secondes`,
+  },
 };
 
 export type CommonMessages = typeof common;

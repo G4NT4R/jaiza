@@ -1,21 +1,27 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { requireMerchant } from "@/lib/auth";
+import { getI18n } from "@/lib/i18n/server";
 import { listActiveRewards } from "@/lib/loyalty";
 import { BrandingForm } from "./branding-form";
 
-export const metadata: Metadata = { title: "Identité de la carte" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.merchantBranding.metaTitle };
+}
 
 export default async function BrandingPage() {
   const ctx = await requireMerchant();
   const rewards = await listActiveRewards(ctx.location.id);
+  const { t } = await getI18n();
+  const b = t.merchantBranding;
 
   return (
     <div>
       <PageHeader
-        eyebrow="Le programme"
-        title="Identité de la carte"
-        description="La carte ressemble à votre commerce, pas à un logiciel. Couleur, logo, phrase : chaque réglage s'affiche en direct sur l'aperçu et sur les cartes de vos clients."
+        eyebrow={b.eyebrow}
+        title={b.title}
+        description={b.description}
       />
       <BrandingForm
         merchantName={ctx.merchant.name}

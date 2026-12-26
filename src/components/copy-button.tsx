@@ -2,11 +2,12 @@
 
 import { Check, Copy, Printer } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function CopyButton({
   value,
-  label = "Copier",
-  copiedLabel = "Copié !",
+  label,
+  copiedLabel,
   className = "btn btn-secondary btn-sm",
   iconOnly = false,
 }: {
@@ -16,7 +17,10 @@ export function CopyButton({
   className?: string;
   iconOnly?: boolean;
 }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const text = label ?? t.common.actions.copy;
+  const copiedText = copiedLabel ?? t.common.actions.copied;
 
   async function copy() {
     let ok = false;
@@ -50,14 +54,15 @@ export function CopyButton({
   }
 
   return (
-    <button type="button" onClick={() => void copy()} className={className} aria-label={iconOnly ? label : undefined}>
+    <button type="button" onClick={() => void copy()} className={className} aria-label={iconOnly ? text : undefined}>
       {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
-      {iconOnly ? null : copied ? copiedLabel : label}
+      {iconOnly ? null : copied ? copiedText : text}
     </button>
   );
 }
 
-export function PrintButton({ label = "Imprimer l'affiche" }: { label?: string }) {
+export function PrintButton({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
@@ -65,7 +70,7 @@ export function PrintButton({ label = "Imprimer l'affiche" }: { label?: string }
       className="btn btn-primary btn-sm print:hidden"
     >
       <Printer size={15} aria-hidden />
-      {label}
+      {label ?? t.common.actions.printPoster}
     </button>
   );
 }

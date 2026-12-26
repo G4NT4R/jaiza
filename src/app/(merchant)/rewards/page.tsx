@@ -2,16 +2,22 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { requireMerchant } from "@/lib/auth";
 import { unitLabel } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 import { listAllRewards } from "@/lib/loyalty";
 import { db } from "@/db";
 import { clients } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { RewardsManager, type RewardRow } from "./rewards-manager";
 
-export const metadata: Metadata = { title: "Récompenses" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.merchantRewards.meta.title };
+}
 
 export default async function RewardsPage() {
   const ctx = await requireMerchant();
+  const { locale, t } = await getI18n();
+  const copy = t.merchantRewards;
   const [rows, clientRows] = await Promise.all([
     listAllRewards(ctx.location.id),
     db.select({ balance: clients.balance }).from(clients).where(eq(clients.locationId, ctx.location.id)),
@@ -29,9 +35,9 @@ export default async function RewardsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Le programme"
-        title="Récompenses"
-        description={`Les paliers que vos clients peuvent atteindre avec leurs ${unitLabel(ctx.program.mode)}. Ajoutez, ajustez ou mettez en pause : la carte de vos clients suit dans la seconde.`}
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description(unitLabel(ctx.program.mode, undefined, locale))}
       />
       <RewardsManager rewards={rewards} mode={ctx.program.mode} stampGoal={ctx.program.stampGoal} />
     </div>

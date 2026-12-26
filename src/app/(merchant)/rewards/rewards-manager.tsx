@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { emptyFormState, fieldError } from "@/lib/action-state";
 import { unitLabel } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/provider";
 
 export type RewardRow = {
   id: string;
@@ -31,28 +32,30 @@ function RewardForm({
   onSaved: (message: string) => void;
   onCancel: () => void;
 }) {
+  const { locale, t } = useI18n();
+  const form = t.merchantRewards.form;
   const [state, formAction] = useActionState(saveRewardAction, emptyFormState);
   const [active, setActive] = useState(reward ? reward.active : true);
-  const unit = unitLabel(mode);
+  const unit = unitLabel(mode, undefined, locale);
 
   useEffect(() => {
-    if (state.ok) onSaved(state.message ?? "Récompense enregistrée.");
-  }, [state, onSaved]);
+    if (state.ok) onSaved(state.message ?? form.savedFallback);
+  }, [state, onSaved, form.savedFallback]);
 
   return (
     <section className="card animate-fade-up border-accent/30 p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="eyebrow">{reward ? "Modifier" : "Nouvelle"}</p>
+          <p className="eyebrow">{reward ? form.editEyebrow : form.newEyebrow}</p>
           <h2 className="mt-1 font-display text-2xl leading-tight font-semibold text-ink">
-            {reward ? "Modifier la récompense" : "Ajouter une récompense"}
+            {reward ? form.editTitle : form.newTitle}
           </h2>
         </div>
         <button
           type="button"
           onClick={onCancel}
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted transition hover:bg-ink/5 hover:text-ink"
-          aria-label="Fermer le formulaire"
+          aria-label={form.closeLabel}
         >
           <X size={18} aria-hidden />
         </button>
@@ -67,7 +70,7 @@ function RewardForm({
         <div className="grid gap-4 sm:grid-cols-[1fr_190px]">
           <div>
             <label className="label" htmlFor="reward-title">
-              Nom de la récompense
+              {form.titleLabel}
             </label>
             <input
               id="reward-title"
@@ -77,20 +80,20 @@ function RewardForm({
               minLength={2}
               maxLength={60}
               defaultValue={reward?.title ?? ""}
-              placeholder="Ex. Café offert"
+              placeholder={form.titlePlaceholder}
               aria-invalid={fieldError(state, "title") ? true : undefined}
               className={`input ${fieldError(state, "title") ? "input-error" : ""}`}
             />
             {fieldError(state, "title") ? (
               <p className="field-error">{fieldError(state, "title")}</p>
             ) : (
-              <p className="hint">Ce que le client voit sur sa carte et au comptoir.</p>
+              <p className="hint">{form.titleHint}</p>
             )}
           </div>
 
           <div>
             <label className="label" htmlFor="reward-cost">
-              Coût
+              {form.costLabel}
             </label>
             <div className="relative">
               <input
@@ -104,9 +107,9 @@ function RewardForm({
                 required
                 defaultValue={reward ? reward.cost : defaultCost}
                 aria-invalid={fieldError(state, "cost") ? true : undefined}
-                className={`input pr-20 ${fieldError(state, "cost") ? "input-error" : ""}`}
+                className={`input pe-20 ${fieldError(state, "cost") ? "input-error" : ""}`}
               />
-              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[13px] text-muted">
+              <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[13px] text-muted">
                 {unit}
               </span>
             </div>
@@ -116,7 +119,7 @@ function RewardForm({
 
         <div>
           <label className="label" htmlFor="reward-description">
-            Description <span className="font-normal text-muted">(facultatif)</span>
+            {form.descriptionLabel} <span className="font-normal text-muted">{form.optional}</span>
           </label>
           <input
             id="reward-description"
@@ -124,7 +127,7 @@ function RewardForm({
             type="text"
             maxLength={120}
             defaultValue={reward?.description ?? ""}
-            placeholder="Ex. Un espresso ou un allongé au choix."
+            placeholder={form.descriptionPlaceholder}
             aria-invalid={fieldError(state, "description") ? true : undefined}
             className={`input ${fieldError(state, "description") ? "input-error" : ""}`}
           />
@@ -136,7 +139,7 @@ function RewardForm({
             type="button"
             role="switch"
             aria-checked={active}
-            aria-label="Récompense active"
+            aria-label={form.activeAria}
             onClick={() => setActive((v) => !v)}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition ${
               active ? "bg-mint" : "bg-line-strong/40"
@@ -144,26 +147,26 @@ function RewardForm({
           >
             <span
               className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
-                active ? "translate-x-[22px]" : "translate-x-0.5"
+                active
+                  ? "translate-x-[22px] rtl:-translate-x-[22px]"
+                  : "translate-x-0.5 rtl:-translate-x-0.5"
               }`}
             />
           </button>
           <span className="text-sm">
-            <span className="font-semibold text-ink">Récompense active</span>
+            <span className="font-semibold text-ink">{form.activeLabel}</span>
             <span className="block text-[12px] text-muted">
-              {active
-                ? "Visible sur les cartes et proposée au comptoir."
-                : "En pause : masquée des cartes, l'historique est conservé."}
+              {active ? form.activeDescription : form.pausedDescription}
             </span>
           </span>
         </label>
 
         <div className="flex flex-wrap items-center gap-2">
-          <SubmitButton pendingText="Enregistrement…" icon={<Gift size={16} aria-hidden />}>
-            {reward ? "Enregistrer les modifications" : "Ajouter la récompense"}
+          <SubmitButton pendingText={form.saving} icon={<Gift size={16} aria-hidden />}>
+            {reward ? form.saveEdit : form.saveNew}
           </SubmitButton>
           <button type="button" onClick={onCancel} className="btn btn-ghost">
-            Annuler
+            {form.cancel}
           </button>
         </div>
       </form>
@@ -180,6 +183,8 @@ export function RewardsManager({
   mode: "stamps" | "points";
   stampGoal: number;
 }) {
+  const { locale, t } = useI18n();
+  const copy = t.merchantRewards;
   const [editing, setEditing] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -214,13 +219,11 @@ export function RewardsManager({
       ) : (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">
-            <span className="font-semibold text-ink">{activeCount}</span> récompense{activeCount > 1 ? "s" : ""} active
-            {activeCount > 1 ? "s" : ""} sur {rewards.length}. Les changements s&apos;appliquent immédiatement aux
-            cartes.
+            <span className="font-semibold text-ink">{activeCount}</span> {copy.summary(activeCount, rewards.length)}
           </p>
           <button type="button" onClick={() => { setNotice(null); setEditing("new"); }} className="btn btn-primary btn-sm">
             <Plus size={16} aria-hidden />
-            Ajouter une récompense
+            {copy.add}
           </button>
         </div>
       )}
@@ -230,14 +233,11 @@ export function RewardsManager({
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-saffron-soft text-saffron-strong">
             <Gift size={26} aria-hidden />
           </span>
-          <h2 className="mt-4 font-display text-2xl font-semibold text-ink">Aucune récompense pour l&apos;instant.</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
-            Une carte de fidélité sans récompense, c&apos;est un carnet sans promesse. Ajoutez un premier
-            palier — un café offert, une retouche, une remise — et vos clients sauront pourquoi ils reviennent.
-          </p>
+          <h2 className="mt-4 font-display text-2xl font-semibold text-ink">{copy.empty.title}</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">{copy.empty.description}</p>
           <button type="button" onClick={() => { setNotice(null); setEditing("new"); }} className="btn btn-primary mt-5">
             <Plus size={16} aria-hidden />
-            Ajouter une première récompense
+            {copy.addFirst}
           </button>
         </div>
       ) : (
@@ -258,13 +258,13 @@ export function RewardsManager({
                       {reward.title}
                     </h3>
                     {reward.active ? (
-                      <span className="badge badge-success">Active</span>
+                      <span className="badge badge-success">{copy.badge.active}</span>
                     ) : (
-                      <span className="badge badge-neutral">En pause</span>
+                      <span className="badge badge-neutral">{copy.badge.paused}</span>
                     )}
                   </div>
                   <p className="mt-0.5 text-[12px] text-muted">
-                    {reward.cost} {unitLabel(mode, reward.cost)}
+                    {reward.cost} {unitLabel(mode, reward.cost, locale)}
                   </p>
                   {reward.description ? (
                     <p className="mt-2 text-[13px] leading-5 text-muted">{reward.description}</p>
@@ -279,46 +279,43 @@ export function RewardsManager({
                   className="btn btn-secondary btn-sm"
                 >
                   <Pencil size={14} aria-hidden />
-                  Modifier
+                  {copy.actions.edit}
                 </button>
                 <form action={toggleRewardAction}>
                   <input type="hidden" name="id" value={reward.id} />
                   <button type="submit" className="btn btn-ghost btn-sm">
                     <Power size={14} aria-hidden />
-                    {reward.active ? "Mettre en pause" : "Réactiver"}
+                    {reward.active ? copy.actions.pause : copy.actions.reactivate}
                   </button>
                 </form>
                 <form
                   action={deleteRewardAction}
-                  className="ml-auto"
+                  className="ms-auto"
                   onSubmit={(event) => {
-                    if (!window.confirm(`Supprimer définitivement « ${reward.title} » ? L'historique des remises déjà effectuées est conservé.`)) {
+                    if (!window.confirm(copy.confirmDelete(reward.title))) {
                       event.preventDefault();
                     }
                   }}
                 >
                   <input type="hidden" name="id" value={reward.id} />
-                  <button type="submit" className="btn btn-ghost btn-sm text-danger hover:bg-danger-soft" aria-label={`Supprimer ${reward.title}`}>
+                  <button type="submit" className="btn btn-ghost btn-sm text-danger hover:bg-danger-soft" aria-label={copy.deleteAria(reward.title)}>
                     <Trash2 size={14} aria-hidden />
-                    Supprimer
+                    {copy.actions.delete}
                   </button>
                 </form>
               </div>
 
               <p className="mt-3 text-[12px] text-muted">
                 {reward.affordableCount > 0
-                  ? `${reward.affordableCount} client${reward.affordableCount > 1 ? "s ont" : " a"} déjà le solde pour la réclamer.`
-                  : "Aucun client n'a encore atteint ce palier."}
+                  ? copy.affordable(reward.affordableCount)
+                  : copy.noAffordable}
               </p>
             </li>
           ))}
         </ul>
       )}
 
-      <p className="mt-6 text-[12px] leading-5 text-muted">
-        Astuce : le coût de la première récompense est aussi la cible affichée sur la carte (« Encore 3
-        tampons avant Café offert »). Gardez vos paliers dans l&apos;ordre croissant pour une lecture limpide.
-      </p>
+      <p className="mt-6 text-[12px] leading-5 text-muted">{copy.tip}</p>
     </div>
   );
 }

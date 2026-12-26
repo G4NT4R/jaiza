@@ -26,6 +26,7 @@ import { Spinner } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { clsx } from "clsx";
 import { formatDateTime, formatRelative } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/provider";
 
 export type CashierRow = {
   id: string;
@@ -37,10 +38,10 @@ export type CashierRow = {
   claimExpiresAt: number | null;
 };
 
-const STATUS_META: Record<CashierRow["status"], { label: string; className: string }> = {
-  active: { label: "Actif", className: "badge badge-success" },
-  pending: { label: "En attente", className: "badge badge-saffron" },
-  revoked: { label: "Révoqué", className: "badge badge-neutral" },
+const STATUS_CLASS: Record<CashierRow["status"], string> = {
+  active: "badge badge-success",
+  pending: "badge badge-saffron",
+  revoked: "badge badge-neutral",
 };
 
 export function CashiersManager({
@@ -56,6 +57,8 @@ export function CashiersManager({
   now: number;
 }) {
   const router = useRouter();
+  const { locale, t } = useI18n();
+  const copy = t.merchantCashiers;
   const [name, setName] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -117,14 +120,14 @@ export function CashiersManager({
       if (result.ok && result.data?.claimUrl) {
         setClaimLink({ url: result.data.claimUrl, deviceName: result.data.deviceName ?? name.trim() });
         setName("");
-        setNotice(result.message ?? "Caissier créé.");
+        setNotice(result.message ?? copy.errors.createFallback);
         router.refresh();
       } else {
         setFieldErrors(result.fieldErrors ?? {});
-        setError(result.error ?? "Le caissier n'a pas pu être créé.");
+        setError(result.error ?? copy.errors.createFailed);
       }
     } catch {
-      setError("Le caissier n'a pas pu être créé. Vérifiez votre connexion et réessayez.");
+      setError(copy.errors.createNetwork);
     } finally {
       setCreating(false);
     }
@@ -143,13 +146,13 @@ export function CashiersManager({
       const result = await regenerateClaimAction({}, formData);
       if (result.ok && result.data?.claimUrl) {
         setClaimLink({ url: result.data.claimUrl, deviceName: result.data.deviceName ?? device.name });
-        setNotice(result.message ?? "Nouveau lien généré.");
+        setNotice(result.message ?? copy.errors.regenerateFallback);
         router.refresh();
       } else {
-        setError(result.error ?? "Le lien n'a pas pu être régénéré.");
+        setError(result.error ?? copy.errors.regenerateFailed);
       }
     } catch {
-      setError("Le lien n'a pas pu être régénéré. Vérifiez votre connexion et réessayez.");
+      setError(copy.errors.regenerateNetwork);
     } finally {
       setRegeneratingId(null);
     }
@@ -183,14 +186,13 @@ export function CashiersManager({
               </span>
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.14em] text-warning uppercase">
-                  Lien à usage unique
+                  {copy.claim.eyebrow}
                 </p>
                 <h2 className="mt-0.5 font-display text-xl leading-tight font-semibold text-ink">
-                  Activez « {claimLink.deviceName} » maintenant
+                  {copy.claim.heading(claimLink.deviceName)}
                 </h2>
                 <p className="mt-1 text-[13px] leading-6 text-ink/75">
-                  Ouvrez ce lien sur le téléphone ou la tablette du comptoir. Il est valable 15 minutes et
-                  ne s&apos;affiche qu&apos;une seule fois — copiez-le tout de suite.
+                  {copy.claim.description}
                 </p>
               </div>
             </div>
@@ -199,11 +201,11 @@ export function CashiersManager({
               onClick={() => setClaimLink(null)}
               className="btn btn-ghost btn-sm shrink-0"
             >
-              Masquer
+              {copy.claim.hide}
             </button>
           </div>
 
-          <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-saffron/40 bg-surface p-2 pl-4 sm:flex-row sm:items-center">
+          <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-saffron/40 bg-surface p-2 ps-4 sm:flex-row sm:items-center">
             <span className="mono min-w-0 flex-1 truncate text-[13px] text-ink">{claimLink.url}</span>
             <div className="flex shrink-0 gap-2">
               <button
@@ -212,10 +214,10 @@ export function CashiersManager({
                 className={clsx("btn btn-sm", copied ? "btn-primary" : "btn-secondary")}
               >
                 {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
-                {copied ? "Copié !" : "Copier le lien"}
+                {copied ? copy.claim.copied : copy.claim.copy}
               </button>
               <Link href={claimLink.url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
-                Ouvrir
+                {copy.claim.open}
               </Link>
             </div>
           </div>
@@ -230,25 +232,22 @@ export function CashiersManager({
               <Plus size={18} aria-hidden />
             </span>
             <div>
-              <h2 className="text-lg leading-tight font-semibold text-ink">Ajouter un caissier</h2>
+              <h2 className="text-lg leading-tight font-semibold text-ink">{copy.create.title}</h2>
               <p className="text-[13px] text-muted">
-                {activeCount} appareil{activeCount > 1 ? "s" : ""} sur {isPro ? "∞" : FREE_CASHIER_LIMIT}
+                {copy.create.devicesOnPlan(activeCount, isPro ? "∞" : FREE_CASHIER_LIMIT)}
               </p>
             </div>
           </div>
-          <p className="mt-3 text-[13px] leading-6 text-muted">
-            Un caissier, c&apos;est un téléphone ou une tablette dédié au comptoir. Il ne voit ni les
-            statistiques, ni la liste des clients, ni les réglages : juste le scanner.
-          </p>
+          <p className="mt-3 text-[13px] leading-6 text-muted">{copy.create.description}</p>
 
           {atFreeCap ? (
             <div className="mt-4">
               <Alert tone="info">
-                <p className="font-semibold">Limite de l&apos;offre gratuite atteinte.</p>
+                <p className="font-semibold">{copy.create.capTitle}</p>
                 <p className="mt-0.5">
-                  {FREE_CASHIER_LIMIT} appareils actifs au maximum. Révoquez-en un ou{" "}
+                  {copy.create.capBody(FREE_CASHIER_LIMIT)}{" "}
                   <Link href="/subscription" className="font-semibold underline underline-offset-2">
-                    passez à Jaiza Pro
+                    {copy.create.capCta}
                   </Link>
                   .
                 </p>
@@ -258,7 +257,7 @@ export function CashiersManager({
             <form onSubmit={handleCreate} className="mt-4 space-y-3" noValidate>
               <div>
                 <label className="label" htmlFor="cashier-name">
-                  Nom de l&apos;appareil
+                  {copy.create.nameLabel}
                 </label>
                 <input
                   id="cashier-name"
@@ -269,7 +268,7 @@ export function CashiersManager({
                   maxLength={40}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ex. Comptoir 1, Téléphone caisse…"
+                  placeholder={copy.create.namePlaceholder}
                   aria-invalid={fieldErrors.name ? true : undefined}
                   className={clsx("input", fieldErrors.name && "input-error")}
                   autoComplete="off"
@@ -277,12 +276,12 @@ export function CashiersManager({
                 {fieldErrors.name ? (
                   <p className="field-error">{fieldErrors.name}</p>
                 ) : (
-                  <p className="hint">Vous le reconnaîtrez dans l&apos;historique des opérations.</p>
+                  <p className="hint">{copy.create.nameHint}</p>
                 )}
               </div>
               <button type="submit" disabled={busy} className="btn btn-primary w-full">
                 {creating ? <Spinner size={17} /> : <Link2 size={16} aria-hidden />}
-                {creating ? "Création…" : "Créer le lien d'accès"}
+                {creating ? copy.create.creating : copy.create.submit}
               </button>
             </form>
           )}
@@ -295,16 +294,14 @@ export function CashiersManager({
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-mint-soft text-accent">
                 <Smartphone size={26} aria-hidden />
               </span>
-              <h2 className="mt-4 font-display text-2xl font-semibold text-ink">Aucun caissier pour l&apos;instant.</h2>
+              <h2 className="mt-4 font-display text-2xl font-semibold text-ink">{copy.empty.title}</h2>
               <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">
-                Créez un premier appareil, ouvrez son lien sur le téléphone du comptoir, et votre équipe
-                pourra scanner les cartes sans accéder au reste de Jaiza.
+                {copy.empty.description}
               </p>
             </div>
           ) : (
             <ul className="space-y-3">
               {devices.map((device) => {
-                const meta = STATUS_META[device.status];
                 const claimActive =
                   device.status === "pending" &&
                   device.claimExpiresAt !== null &&
@@ -340,22 +337,28 @@ export function CashiersManager({
                           >
                             {device.name}
                           </h3>
-                          <span className={meta.className}>{meta.label}</span>
+                          <span className={STATUS_CLASS[device.status]}>{copy.status[device.status]}</span>
                         </div>
                         <p className="mt-1 text-[12px] leading-5 text-muted">
                           {device.status === "active" ? (
                             <>
                               {device.lastSeenAt
-                                ? `Dernière activité ${formatRelative(device.lastSeenAt, now, timezone)} · `
-                                : "Pas encore utilisé · "}
-                              activé le {formatDateTime(device.createdAt, timezone)}
+                                ? copy.row.lastActivity(
+                                    formatRelative(device.lastSeenAt, now, timezone, locale),
+                                  )
+                                : copy.row.neverUsed}
+                              {copy.row.activatedOn(
+                                formatDateTime(device.createdAt, timezone, locale),
+                              )}
                             </>
                           ) : device.status === "pending" ? (
                             claimActive && device.claimExpiresAt
-                              ? `Lien valable jusqu'à ${formatDateTime(device.claimExpiresAt, timezone)}`
-                              : "Lien expiré — régénérez-en un nouveau."
+                              ? copy.row.claimValidUntil(
+                                  formatDateTime(device.claimExpiresAt, timezone, locale),
+                                )
+                              : copy.row.claimExpired
                           ) : (
-                            `Révoqué · créé le ${formatDateTime(device.createdAt, timezone)}`
+                            copy.row.revokedMeta(formatDateTime(device.createdAt, timezone, locale))
                           )}
                         </p>
                       </div>
@@ -375,17 +378,13 @@ export function CashiersManager({
                             ) : (
                               <RefreshCw size={14} aria-hidden />
                             )}
-                            {claimActive ? "Nouveau lien" : "Régénérer le lien"}
+                            {claimActive ? copy.row.newLink : copy.row.regenerateLink}
                           </button>
                         ) : null}
                         <form
                           action={handleRevoke}
                           onSubmit={(event) => {
-                            if (
-                              !window.confirm(
-                                `Révoquer « ${device.name} » ? L'appareil perdra l'accès immédiatement et devra recevoir un nouveau lien pour se reconnecter.`,
-                              )
-                            ) {
+                            if (!window.confirm(copy.row.revokeConfirm(device.name))) {
                               event.preventDefault();
                             }
                           }}
@@ -397,7 +396,7 @@ export function CashiersManager({
                             className="btn btn-ghost btn-sm text-danger hover:bg-danger-soft"
                           >
                             <Trash2 size={14} aria-hidden />
-                            Révoquer
+                            {copy.row.revoke}
                           </button>
                         </form>
                       </div>
@@ -412,31 +411,27 @@ export function CashiersManager({
             <li className="flex gap-2.5">
               <ShieldCheck size={15} className="mt-0.5 shrink-0" aria-hidden />
               <span>
-                Un caissier ne peut que <strong>chercher une carte</strong>, <strong>ajouter une visite</strong>{" "}
-                et <strong>remettre une récompense</strong>. Il ne voit ni les réglages, ni les statistiques.
+                {copy.notes.onlyCan.intro}
+                <strong>{copy.notes.onlyCan.search}</strong>
+                {copy.notes.onlyCan.sep}
+                <strong>{copy.notes.onlyCan.add}</strong>
+                {copy.notes.onlyCan.and}
+                <strong>{copy.notes.onlyCan.redeem}</strong>
+                {copy.notes.onlyCan.outro}
               </span>
             </li>
             <li className="flex gap-2.5">
               <UserRound size={15} className="mt-0.5 shrink-0" aria-hidden />
-              <span>
-                Les opérations qu&apos;il enregistre sont signées « Caissier » dans l&apos;historique du
-                client, pour que vous sachiez toujours d&apos;où vient un mouvement.
-              </span>
+              <span>{copy.notes.signedByCashier}</span>
             </li>
             <li className="flex gap-2.5">
               <ShieldAlert size={15} className="mt-0.5 shrink-0" aria-hidden />
-              <span>
-                En cas de doute (départ, téléphone perdu), révoquez l&apos;appareil : son accès est coupé
-                immédiatement, sans toucher aux soldes de vos clients.
-              </span>
+              <span>{copy.notes.revokeAdvice}</span>
             </li>
             {atFreeCap ? (
               <li className="flex gap-2.5">
                 <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden />
-                <span>
-                  Offre gratuite : {FREE_CASHIER_LIMIT} appareils actifs. Les appareils révoqués ne comptent
-                  pas dans la limite.
-                </span>
+                <span>{copy.notes.freePlan(FREE_CASHIER_LIMIT)}</span>
               </li>
             ) : null}
           </ul>

@@ -1,29 +1,56 @@
 import { DEFAULT_TIMEZONE } from "./constants";
+import type { Locale } from "./i18n/config";
 
 export type ProgramMode = "stamps" | "points";
 
-export function unitLabel(mode: ProgramMode | string, count?: number): string {
+const INTL_LOCALE: Record<Locale, string> = {
+  fr: "fr-FR",
+  ar: "ar-MA",
+  en: "en-GB",
+};
+
+/** Singular/plural unit for the current program and language ("tampon(s)", "point(s)"…). */
+export function unitLabel(mode: ProgramMode | string, count?: number, locale: Locale = "fr"): string {
+  if (locale === "en") {
+    const singular = mode === "points" ? "point" : "stamp";
+    if (count === undefined) return mode === "points" ? "points" : "stamps";
+    return count > 1 ? `${singular}s` : singular;
+  }
+  if (locale === "ar") {
+    if (mode === "points") {
+      if (count === undefined) return "نقاط";
+      if (count === 1) return "نقطة";
+      if (count === 2) return "نقطتان";
+      if (count >= 3 && count <= 10) return "نقاط";
+      return "نقطة";
+    }
+    if (count === undefined) return "طوابع";
+    if (count === 1) return "طابع";
+    if (count === 2) return "طابعان";
+    if (count >= 3 && count <= 10) return "طوابع";
+    return "طابعاً";
+  }
   const singular = mode === "points" ? "point" : "tampon";
   if (count === undefined) return mode === "points" ? "points" : "tampons";
   return count > 1 ? `${singular}s` : singular;
 }
 
-export function formatNumber(value: number): string {
-  return new Intl.NumberFormat("fr-FR").format(value);
+export function formatNumber(value: number, locale: Locale = "fr"): string {
+  return new Intl.NumberFormat(INTL_LOCALE[locale]).format(value);
 }
 
 /** Centimes -> "249 MAD" or "12,50 MAD". */
-export function formatMAD(cents: number): string {
+export function formatMAD(cents: number, locale: Locale = "fr"): string {
   const amount = cents / 100;
   const hasFraction = Math.round(amount * 100) % 100 !== 0;
-  return `${new Intl.NumberFormat("fr-FR", {
+  return `${new Intl.NumberFormat(INTL_LOCALE[locale], {
     minimumFractionDigits: hasFraction ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(amount)} MAD`;
 }
 
-export function formatDateShort(ts: number, timeZone = DEFAULT_TIMEZONE): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+export function formatDateShort(ts: number, timeZone = DEFAULT_TIMEZONE, locale: Locale = "fr"): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -31,8 +58,8 @@ export function formatDateShort(ts: number, timeZone = DEFAULT_TIMEZONE): string
   }).format(new Date(ts));
 }
 
-export function formatDateLong(ts: number, timeZone = DEFAULT_TIMEZONE): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+export function formatDateLong(ts: number, timeZone = DEFAULT_TIMEZONE, locale: Locale = "fr"): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -40,8 +67,8 @@ export function formatDateLong(ts: number, timeZone = DEFAULT_TIMEZONE): string 
   }).format(new Date(ts));
 }
 
-export function formatDateTime(ts: number, timeZone = DEFAULT_TIMEZONE): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+export function formatDateTime(ts: number, timeZone = DEFAULT_TIMEZONE, locale: Locale = "fr"): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -50,25 +77,55 @@ export function formatDateTime(ts: number, timeZone = DEFAULT_TIMEZONE): string 
   }).format(new Date(ts));
 }
 
-export function formatTime(ts: number, timeZone = DEFAULT_TIMEZONE): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+export function formatTime(ts: number, timeZone = DEFAULT_TIMEZONE, locale: Locale = "fr"): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     hour: "2-digit",
     minute: "2-digit",
     timeZone,
   }).format(new Date(ts));
 }
 
-export function formatRelative(ts: number, now: number = Date.now(), timeZone = DEFAULT_TIMEZONE): string {
+export function formatRelative(
+  ts: number,
+  now: number = Date.now(),
+  timeZone = DEFAULT_TIMEZONE,
+  locale: Locale = "fr",
+): string {
   const diff = now - ts;
   const minute = 60_000;
   const hour = 60 * minute;
   const day = 24 * hour;
+  if (locale === "en") {
+    if (diff < minute) return "just now";
+    if (diff < hour) return `${Math.floor(diff / minute)} min ago`;
+    if (diff < day) return `${Math.floor(diff / hour)} h ago`;
+    if (diff < 2 * day) return "yesterday";
+    if (diff < 7 * day) return `${Math.floor(diff / day)} d ago`;
+    return formatDateShort(ts, timeZone, locale);
+  }
+  if (locale === "ar") {
+    if (diff < minute) return "الآن";
+    if (diff < hour) {
+      const m = Math.floor(diff / minute);
+      return m === 1 ? "قبل دقيقة" : m === 2 ? "قبل دقيقتين" : `قبل ${m} دقائق`;
+    }
+    if (diff < day) {
+      const h = Math.floor(diff / hour);
+      return h === 1 ? "قبل ساعة" : h === 2 ? "قبل ساعتين" : `قبل ${h} ساعات`;
+    }
+    if (diff < 2 * day) return "أمس";
+    if (diff < 7 * day) {
+      const d = Math.floor(diff / day);
+      return d === 1 ? "قبل يوم" : d === 2 ? "قبل يومين" : `قبل ${d} أيام`;
+    }
+    return formatDateShort(ts, timeZone, locale);
+  }
   if (diff < minute) return "à l'instant";
   if (diff < hour) return `il y a ${Math.floor(diff / minute)} min`;
   if (diff < day) return `il y a ${Math.floor(diff / hour)} h`;
   if (diff < 2 * day) return "hier";
   if (diff < 7 * day) return `il y a ${Math.floor(diff / day)} j`;
-  return formatDateShort(ts, timeZone);
+  return formatDateShort(ts, timeZone, locale);
 }
 
 /** Calendar day in a given IANA timezone, as YYYY-MM-DD. */
@@ -82,8 +139,8 @@ export function dayKey(ts: number, timeZone = DEFAULT_TIMEZONE): string {
 }
 
 /** Short weekday + day label for charts: "lun. 15". */
-export function dayLabel(ts: number, timeZone = DEFAULT_TIMEZONE): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+export function dayLabel(ts: number, timeZone = DEFAULT_TIMEZONE, locale: Locale = "fr"): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     weekday: "short",
     day: "numeric",
     timeZone,
@@ -93,10 +150,22 @@ export function dayLabel(ts: number, timeZone = DEFAULT_TIMEZONE): string {
 }
 
 /** Greeting that fits the hour in the location timezone. */
-export function greeting(timeZone = DEFAULT_TIMEZONE, now: number = Date.now()): string {
+export function greeting(timeZone = DEFAULT_TIMEZONE, now: number = Date.now(), locale: Locale = "fr"): string {
   const hour = Number(
-    new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone }).format(new Date(now)),
+    new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone }).format(new Date(now)),
   );
+  if (locale === "en") {
+    if (hour < 6) return "Good night";
+    if (hour < 12) return "Good morning";
+    if (hour < 18) return "Good afternoon";
+    return "Good evening";
+  }
+  if (locale === "ar") {
+    if (hour < 6) return "طابت ليلتك";
+    if (hour < 12) return "صباح الخير";
+    if (hour < 18) return "نهارك سعيد";
+    return "مساء الخير";
+  }
   if (hour < 6) return "Bonne nuit";
   if (hour < 12) return "Bonjour";
   if (hour < 18) return "Bon après-midi";

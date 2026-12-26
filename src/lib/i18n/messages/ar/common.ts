@@ -20,4 +20,13 @@ export const common: CommonMessages = {
     dark: "داكن",
     system: "النظام",
   },
+  actions: {
+    copy: "نسخ",
+    copied: "تم النسخ!",
+    printPoster: "طباعة الملصق",
+  },
+  autoRefresh: {
+    label: "يُحدَّث تلقائياً",
+    title: (seconds: number) => `تحديث تلقائي كل ${seconds} ثانية`,
+  },
 };

@@ -8,13 +8,8 @@ import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { emptyFormState, fieldError } from "@/lib/action-state";
 import { BRAND_PRESETS, contrastRatio, isHexColor, isValidBrandColor, normalizeHex, type BrandPreset } from "@/lib/brand";
+import { useI18n } from "@/lib/i18n/provider";
 import type { RewardView } from "@/lib/reward-summary";
-
-const TAGLINE_SUGGESTIONS = [
-  "Le café qui vous connaît.",
-  "Votre pause préférée, à deux pas.",
-  "Les bons produits, près de chez vous.",
-];
 
 const MAX_LOGO_BYTES = 200 * 1024;
 const ALLOWED_LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -36,6 +31,8 @@ export function BrandingForm({
   rewards: RewardView[];
   initial: { brandColor: string; tagline: string | null; logoUrl: string | null };
 }) {
+  const { locale, t } = useI18n();
+  const m = t.merchantBranding;
   const [state, formAction] = useActionState(updateBrandingAction, emptyFormState);
   const [brandColor, setBrandColor] = useState(normalizeHex(initial.brandColor));
   const [tagline, setTagline] = useState(initial.tagline ?? "");
@@ -45,6 +42,7 @@ export function BrandingForm({
 
   const colorValid = isValidBrandColor(brandColor);
   const ratio = isHexColor(brandColor) ? contrastRatio(brandColor, "#FFFFFF") : null;
+  const ratioText = ratio !== null ? (locale === "en" ? ratio.toFixed(1) : ratio.toFixed(1).replace(".", ",")) : "";
   const previewBalance = mode === "stamps" ? Math.min(stampGoal, 5) : 60;
 
   function onPickPreset(preset: BrandPreset) {
@@ -55,12 +53,12 @@ export function BrandingForm({
     setLogoError(null);
     if (!file) return;
     if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
-      setLogoError("Format refusé : utilisez un PNG, JPEG ou WebP.");
+      setLogoError(m.logo.errors.format);
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
     if (file.size > MAX_LOGO_BYTES) {
-      setLogoError(`Logo trop lourd (${Math.round(file.size / 1024)} Ko). 200 Ko maximum.`);
+      setLogoError(m.logo.errors.tooHeavy(Math.round(file.size / 1024)));
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
@@ -68,7 +66,7 @@ export function BrandingForm({
     reader.onload = () => {
       if (typeof reader.result === "string") setLogoUrl(reader.result);
     };
-    reader.onerror = () => setLogoError("Impossible de lire ce fichier. Réessayez.");
+    reader.onerror = () => setLogoError(m.logo.errors.read);
     reader.readAsDataURL(file);
   }
 
@@ -92,21 +90,22 @@ export function BrandingForm({
               <Palette size={18} aria-hidden />
             </span>
             <div>
-              <h2 className="text-lg font-semibold text-ink">Couleur de la carte</h2>
-              <p className="text-[13px] leading-5 text-muted">Le fond de la carte, avec un texte toujours blanc.</p>
+              <h2 className="text-lg font-semibold text-ink">{m.color.heading}</h2>
+              <p className="text-[13px] leading-5 text-muted">{m.color.description}</p>
             </div>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
             {BRAND_PRESETS.map((preset) => {
               const active = brandColor === preset.hex;
+              const presetName = m.color.presetNames[preset.hex] ?? preset.name;
               return (
                 <button
                   key={preset.hex}
                   type="button"
                   onClick={() => onPickPreset(preset)}
-                  title={preset.name}
-                  aria-label={`Couleur ${preset.name}`}
+                  title={presetName}
+                  aria-label={m.color.colorAria(presetName)}
                   aria-pressed={active}
                   className={`relative h-10 w-10 cursor-pointer rounded-full shadow-sm transition ${
                     active ? "ring-2 ring-ink ring-offset-2 ring-offset-surface" : "ring-1 ring-black/10 hover:scale-105"
@@ -117,22 +116,22 @@ export function BrandingForm({
                 </button>
               );
             })}
-            <label className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-ivory py-1.5 pr-3 pl-1.5 text-[13px] font-medium text-ink">
+            <label className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-ivory py-1.5 pe-3 ps-1.5 text-[13px] font-medium text-ink">
               <input
                 type="color"
                 value={isHexColor(brandColor) ? brandColor : "#0D5C4B"}
                 onChange={(e) => setBrandColor(e.target.value.toUpperCase())}
                 className="h-7 w-7 cursor-pointer rounded-full border-0 bg-transparent p-0"
-                aria-label="Choisir une couleur personnalisée"
+                aria-label={m.color.customAria}
               />
-              Couleur libre
+              {m.color.customLabel}
             </label>
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr] sm:items-start">
             <div>
               <label className="label" htmlFor="brand-hex">
-                Code hexadécimal
+                {m.color.hexLabel}
               </label>
               <input
                 id="brand-hex"
@@ -154,13 +153,13 @@ export function BrandingForm({
               {colorValid && ratio !== null ? (
                 <p className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2 text-[13px] font-medium text-success">
                   <Check size={15} strokeWidth={3} aria-hidden />
-                  Contraste {ratio.toFixed(1).replace(".", ",")}:1 — lisible
+                  {m.color.contrastOk(ratioText)}
                 </p>
               ) : (
                 <p className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] leading-5 font-medium text-danger">
                   {ratio !== null
-                    ? `Contraste ${ratio.toFixed(1).replace(".", ",")}:1 avec le blanc : trop faible (4,5:1 minimum). Choisissez une teinte plus foncée.`
-                    : "Entrez une couleur hexadécimale valide, ex. #0D5C4B."}
+                    ? m.color.contrastLow(ratioText)
+                    : m.color.invalidHex}
                 </p>
               )}
             </div>
@@ -170,9 +169,9 @@ export function BrandingForm({
 
         {/* Logo */}
         <section className="card p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-ink">Logo</h2>
+          <h2 className="text-lg font-semibold text-ink">{m.logo.heading}</h2>
           <p className="mt-1 text-[13px] leading-6 text-muted">
-            PNG, JPEG ou WebP, 200 Ko maximum. Sans logo, les initiales du commerce s&apos;affichent.
+            {m.logo.hint}
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -180,7 +179,7 @@ export function BrandingForm({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={logoUrl}
-                alt="Aperçu du logo"
+                alt={m.logo.previewAlt}
                 className="h-16 w-16 rounded-2xl border border-line bg-white object-cover shadow-sm"
               />
             ) : (
@@ -191,7 +190,7 @@ export function BrandingForm({
             <div className="flex flex-wrap items-center gap-2">
               <label className="btn btn-secondary btn-sm cursor-pointer">
                 <ImageUp size={15} aria-hidden />
-                {logoUrl ? "Changer le logo" : "Importer un logo"}
+                {logoUrl ? m.logo.change : m.logo.upload}
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -203,7 +202,7 @@ export function BrandingForm({
               {logoUrl ? (
                 <button type="button" onClick={removeLogo} className="btn btn-ghost btn-sm text-danger hover:bg-danger-soft">
                   <Trash2 size={14} aria-hidden />
-                  Retirer
+                  {m.logo.remove}
                 </button>
               ) : null}
             </div>
@@ -221,9 +220,9 @@ export function BrandingForm({
         <section className="card p-5 sm:p-6">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-ink">Phrase d&apos;accueil</h2>
+              <h2 className="text-lg font-semibold text-ink">{m.tagline.heading}</h2>
               <p className="mt-1 text-[13px] leading-6 text-muted">
-                Une ligne sous le nom du commerce, sur la carte. Facultatif.
+                {m.tagline.hint}
               </p>
             </div>
             <span className="shrink-0 text-[12px] text-muted tabular-nums">{tagline.length}/80</span>
@@ -235,13 +234,13 @@ export function BrandingForm({
             maxLength={80}
             value={tagline}
             onChange={(e) => setTagline(e.target.value)}
-            placeholder="Le café qui vous connaît."
+            placeholder={m.tagline.placeholder}
             className={`input mt-4 ${fieldError(state, "tagline") ? "input-error" : ""}`}
-            aria-label="Phrase d'accueil"
+            aria-label={m.tagline.heading}
           />
           {fieldError(state, "tagline") ? <p className="field-error">{fieldError(state, "tagline")}</p> : null}
           <div className="mt-2.5 flex flex-wrap gap-2">
-            {TAGLINE_SUGGESTIONS.map((s) => (
+            {m.tagline.suggestions.map((s) => (
               <button
                 key={s}
                 type="button"
@@ -255,10 +254,10 @@ export function BrandingForm({
         </section>
 
         <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton pendingText="Enregistrement…" icon={<Save size={16} aria-hidden />}>
-            Enregistrer l&apos;identité
+          <SubmitButton pendingText={m.submit.pending} icon={<Save size={16} aria-hidden />}>
+            {m.submit.save}
           </SubmitButton>
-          <p className="text-[13px] leading-5 text-muted">Visible immédiatement sur les cartes et la page d&apos;inscription.</p>
+          <p className="text-[13px] leading-5 text-muted">{m.submit.note}</p>
         </div>
       </form>
 
@@ -268,7 +267,7 @@ export function BrandingForm({
           <div className="absolute -inset-x-5 -top-6 bottom-6 -z-10 rotate-3 rounded-[40px] bg-saffron-soft/70" aria-hidden />
           <div className="relative">
             <LoyaltyCard
-              eyebrow="Aperçu en direct"
+              eyebrow={m.preview.eyebrow}
               merchantName={merchantName}
               logoUrl={logoUrl}
               brandColor={colorValid ? brandColor : "#5E574D"}
@@ -285,8 +284,7 @@ export function BrandingForm({
           </div>
         </div>
         <p className="mx-auto mt-6 max-w-[460px] text-center text-[12px] leading-5 text-muted">
-          Les récompenses affichées sont celles de votre programme actif. La marque Jaiza reste affichée
-          dans le pied de page de la carte, quelle que soit la formule.
+          {m.preview.note}
         </p>
       </div>
     </div>

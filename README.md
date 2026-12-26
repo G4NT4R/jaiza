@@ -92,17 +92,29 @@ contenu principal » sur toutes les tailles d'écran.
 
 ### Langues : français, arabe et anglais
 
-La base i18n repose sur des **dictionnaires par domaine** (`common`, `landing`, `merchant`) dans
-`src/lib/i18n/messages/{fr,ar,en}/`. Le français est la langue par défaut et le repli si le cookie
-`jaiza-locale` est absent ou invalide. Le choix se fait dans le menu compact de chaque en-tête
-(accueil, pages publiques, espace commerçant, caissier) ou dans **Réglages → Langue** ; il est
-conservé dans un cookie lu côté serveur, sans changer les URLs. Le serveur pose `lang` et `dir` sur
-`<html>` (arabe en `rtl`) dès le premier rendu.
+La base i18n repose sur des **dictionnaires par domaine** (`common`, `landing`, `merchant` et un
+dictionnaire par écran commerçant : `merchantDashboard`, `merchantClients`, `merchantRewards`,
+`merchantProgram`, `merchantCashiers`, `merchantBranding`, `merchantQr`, `merchantSubscription`,
+`merchantSettings`, `merchantScan`) dans `src/lib/i18n/messages/{fr,ar,en}/`. Le français est la
+langue par défaut et le repli si le cookie `jaiza-locale` est absent ou invalide. Le choix se fait
+dans le menu compact de chaque en-tête (accueil, pages publiques, espace commerçant, caissier) ou
+dans **Réglages → Langue** ; il est conservé dans un cookie lu côté serveur, sans changer les URLs.
+Le serveur pose `lang` et `dir` sur `<html>` (arabe en `rtl`) dès le premier rendu.
 
-Les textes déjà traduits couvrent l'en-tête d'accueil, la navigation et le forfait de l'espace
-commerçant, les contrôles de thème et de langue, ainsi que la section Langue des réglages. La
-traduction complète des écrans et des pages publiques arrive dans les étapes suivantes de la feuille
-de route.
+Tout l'espace commerçant est traduit en anglais et en arabe : tableau de bord, clients et fiche
+client, récompenses, règles du programme, identité de la carte, QR et affiche, caissiers, abonnement,
+réglages et page de scan. Le formatage des nombres, montants MAD, dates et unités (tampons / points)
+suit la langue via `src/lib/format.ts` (`Intl`). Le passage au RTL utilise les propriétés logiques
+(`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`), les icônes directionnelles se miroitent et le
+texte arabe utilise IBM Plex Sans Arabic sans interlettrage. La traduction des pages publiques
+(accueil, inscription, carte, mentions légales) et du terminal caissier arrive à l'étape 8 de la
+feuille de route.
+
+| ![Tableau de bord en arabe (RTL)](docs/screenshots/28-arabic-dashboard.png) | ![Clients en arabe (RTL)](docs/screenshots/29-arabic-clients.png) |
+| --- | --- |
+| **Arabe (RTL) : tableau de bord** | **Arabe (RTL) : clients** — mise en page miroir et propriétés logiques |
+
+<img src="docs/screenshots/30-mobile-arabic-dashboard.png" alt="Tableau de bord mobile en arabe" width="300" />
 
 ![Réglages : sélecteur de langue](docs/screenshots/27-settings-language.png)
 
@@ -137,8 +149,9 @@ de route.
 - **Navigation mobile** : barre supérieure en « verre » arrondie et menu en panneau accessible
   (piège de focus, fermeture par `Échap`, focus rendu au bouton d'ouverture), plus un lien
   d'évitement « Aller au contenu principal ».
-- **Langue de l'interface** : français par défaut, arabe (`dir="rtl"`) et anglais ; sélecteur dans
-  chaque en-tête et dans Réglages, préférence conservée en cookie, URLs inchangées.
+- **Langue de l'interface** : français par défaut, arabe (`dir="rtl"`) et anglais ; tout l'espace
+  commerçant est traduit et passe en RTL, sélecteur dans chaque en-tête et dans Réglages,
+  préférence conservée en cookie, URLs inchangées.
 
 ### Côté client
 
@@ -193,7 +206,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Base de données | **SQLite** via **libSQL** (`@libsql/client`) + **Drizzle ORM** | Zéro dépendance locale ; la même URL `libsql://` fonctionne sur **Turso** en production |
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
-| Tests | **Playwright** (29 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (32 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (espace commerçant EN/AR + RTL) et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -265,7 +278,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 
 ```
 .
-├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues, espace commerçant, inscription, caissier, récompenses, abonnement
+├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues (EN/AR + RTL), espace commerçant, inscription, caissier, récompenses, abonnement
 ├── docs/screenshots/       # captures générées par npm run screenshots
 ├── drizzle/                # migration SQL versionnée
 ├── scripts/                # migrate.ts, seed.ts, reset.ts, screenshots.ts
@@ -285,7 +298,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 │   │   └── onboarding/     # assistant de création du programme
 │   ├── components/         # shell commerçant, carte de fidélité, terminal, sélecteurs thème/langue, UI
 │   ├── db/                 # schéma Drizzle, client libSQL, migrations
-│   └── lib/                # auth, crypto, fidélité, formatage, marque, thème, i18n, file hors ligne, validation
+│   └── lib/                # auth, crypto, fidélité, formatage localisé, marque, thème, i18n (dictionnaires fr/ar/en), file hors ligne, validation
 ├── data/                   # base SQLite locale (ignorée par git)
 ├── playwright.config.ts
 └── next.config.ts
@@ -361,7 +374,7 @@ Le schéma complet est dans `src/db/schema.ts` et la migration SQL dans
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 29 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 32 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -383,6 +396,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 | `e2e/header.spec.ts` | En-tête verre : barre collante arrondie avec flou, repli opaque en contraste renforcé, variante sombre, navigation mobile et pages publiques (inscription, carte) |
 | `e2e/merchant-shell.spec.ts` | Espace commerçant : barre mobile en verre, panneau de menu (piège de focus, `Échap`, focus rendu, fond inerte, défilement verrouillé), fermeture au passage en bureau, lien d'évitement, page active dans la barre latérale, variante sombre |
 | `e2e/i18n.spec.ts` | Langues : français par défaut, bascule depuis l'en-tête et les réglages, cookie `jaiza-locale` conservé au rechargement, arabe en `dir="rtl"` sans débordement mobile, shell commerçant traduit, URLs stables, menu clavier (`Échap` + focus), repli sur le français si cookie invalide |
+| `e2e/i18n-merchant.spec.ts` | Espace commerçant en anglais et en arabe : titres et libellés de chaque écran, direction `rtl`, absence de débordement horizontal, URLs stables, formatage localisé (unités, dates), règle de signature Jaiza, panneau mobile ancré à droite |
 
 `npm run screenshots` réinitialise la base de démonstration avant **et** après la capture : les
 visuels correspondent toujours au jeu de données d'origine (Café Zellige, 12 clients). Les captures

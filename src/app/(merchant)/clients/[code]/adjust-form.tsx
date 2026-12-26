@@ -6,6 +6,8 @@ import { adjustClientAction } from "@/actions/clients";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { emptyFormState, fieldError } from "@/lib/action-state";
+import { unitLabel } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function AdjustForm({
   code,
@@ -18,10 +20,13 @@ export function AdjustForm({
   creditAmount: number;
   currentBalance: number;
 }) {
+  const { locale, t } = useI18n();
+  const copy = t.merchantClients.adjust;
   const [state, formAction] = useActionState(adjustClientAction, emptyFormState);
   const [direction, setDirection] = useState<"add" | "remove">("add");
   const [delta, setDelta] = useState(String(creditAmount || 1));
-  const unit = mode === "points" ? "points" : "tampons";
+  const unit = unitLabel(mode, undefined, locale);
+  const unitFor = (count: number) => (locale === "fr" ? unit : unitLabel(mode, count, locale));
   const numeric = Math.abs(Math.trunc(Number(delta) || 0));
   const projected = direction === "add" ? currentBalance + numeric : currentBalance - numeric;
   const invalidDelta = !Number.isInteger(Number(delta)) || numeric < 1 || numeric > 1000;
@@ -44,8 +49,8 @@ export function AdjustForm({
         <input type="hidden" name="direction" value={direction} />
 
         <div>
-          <span className="label">Type de correction</span>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Type de correction">
+          <span className="label">{copy.correctionType}</span>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={copy.correctionType}>
             <button
               type="button"
               onClick={() => setDirection("add")}
@@ -57,7 +62,7 @@ export function AdjustForm({
               }`}
             >
               <Plus size={16} aria-hidden />
-              Ajouter
+              {copy.add}
             </button>
             <button
               type="button"
@@ -70,7 +75,7 @@ export function AdjustForm({
               }`}
             >
               <Minus size={16} aria-hidden />
-              Retirer
+              {copy.remove}
             </button>
           </div>
         </div>
@@ -78,7 +83,7 @@ export function AdjustForm({
         <div className="grid gap-4 sm:grid-cols-[150px_1fr]">
           <div>
             <label className="label" htmlFor="adjust-delta">
-              Quantité
+              {copy.quantity}
             </label>
             <div className="relative">
               <input
@@ -92,9 +97,9 @@ export function AdjustForm({
                 value={delta}
                 onChange={(e) => setDelta(e.target.value)}
                 aria-invalid={invalidDelta ? true : undefined}
-                className={`input pr-16 ${invalidDelta ? "input-error" : ""}`}
+                className={`input pe-16 ${invalidDelta ? "input-error" : ""}`}
               />
-              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[12px] text-muted">
+              <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[12px] text-muted">
                 {unit}
               </span>
             </div>
@@ -103,7 +108,8 @@ export function AdjustForm({
 
           <div>
             <label className="label" htmlFor="adjust-reason">
-              Motif <span className="font-normal text-muted">(obligatoire, visible dans l&apos;historique)</span>
+              {copy.reasonLabel}{" "}
+              <span className="font-normal text-muted">{copy.reasonHint}</span>
             </label>
             <input
               id="adjust-reason"
@@ -112,33 +118,32 @@ export function AdjustForm({
               required
               minLength={2}
               maxLength={120}
-              placeholder="Ex. Visite oubliée le 12, geste commercial…"
+              placeholder={copy.reasonPlaceholder}
               className="input"
             />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ivory px-4 py-3 text-[13px] ring-1 ring-line">
-          <span className="text-muted">Solde après correction</span>
+          <span className="text-muted">{copy.balanceAfterCorrection}</span>
           <span className={`font-semibold tabular-nums ${projected < 0 ? "text-danger" : "text-ink"}`}>
-            {projected < 0 ? "Solde insuffisant" : `${projected} ${unit}`}
+            {projected < 0 ? copy.insufficientBalance : `${projected} ${unitFor(projected)}`}
           </span>
         </div>
 
         <SubmitButton
           variant={direction === "remove" ? "secondary" : "primary"}
-          pendingText="Enregistrement…"
+          pendingText={copy.pending}
           icon={<SlidersHorizontal size={16} aria-hidden />}
         >
-          Enregistrer l&apos;ajustement
+          {copy.submit}
         </SubmitButton>
         <p className="text-[12px] leading-5 text-muted">
-          Pour créditer une visite normale, préférez le{" "}
+          {copy.hintBefore}
           <a href="/scan" className="link">
-            scanner
-          </a>{" "}
-          : l&apos;ajustement sert à corriger une erreur ou à accorder un geste commercial. Chaque
-          correction est horodatée et conservée dans l&apos;historique.
+            {copy.hintLink}
+          </a>
+          {copy.hintAfter}
         </p>
       </form>
     </div>

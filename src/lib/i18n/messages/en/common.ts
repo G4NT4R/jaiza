@@ -20,4 +20,13 @@ export const common: CommonMessages = {
     dark: "Dark",
     system: "System",
   },
+  actions: {
+    copy: "Copy",
+    copied: "Copied!",
+    printPoster: "Print the poster",
+  },
+  autoRefresh: {
+    label: "Updates automatically",
+    title: (seconds: number) => `Auto-refresh every ${seconds} seconds`,
+  },
 };

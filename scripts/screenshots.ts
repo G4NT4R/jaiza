@@ -163,6 +163,26 @@ async function main() {
 
     await ownerContext.close();
 
+    /* ---------------------------- Arabic RTL (desktop) ------------------------ */
+    const arabicContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      locale: "fr-FR",
+      timezoneId: "Africa/Casablanca",
+    });
+    const arabic = await arabicContext.newPage();
+    arabic.setDefaultTimeout(30_000);
+    await loginOwner(arabic);
+    await arabicContext.addCookies([{ name: "jaiza-locale", value: "ar", url: BASE }]);
+
+    await open(arabic, "/dashboard");
+    await arabic.getByRole("heading", { name: "جاهزون للمكافأة" }).waitFor();
+    await capture(arabic, "28-arabic-dashboard.png");
+
+    await open(arabic, "/clients");
+    await arabic.getByRole("heading", { name: "العملاء", exact: true }).waitFor();
+    await capture(arabic, "29-arabic-clients.png");
+    await arabicContext.close();
+
     /* ------------------------------ Cashier phone ---------------------------- */
     const cashierContext = await browser.newContext({
       viewport: { width: 1360, height: 1040 },
@@ -229,6 +249,12 @@ async function main() {
     await mobile.getByRole("dialog", { name: "Menu de navigation" }).waitFor();
     await mobile.waitForTimeout(450);
     await capture(mobile, "25-mobile-menu.png");
+
+    // Arabic RTL merchant dashboard on a phone.
+    await mobileContext.addCookies([{ name: "jaiza-locale", value: "ar", url: BASE }]);
+    await open(mobile, "/dashboard");
+    await mobile.getByRole("heading", { name: "جاهزون للمكافأة" }).waitFor();
+    await capture(mobile, "30-mobile-arabic-dashboard.png");
     await mobileContext.close();
 
     /* -------------------------------- Dark mode ------------------------------ */

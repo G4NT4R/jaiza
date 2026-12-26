@@ -58,11 +58,13 @@ petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
 
 - [x] Structure de dictionnaires par domaine, sélecteur de langue (en-tête + réglages), français
       par défaut, préférence conservée en cookie, URLs stables.
-- [ ] Traduire l'espace commerçant (tableau de bord, clients, récompenses, programme, caissiers).
+- [x] Traduire l'espace commerçant (tableau de bord, clients, récompenses, programme, caissiers,
+      identité de la carte, QR, abonnement, réglages, scan) en anglais et en arabe.
 - [ ] Traduire les pages publiques (accueil, inscription, carte, mentions légales).
-- [ ] Passage au RTL : propriétés logiques (`ms-*`, `me-*`, `ps-*`), `dir="rtl"`, police arabe
-      (IBM Plex Sans Arabic déjà chargée).
-- [ ] Tests de bascule de langue + captures arabes (accueil, carte, terminal).
+- [x] Passage au RTL de l'espace commerçant : propriétés logiques (`ms-*`, `me-*`, `ps-*`, `pe-*`),
+      `dir="rtl"`, police arabe (IBM Plex Sans Arabic) sans interlettrage, icônes miroir.
+- [ ] Passage au RTL des pages publiques, de la carte et du terminal caissier.
+- [ ] Tests de bascule de langue + captures arabes des pages publiques (accueil, carte, terminal).
 
 ### 6. Passe d'accessibilité
 
@@ -161,8 +163,8 @@ abonnement Pro actif.
 | 4 | En-tête verre arrondi (accueil + public) | `feat(ui):` | ✅ |
 | 5 | En-tête espace commerçant + menu mobile + a11y | `feat(ui):` | ✅ |
 | 6 | Base i18n + sélecteur de langue | `feat(i18n):` | ✅ |
-| 7 | Traductions arabes + RTL | `feat(i18n):` | ⏳ |
-| 8 | Anglais + pages légales + tests RTL | `feat(i18n):` | ⏳ |
+| 7 | Traductions arabes + RTL de l'espace commerçant | `feat(i18n):` | ✅ |
+| 8 | Pages publiques + pages légales + tests RTL | `feat(i18n):` | ⏳ |
 | 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` | ⏳ |
 | 10 | Workflow CI + badges README | `ci:` | ⏳ |
 | Ensuite | Récompenses 2.0 → analytique → notifications et automatisations (Pro) → multi-points de vente → caissier → studio QR | `feat:` | — |

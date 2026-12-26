@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/page-header";
 import { requireMerchant } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { formatDateLong, formatDateTime, formatRelative, unitLabel } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 import { nowMs } from "@/lib/time";
 import { getClientDetail } from "@/lib/loyalty";
 import { AdjustForm } from "./adjust-form";
@@ -26,12 +27,15 @@ type Props = { params: Promise<{ code: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
-  return { title: `Client ${code.toUpperCase()}` };
+  const { t } = await getI18n();
+  return { title: t.merchantClients.meta.detailTitle(code.toUpperCase()) };
 }
 
 export default async function ClientDetailPage({ params }: Props) {
   const ctx = await requireMerchant();
   const { code } = await params;
+  const { locale, t } = await getI18n();
+  const copy = t.merchantClients.detail;
 
   let detail: Awaited<ReturnType<typeof getClientDetail>>;
   try {
@@ -54,30 +58,32 @@ export default async function ClientDetailPage({ params }: Props) {
         href="/clients"
         className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition hover:text-ink"
       >
-        <ArrowLeft size={15} aria-hidden />
-        Tous les clients
+        <ArrowLeft size={15} className="rtl:-scale-x-100" aria-hidden />
+        {copy.backToClients}
       </Link>
 
       <PageHeader
-        eyebrow="Fiche client"
+        eyebrow={copy.eyebrow}
         title={
           <span className="mono tracking-[0.06em]">
-            Carte {snapshot.code}
+            {copy.cardTitle(snapshot.code)}
           </span>
         }
         description={
           <>
-            Inscrit le {formatDateLong(snapshot.createdAt, ctx.location.timezone)} ·{" "}
+            {copy.joinedOn(formatDateLong(snapshot.createdAt, ctx.location.timezone, locale))} ·{" "}
             {snapshot.lastVisitAt
-              ? `dernière visite ${formatRelative(snapshot.lastVisitAt, now, ctx.location.timezone)}`
-              : "aucune visite enregistrée pour l'instant"}
+              ? copy.lastVisitRelative(
+                  formatRelative(snapshot.lastVisitAt, now, ctx.location.timezone, locale),
+                )
+              : copy.noVisitYet}
             .
           </>
         }
         actions={
           <Link href="/scan" className="btn btn-primary btn-sm">
             <ScanLine size={15} aria-hidden />
-            Scanner une carte
+            {copy.scanCard}
           </Link>
         }
       />
@@ -99,52 +105,52 @@ export default async function ClientDetailPage({ params }: Props) {
               code={snapshot.code}
               summary={snapshot.summary}
               memberSince={snapshot.createdAt}
-              eyebrow="Vue côté client"
+              eyebrow={copy.cardViewEyebrow}
             />
           </div>
 
           <section className="card p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <UserRound size={16} className="text-muted" aria-hidden />
-              Informations de la carte
+              {copy.infoTitle}
             </h2>
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
               <div>
-                <dt className="text-[12px] text-muted">Code client</dt>
+                <dt className="text-[12px] text-muted">{copy.codeLabel}</dt>
                 <dd className="mono mt-0.5 font-semibold tracking-[0.08em] text-ink">{snapshot.code}</dd>
               </div>
               <div>
-                <dt className="text-[12px] text-muted">Solde actuel</dt>
+                <dt className="text-[12px] text-muted">{copy.balanceLabel}</dt>
                 <dd className="mt-0.5 font-semibold text-ink">
-                  {snapshot.balance} {unitLabel(mode, snapshot.balance)}
+                  {snapshot.balance} {unitLabel(mode, snapshot.balance, locale)}
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-muted">Visites comptées</dt>
+                <dt className="text-[12px] text-muted">{copy.visitsLabel}</dt>
                 <dd className="mt-0.5 font-semibold text-ink">{snapshot.visitsCount}</dd>
               </div>
               <div>
-                <dt className="text-[12px] text-muted">Récompenses remises</dt>
+                <dt className="text-[12px] text-muted">{copy.rewardsGivenLabel}</dt>
                 <dd className="mt-0.5 font-semibold text-ink">{redeemed}</dd>
               </div>
               <div>
                 <dt className="flex items-center gap-1.5 text-[12px] text-muted">
                   <CalendarDays size={12} aria-hidden />
-                  Inscrit le
+                  {copy.joinedLabel}
                 </dt>
                 <dd className="mt-0.5 font-medium text-ink">
-                  {formatDateLong(snapshot.createdAt, ctx.location.timezone)}
+                  {formatDateLong(snapshot.createdAt, ctx.location.timezone, locale)}
                 </dd>
               </div>
               <div>
                 <dt className="flex items-center gap-1.5 text-[12px] text-muted">
                   <Clock size={12} aria-hidden />
-                  Dernière visite
+                  {copy.lastVisitLabel}
                 </dt>
                 <dd className="mt-0.5 font-medium text-ink">
                   {snapshot.lastVisitAt
-                    ? formatDateTime(snapshot.lastVisitAt, ctx.location.timezone)
-                    : "Jamais encore"}
+                    ? formatDateTime(snapshot.lastVisitAt, ctx.location.timezone, locale)
+                    : copy.never}
                 </dd>
               </div>
             </dl>
@@ -154,33 +160,36 @@ export default async function ClientDetailPage({ params }: Props) {
                 <p className="flex items-start gap-2.5 text-[13px] leading-6 text-ink">
                   <Sparkles size={16} className="mt-0.5 shrink-0 text-saffron-strong" aria-hidden />
                   <span>
-                    <span className="font-semibold">Récompense prête :</span> « {featured.title} » (
-                    {featured.cost} {unitLabel(mode, featured.cost)}). Le client peut la réclamer au
-                    comptoir.
+                    <span className="font-semibold">{copy.rewardReadyLabel}</span>{" "}
+                    {copy.rewardReadyBody(
+                      featured.title,
+                      featured.cost,
+                      unitLabel(mode, featured.cost, locale),
+                    )}
                   </span>
                 </p>
               ) : featured ? (
                 <p className="flex items-start gap-2.5 text-[13px] leading-6 text-ink">
                   <Gift size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                   <span>
-                    Encore <span className="font-semibold">{snapshot.summary.remaining}</span>{" "}
-                    {unitLabel(mode, snapshot.summary.remaining)} avant « {featured.title} » (
-                    {featured.cost} {unitLabel(mode, featured.cost)}).
+                    {copy.stillNeededPrefix}{" "}
+                    <span className="font-semibold">{snapshot.summary.remaining}</span>{" "}
+                    {copy.stillNeededSuffix(
+                      unitLabel(mode, snapshot.summary.remaining, locale),
+                      featured.title,
+                      featured.cost,
+                      unitLabel(mode, featured.cost, locale),
+                    )}
                   </span>
                 </p>
               ) : (
-                <p className="text-[13px] leading-6 text-muted">
-                  Aucune récompense active : ajoutez-en une pour que ce client ait un palier à atteindre.
-                </p>
+                <p className="text-[13px] leading-6 text-muted">{copy.noActiveReward}</p>
               )}
             </div>
 
             <p className="mt-4 flex items-start gap-2 text-[12px] leading-5 text-muted">
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-              <span>
-                Aucune donnée de contact n&apos;est affichée ici. Si le client a fourni un e-mail, il est
-                conservé chiffré, uniquement pour retrouver sa carte.
-              </span>
+              <span>{copy.privacyNote}</span>
             </p>
           </section>
         </div>
@@ -193,11 +202,8 @@ export default async function ClientDetailPage({ params }: Props) {
                 <SlidersHorizontal size={18} aria-hidden />
               </span>
               <div>
-                <h2 className="text-lg leading-tight font-semibold text-ink">Corriger le solde</h2>
-                <p className="mt-1 text-[13px] leading-6 text-muted">
-                  Un oubli, une erreur de saisie, un geste commercial ? Corrigez le solde en le
-                  justifiant. Le solde ne peut jamais devenir négatif.
-                </p>
+                <h2 className="text-lg leading-tight font-semibold text-ink">{copy.adjustTitle}</h2>
+                <p className="mt-1 text-[13px] leading-6 text-muted">{copy.adjustBody}</p>
               </div>
             </div>
             <div className="mt-5">
@@ -213,19 +219,19 @@ export default async function ClientDetailPage({ params }: Props) {
           <section className="card overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
               <div>
-                <p className="eyebrow">Historique</p>
+                <p className="eyebrow">{copy.historyEyebrow}</p>
                 <h2 className="mt-0.5 font-display text-xl leading-tight font-semibold text-ink">
-                  Parcours de la carte
+                  {copy.historyTitle}
                 </h2>
               </div>
-              <span className="badge badge-neutral">{history.length} opération{history.length > 1 ? "s" : ""}</span>
+              <span className="badge badge-neutral">{copy.operationsCount(history.length)}</span>
             </div>
 
             {history.length === 0 ? (
               <div className="px-6 py-10 text-center">
-                <p className="text-sm font-semibold text-ink">Aucune visite pour l&apos;instant.</p>
+                <p className="text-sm font-semibold text-ink">{copy.historyEmptyTitle}</p>
                 <p className="mx-auto mt-1 max-w-xs text-sm leading-6 text-muted">
-                  Scannez la carte du client pour enregistrer sa première visite.
+                  {copy.historyEmptyBody}
                 </p>
               </div>
             ) : (
@@ -233,10 +239,10 @@ export default async function ClientDetailPage({ params }: Props) {
                 {history.map((tx) => {
                   const meta =
                     tx.type === "credit"
-                      ? { icon: PlusCircle, tint: "bg-mint-soft text-accent", label: "Visite créditée" }
+                      ? { icon: PlusCircle, tint: "bg-mint-soft text-accent", label: copy.txCredit }
                       : tx.type === "redeem"
-                        ? { icon: Gift, tint: "bg-saffron-soft text-saffron-strong", label: "Récompense remise" }
-                        : { icon: SlidersHorizontal, tint: "bg-plum-soft text-plum-ink", label: "Ajustement" };
+                        ? { icon: Gift, tint: "bg-saffron-soft text-saffron-strong", label: copy.txRedeem }
+                        : { icon: SlidersHorizontal, tint: "bg-plum-soft text-plum-ink", label: copy.txAdjust };
                   const Icon = meta.icon;
                   return (
                     <li key={tx.id} className="flex items-start gap-3.5 px-5 py-3.5">
@@ -248,16 +254,16 @@ export default async function ClientDetailPage({ params }: Props) {
                           {tx.note ?? meta.label}
                         </p>
                         <p className="mt-0.5 text-[12px] leading-5 text-muted">
-                          {meta.label} · {formatDateTime(tx.createdAt, ctx.location.timezone)} ·{" "}
-                          {tx.actorType === "cashier" ? "Caissier" : "Responsable"}
+                          {meta.label} · {formatDateTime(tx.createdAt, ctx.location.timezone, locale)} ·{" "}
+                          {tx.actorType === "cashier" ? copy.actorCashier : copy.actorOwner}
                         </p>
                       </div>
-                      <div className="shrink-0 text-right">
+                      <div className="shrink-0 text-end">
                         <p className={`text-sm font-semibold tabular-nums ${tx.amount > 0 ? "text-success" : "text-ink"}`}>
                           {tx.amount > 0 ? "+" : "−"}
                           {Math.abs(tx.amount)}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-muted">solde {tx.balanceAfter}</p>
+                        <p className="mt-0.5 text-[11px] text-muted">{copy.balanceAfter(tx.balanceAfter)}</p>
                       </div>
                     </li>
                   );
