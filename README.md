@@ -79,6 +79,17 @@ moins de transparence (`prefers-reduced-transparency`) ou plus de contraste
 | --- | --- |
 | ![En-tête verre clair](docs/screenshots/22-glass-header.png) | ![En-tête verre sombre](docs/screenshots/23-dark-glass-header.png) |
 
+Dans l'espace commerçant sur mobile, la barre supérieure reprend la même pastille et le menu
+s'ouvre dans un **panneau flottant** : animation d'entrée, arrière-plan inerte, piège de focus,
+fermeture par `Échap` ou retour du focus sur le bouton d'ouverture, et lien d'évitement « Aller au
+contenu principal » sur toutes les tailles d'écran.
+
+| Espace commerçant sur mobile | Menu en panneau (clair) |
+| --- | --- |
+| ![Espace commerçant mobile](docs/screenshots/24-mobile-merchant.png) | ![Menu mobile clair](docs/screenshots/25-mobile-menu.png) |
+| **Menu en panneau (sombre)** | **Accessibilité** : piège de focus, `Échap`, focus rendu au bouton, fond inerte et défilement verrouillé |
+| ![Menu mobile sombre](docs/screenshots/26-dark-mobile-menu.png) | Côté bureau, la barre latérale reste visible et marque la page active avec `aria-current="page"`. |
+
 ---
 
 ## Ce que couvre la démo
@@ -105,6 +116,9 @@ moins de transparence (`prefers-reduced-transparency`) ou plus de contraste
   offerts) — activation, résiliation en fin de période, reprise et changement de formule.
 - **Réglages** : profil (nom, e-mail), changement de mot de passe et apparence (thème clair, sombre
   ou système).
+- **Navigation mobile** : barre supérieure en « verre » arrondie et menu en panneau accessible
+  (piège de focus, fermeture par `Échap`, focus rendu au bouton d'ouverture), plus un lien
+  d'évitement « Aller au contenu principal ».
 
 ### Côté client
 
@@ -155,7 +169,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Base de données | **SQLite** via **libSQL** (`@libsql/client`) + **Drizzle ORM** | Zéro dépendance locale ; la même URL `libsql://` fonctionne sur **Turso** en production |
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
-| Tests | **Playwright** (21 tests de bout en bout) + captures automatisées | Parcours critiques, thème et en-tête vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (25 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -227,7 +241,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 
 ```
 .
-├── e2e/                    # tests Playwright : accueil, auth, thème, en-tête, inscription, caissier, récompenses, abonnement
+├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, espace commerçant, inscription, caissier, récompenses, abonnement
 ├── docs/screenshots/       # captures générées par npm run screenshots
 ├── drizzle/                # migration SQL versionnée
 ├── scripts/                # migrate.ts, seed.ts, reset.ts, screenshots.ts
@@ -323,7 +337,7 @@ Le schéma complet est dans `src/db/schema.ts` et la migration SQL dans
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 21 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 25 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -343,6 +357,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 | `e2e/subscription.spec.ts` | Activation Pro mensuel, résiliation en fin de période, reprise, passage à l'annuel (sur un compte neuf) |
 | `e2e/theme.spec.ts` | Mode sombre : bascule clair / sombre / système, persistance sans flash, suivi du système, affiche QR toujours claire |
 | `e2e/header.spec.ts` | En-tête verre : barre collante arrondie avec flou, repli opaque en contraste renforcé, variante sombre, navigation mobile et pages publiques (inscription, carte) |
+| `e2e/merchant-shell.spec.ts` | Espace commerçant : barre mobile en verre, panneau de menu (piège de focus, `Échap`, focus rendu, fond inerte, défilement verrouillé), fermeture au passage en bureau, lien d'évitement, page active dans la barre latérale, variante sombre |
 
 `npm run screenshots` réinitialise la base de démonstration avant **et** après la capture : les
 visuels correspondent toujours au jeu de données d'origine (Café Zellige, 12 clients). Les captures

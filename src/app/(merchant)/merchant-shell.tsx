@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { logoutAction } from "@/actions/auth";
 import { JaizaLogo } from "@/components/logo";
@@ -66,16 +66,59 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
   // The drawer remembers which page it was opened on, so navigating to another page closes it.
   const [openPath, setOpenPath] = useState<string | null>(null);
   const open = openPath === pathname;
-  const setOpen = (next: boolean) => setOpenPath(next ? pathname : null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const closeMenu = () => {
+    setOpenPath(null);
+    // Give the drawer a frame to unmount (and the background back its inert state) before refocusing.
+    window.requestAnimationFrame(() => triggerRef.current?.focus());
+  };
 
   useEffect(() => {
     if (!open) return;
+    const panel = panelRef.current;
+    closeRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenPath(null);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpenPath(null);
+        window.requestAnimationFrame(() => triggerRef.current?.focus());
+        return;
+      }
+      if (e.key !== "Tab" || !panel) return;
+      const focusables = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !panel.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !panel.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
+
+    // If the viewport grows to desktop while the drawer is open, drop it quietly.
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const onDesktop = () => {
+      if (desktop.matches) setOpenPath(null);
+    };
+    desktop.addEventListener("change", onDesktop);
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
+      desktop.removeEventListener("change", onDesktop);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
@@ -90,9 +133,10 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
           <button
+            ref={closeRef}
             type="button"
-            onClick={() => setOpen(false)}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-ink/5 lg:hidden"
+            onClick={closeMenu}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted transition hover:bg-ink/5 lg:hidden"
             aria-label="Fermer le menu"
           >
             <X size={19} aria-hidden />
@@ -217,26 +261,46 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
 
   return (
     <div className="min-h-screen bg-ivory">
+      <a
+        href="#merchant-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:border focus:border-line focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-pop"
+      >
+        Aller au contenu principal
+      </a>
+
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[268px] border-r border-line bg-surface lg:block print:hidden">
+      <aside
+        aria-label="Espace commerçant"
+        className="fixed inset-y-0 left-0 z-40 hidden w-[268px] border-r border-line bg-surface lg:block print:hidden"
+      >
         {sidebar}
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-ivory/90 px-4 backdrop-blur-xl lg:hidden print:hidden">
+      <header
+        className="glass-header sticky top-3 z-30 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-6xl items-center justify-between gap-3 rounded-full px-3 sm:px-4 lg:hidden print:hidden"
+        inert={open || undefined}
+      >
         <button
+          ref={triggerRef}
           type="button"
-          onClick={() => setOpen(true)}
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-ink/5"
+          onClick={() => setOpenPath(pathname)}
+          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink transition hover:bg-ink/5"
           aria-label="Ouvrir le menu"
+          aria-haspopup="dialog"
           aria-expanded={open}
+          aria-controls={open ? "merchant-mobile-menu" : undefined}
         >
           <Menu size={20} aria-hidden />
         </button>
         <JaizaLogo href="/dashboard" size={26} />
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <span className="flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-[12px] font-bold text-white" style={{ background: merchant.brandColor }}>
+          <span
+            className="flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-[12px] font-bold text-white"
+            style={{ background: merchant.brandColor }}
+            aria-hidden
+          >
             {initials(merchant.name)}
           </span>
         </div>
@@ -244,22 +308,36 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
 
       {/* Mobile drawer */}
       {open ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
-            className="absolute inset-0 cursor-pointer bg-black/45 backdrop-blur-[2px]"
-            onClick={() => setOpen(false)}
+            className="absolute inset-0 animate-fade-in cursor-pointer bg-black/45 backdrop-blur-[2px]"
+            onClick={closeMenu}
             aria-label="Fermer le menu"
             tabIndex={-1}
           />
-          <div className="absolute inset-y-0 left-0 w-[288px] max-w-[86vw] animate-fade-in bg-surface shadow-pop">
+          <div
+            id="merchant-mobile-menu"
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="merchant-menu-title"
+            className="absolute inset-y-3 left-3 flex w-[288px] max-w-[calc(86vw-12px)] animate-drawer-in flex-col overflow-hidden rounded-[28px] border border-line bg-surface shadow-pop"
+          >
+            <h2 id="merchant-menu-title" className="sr-only">
+              Menu de navigation
+            </h2>
             {sidebar}
           </div>
         </div>
       ) : null}
 
-      <div className="lg:pl-[268px] print:pl-0">
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-9 print:max-w-none print:p-0">
+      <div className="lg:pl-[268px] print:pl-0" inert={open || undefined}>
+        <main
+          id="merchant-main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-6xl px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-9 print:max-w-none print:p-0"
+        >
           {children}
         </main>
       </div>

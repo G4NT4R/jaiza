@@ -215,6 +215,16 @@ async function main() {
     await mobile.goto(cardUrl, { waitUntil: "load", timeout: 60_000 });
     await mobile.getByText("Bienvenue ! Votre carte est prête.").waitFor();
     await capture(mobile, "16-mobile-card.png");
+
+    // Merchant space on a phone: glass pill top bar, then the menu panel open.
+    await loginOwner(mobile);
+    await open(mobile, "/dashboard");
+    await mobile.getByRole("heading", { level: 1 }).waitFor();
+    await capture(mobile, "24-mobile-merchant.png");
+    await mobile.getByRole("button", { name: "Ouvrir le menu" }).click();
+    await mobile.getByRole("dialog", { name: "Menu de navigation" }).waitFor();
+    await mobile.waitForTimeout(450);
+    await capture(mobile, "25-mobile-menu.png");
     await mobileContext.close();
 
     /* -------------------------------- Dark mode ------------------------------ */
@@ -260,6 +270,33 @@ async function main() {
     await dark.getByText("Bienvenue ! Votre carte est prête.").waitFor();
     await capture(dark, "21-dark-card.png");
     await darkContext.close();
+
+    const darkMobileContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+      locale: "fr-FR",
+      timezoneId: "Africa/Casablanca",
+      colorScheme: "dark",
+    });
+    await darkMobileContext.addInitScript(() => {
+      try {
+        localStorage.setItem("jaiza-theme", "dark");
+      } catch {
+        /* ignore */
+      }
+    });
+    const darkMobile = await darkMobileContext.newPage();
+    darkMobile.setDefaultTimeout(30_000);
+    await loginOwner(darkMobile);
+    await open(darkMobile, "/dashboard");
+    await darkMobile.getByRole("heading", { level: 1 }).waitFor();
+    await darkMobile.getByRole("button", { name: "Ouvrir le menu" }).click();
+    await darkMobile.getByRole("dialog", { name: "Menu de navigation" }).waitFor();
+    await darkMobile.waitForTimeout(450);
+    await capture(darkMobile, "26-dark-mobile-menu.png");
+    await darkMobileContext.close();
   } finally {
     await browser.close();
   }

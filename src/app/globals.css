@@ -427,6 +427,9 @@
   .animate-scanline {
     animation: jaiza-scanline 2.2s ease-in-out infinite;
   }
+  .animate-drawer-in {
+    animation: jaiza-drawer-in 0.34s var(--ease-soft) both;
+  }
   .animate-float {
     animation: jaiza-float 7s ease-in-out infinite;
   }
@@ -486,6 +489,16 @@
   50% {
     transform: translateY(220px);
     opacity: 1;
+  }
+}
+@keyframes jaiza-drawer-in {
+  from {
+    opacity: 0.5;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 @keyframes jaiza-float {
