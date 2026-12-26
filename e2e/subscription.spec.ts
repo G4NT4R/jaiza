@@ -10,6 +10,11 @@ test.describe("Subscription (simulated billing)", () => {
     await expect(page.getByRole("heading", { name: "Offre gratuite", exact: true })).toBeVisible();
     await expect(page.getByText("Jusqu'à 30 clients").first()).toBeVisible();
     await expect(page.getByText(/paiement est simulé/i).first()).toBeVisible();
+    // Pro keeps the same card identity and Jaiza signature — no discreet-brand perk.
+    await expect(
+      page.getByText("La même carte et la même identité, signature Jaiza comprise").first(),
+    ).toBeVisible();
+    await expect(page.getByText(/marque Jaiza reste discrète/i)).toHaveCount(0);
 
     // Monthly Pro
     await page.getByRole("button", { name: "Activer Pro mensuel" }).click();

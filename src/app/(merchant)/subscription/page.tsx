@@ -46,7 +46,7 @@ const PRO_FEATURES = [
   "Caissiers illimités pour toute l'équipe",
   "Toutes les fonctionnalités de l'offre gratuite",
   "Export CSV complet de votre fichier clients",
-  "La marque Jaiza reste discrète sur les cartes",
+  "La même carte et la même identité, signature Jaiza comprise",
 ];
 
 export default async function SubscriptionPage({

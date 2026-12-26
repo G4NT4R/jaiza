@@ -129,7 +129,9 @@ de route.
 - **Caissiers** : création d'appareils, lien d'activation à **usage unique** (15 minutes, affiché une
   seule fois), régénération, révocation immédiate. L'offre gratuite inclut 3 appareils actifs.
 - **Abonnement** : Gratuit (0 MAD), Pro mensuel (249 MAD/mois), Pro annuel (2 490 MAD/an, deux mois
-  offerts) — activation, résiliation en fin de période, reprise et changement de formule.
+  offerts) — activation, résiliation en fin de période, reprise et changement de formule. Pro
+  débloque les clients et caissiers illimités et l'export complet ; l'identité de la carte et la
+  signature « Propulsé par Jaiza » restent identiques sur toutes les formules.
 - **Réglages** : profil (nom, e-mail), changement de mot de passe et apparence (thème clair, sombre
   ou système).
 - **Navigation mobile** : barre supérieure en « verre » arrondie et menu en panneau accessible
@@ -168,6 +170,10 @@ de route.
 | Clients | **30 maximum** | Illimités |
 | Caissiers actifs | 3 | Illimités |
 | Programme, récompenses, QR, affiche, export CSV | Inclus | Inclus |
+| Identité de la carte et signature « Propulsé par Jaiza » | Incluses | Incluses |
+
+L'identité de la carte ne change pas avec l'abonnement : la marque Jaiza reste affichée dans le pied
+de page de la carte, sur l'offre gratuite comme sur Pro, pour faire connaître le produit.
 
 La limite de 30 clients est appliquée **côté serveur** : au-delà, la page d'inscription indique que le
 programme est complet et aucune nouvelle carte n'est créée. Les clients existants conservent leur

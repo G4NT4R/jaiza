@@ -285,8 +285,8 @@ export function BrandingForm({
           </div>
         </div>
         <p className="mx-auto mt-6 max-w-[460px] text-center text-[12px] leading-5 text-muted">
-          Les récompenses affichées sont celles de votre programme actif. La marque Jaiza reste discrète, dans
-          le pied de page de la carte.
+          Les récompenses affichées sont celles de votre programme actif. La marque Jaiza reste affichée
+          dans le pied de page de la carte, quelle que soit la formule.
         </p>
       </div>
     </div>

@@ -496,14 +496,15 @@ export default async function LandingPage() {
         <section className="py-20 sm:py-24">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
-              <p className="eyebrow">Votre marque, pas la nôtre</p>
+              <p className="eyebrow">Votre marque, signée Jaiza</p>
               <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-[-0.015em] text-ink sm:text-[2.75rem]">
                 La carte ressemble à votre commerce, pas à un logiciel.
               </h2>
               <p className="mt-5 text-[16px] leading-7 text-muted">
                 Choisissez votre couleur, importez votre logo, ajoutez une phrase qui vous ressemble.
-                Les tampons restent safran, le texte reste lisible, et « Propulsé par Jaiza » tient
-                sur une ligne discrète. Le client voit votre nom d&apos;abord.
+                Les tampons restent safran, le texte reste lisible, et la signature « Propulsé par
+                Jaiza » reste sur la carte, sur toutes les formules. Le client voit votre nom
+                d&apos;abord.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 shadow-card">

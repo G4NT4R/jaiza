@@ -14,6 +14,10 @@ test.describe("Landing page", () => {
     await expect(pricing).toContainText(/2\s*490\s*MAD/);
     await expect(pricing).toContainText(/simulé/i);
 
+    // The card keeps the Jaiza signature on every plan, including Pro.
+    await expect(page.getByText(/reste sur la carte, sur toutes les formules/)).toBeVisible();
+    await expect(pricing).not.toContainText(/discrète/i);
+
     // The FAQ answers the counter questions.
     const faq = page.locator("#faq");
     await expect(faq).toContainText(/30 clients/);
