@@ -229,29 +229,27 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-clip bg-ivory">
       {/* ---------------- Header ---------------- */}
-      <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-          <JaizaLogo href="/" size={32} />
-          <nav aria-label="Navigation principale" className="hidden items-center gap-7 md:flex">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="text-sm font-medium text-muted transition hover:text-ink"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Link href="/login" className="btn btn-ghost btn-sm hidden sm:inline-flex">
-              Se connecter
-            </Link>
-            <Link href="/signup" className="btn btn-primary btn-sm">
-              Créer mon programme
-            </Link>
-          </div>
+      <header className="glass-header sticky top-3 z-40 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-6xl items-center justify-between gap-3 rounded-full px-3 sm:px-4">
+        <JaizaLogo href="/" size={30} />
+        <nav aria-label="Navigation principale" className="hidden items-center gap-6 md:flex">
+          {NAV_LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="text-sm font-medium text-muted transition hover:text-ink"
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <ThemeToggle />
+          <Link href="/login" className="btn btn-ghost btn-sm hidden sm:inline-flex">
+            Se connecter
+          </Link>
+          <Link href="/signup" className="btn btn-primary btn-sm">
+            Créer mon programme
+          </Link>
         </div>
       </header>
 
@@ -340,7 +338,7 @@ export default function LandingPage() {
         </section>
 
         {/* ---------------- How it works ---------------- */}
-        <section id="comment" className="scroll-mt-20 py-20 sm:py-24">
+        <section id="comment" className="scroll-mt-28 py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5">
             <div className="mx-auto max-w-2xl text-center">
               <p className="eyebrow">Comment ça marche</p>
@@ -425,7 +423,7 @@ export default function LandingPage() {
         </section>
 
         {/* ---------------- Features ---------------- */}
-        <section id="fonctionnalites" className="scroll-mt-20 bg-surface/70 py-20 sm:py-24">
+        <section id="fonctionnalites" className="scroll-mt-28 bg-surface/70 py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5">
             <div className="max-w-2xl">
               <p className="eyebrow">Dans la boîte</p>
@@ -541,7 +539,7 @@ export default function LandingPage() {
         </section>
 
         {/* ---------------- Pricing ---------------- */}
-        <section id="tarifs" className="scroll-mt-20 bg-surface/70 py-20 sm:py-24">
+        <section id="tarifs" className="scroll-mt-28 bg-surface/70 py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5">
             <div className="mx-auto max-w-2xl text-center">
               <p className="eyebrow">Tarifs</p>
@@ -632,7 +630,7 @@ export default function LandingPage() {
         </section>
 
         {/* ---------------- FAQ ---------------- */}
-        <section id="faq" className="scroll-mt-20 py-20 sm:py-24">
+        <section id="faq" className="scroll-mt-28 py-20 sm:py-24">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[0.75fr_1.25fr]">
             <div>
               <p className="eyebrow">Questions fréquentes</p>

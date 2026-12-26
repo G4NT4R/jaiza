@@ -22,7 +22,7 @@ export default async function CashierPage() {
     const owner = await getAuthContext();
     return (
       <main className="flex min-h-screen flex-col bg-ivory">
-        <header className="flex items-center justify-between px-5 py-5 sm:px-8">
+        <header className="glass-header mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-5xl items-center justify-between gap-3 rounded-full px-3.5 sm:px-4">
           <JaizaLogo href="/" size={30} />
           <div className="flex items-center gap-2">
             <span className="badge badge-neutral">Espace caissier</span>
@@ -77,31 +77,29 @@ export default async function CashierPage() {
 
   return (
     <div className="min-h-screen bg-ivory">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <JaizaLogo href={null} size={28} />
-            <span className="hidden h-6 w-px bg-line sm:block" aria-hidden />
-            <div className="hidden min-w-0 sm:block">
-              <p className="truncate text-sm font-semibold text-ink">{cashier.merchant.name}</p>
-              <p className="truncate text-[11px] text-muted">{cashier.location.name}</p>
-            </div>
+      <header className="glass-header sticky top-3 z-30 mx-auto mt-3 flex min-h-14 w-[calc(100%-1.5rem)] max-w-5xl items-center justify-between gap-3 rounded-full px-3 py-1.5 sm:px-4">
+        <div className="flex min-w-0 items-center gap-3 pl-1">
+          <JaizaLogo href={null} size={28} />
+          <span className="hidden h-6 w-px bg-line sm:block" aria-hidden />
+          <div className="hidden min-w-0 sm:block">
+            <p className="truncate text-sm font-semibold text-ink">{cashier.merchant.name}</p>
+            <p className="truncate text-[11px] text-muted">{cashier.location.name}</p>
           </div>
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white"
-              style={{ background: color }}
-              aria-hidden
-            >
-              <Smartphone size={15} />
-            </span>
-            <div className="hidden min-w-0 leading-tight sm:block">
-              <p className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">Caissier</p>
-              <p className="truncate text-[13px] font-semibold text-ink">{cashier.device.name}</p>
-            </div>
-            <ThemeToggle />
-            <CashierLogoutButton />
+        </div>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white"
+            style={{ background: color }}
+            aria-hidden
+          >
+            <Smartphone size={15} />
+          </span>
+          <div className="hidden min-w-0 leading-tight sm:block">
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">Caissier</p>
+            <p className="truncate text-[13px] font-semibold text-ink">{cashier.device.name}</p>
           </div>
+          <ThemeToggle />
+          <CashierLogoutButton />
         </div>
       </header>
 

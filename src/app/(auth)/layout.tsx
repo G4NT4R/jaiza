@@ -73,7 +73,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
       {/* Form panel */}
       <div className="flex min-h-screen flex-col">
-        <header className="flex items-center justify-between px-5 py-5 sm:px-8">
+        <header className="glass-header sticky top-3 z-40 mx-4 mt-3 flex items-center justify-between gap-2 rounded-full px-4 py-2 sm:mx-8">
           <Link
             href="/"
             className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-muted transition hover:bg-ink/5 hover:text-ink"

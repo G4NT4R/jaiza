@@ -52,26 +52,24 @@ export default async function CardPage({ params, searchParams }: Props) {
   return (
     <div className="min-h-screen bg-ivory">
       {/* Top bar */}
-      <header className="sticky top-0 z-30 border-b border-line/70 bg-ivory/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
-          <span className="flex min-w-0 items-center gap-2.5">
-            {merchant.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={merchant.logoUrl} alt="" className="h-7 w-7 shrink-0 rounded-lg object-cover" />
-            ) : (
-              <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold text-white"
-                style={{ background: color }}
-              >
-                {initials(merchant.name)}
-              </span>
-            )}
-            <span className="truncate text-sm font-semibold text-ink">{merchant.name}</span>
-          </span>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <AutoRefresh />
-          </div>
+      <header className="glass-header sticky top-3 z-30 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-5xl items-center justify-between gap-3 rounded-full px-3.5">
+        <span className="flex min-w-0 items-center gap-2.5 pl-1">
+          {merchant.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={merchant.logoUrl} alt="" className="h-7 w-7 shrink-0 rounded-lg object-cover" />
+          ) : (
+            <span
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold text-white"
+              style={{ background: color }}
+            >
+              {initials(merchant.name)}
+            </span>
+          )}
+          <span className="truncate text-sm font-semibold text-ink">{merchant.name}</span>
+        </span>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <AutoRefresh />
         </div>
       </header>
 

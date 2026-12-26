@@ -7,19 +7,17 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export function LegalShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-ivory">
-      <header className="border-b border-line/70 bg-ivory/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-5">
-          <JaizaLogo href="/" size={32} />
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-muted transition hover:bg-ink/5 hover:text-ink"
-            >
-              <ArrowLeft size={16} aria-hidden />
-              Accueil
-            </Link>
-          </div>
+      <header className="glass-header sticky top-3 z-40 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-4xl items-center justify-between gap-2 rounded-full px-3.5 sm:px-4">
+        <JaizaLogo href="/" size={30} />
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <ThemeToggle />
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-muted transition hover:bg-ink/5 hover:text-ink"
+          >
+            <ArrowLeft size={16} aria-hidden />
+            Accueil
+          </Link>
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-5 py-12 sm:py-16">{children}</main>

@@ -66,6 +66,19 @@ QR et les zones imprimables restent toujours claires.
 | **QR & affiche : l'affiche reste claire** | **Carte web en mode sombre** |
 | ![QR en mode sombre](docs/screenshots/19-dark-qr.png) | ![Carte web sombre](docs/screenshots/21-dark-card.png) |
 
+### En-tête « verre » arrondi
+
+Les en-têtes publics (accueil, carte web, inscription, pages légales, connexion, caissier) sont
+une **barre flottante collante** : surface translucide avec flou d'arrière-plan, coins
+`rounded-full`, bordure fine et ombre douce, aux couleurs de Jaiza. La pastille reste à 12 px du
+haut de l'écran pendant le défilement et possède sa propre variante sombre. Si le système demande
+moins de transparence (`prefers-reduced-transparency`) ou plus de contraste
+(`prefers-contrast: more`), le fond devient opaque et le flou est désactivé.
+
+| En-tête au défilement (clair) | En-tête au défilement (sombre) |
+| --- | --- |
+| ![En-tête verre clair](docs/screenshots/22-glass-header.png) | ![En-tête verre sombre](docs/screenshots/23-dark-glass-header.png) |
+
 ---
 
 ## Ce que couvre la démo
@@ -142,7 +155,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Base de données | **SQLite** via **libSQL** (`@libsql/client`) + **Drizzle ORM** | Zéro dépendance locale ; la même URL `libsql://` fonctionne sur **Turso** en production |
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
-| Tests | **Playwright** (16 tests de bout en bout) + captures automatisées | Parcours critiques et thème vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (21 tests de bout en bout) + captures automatisées | Parcours critiques, thème et en-tête vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -214,7 +227,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 
 ```
 .
-├── e2e/                    # tests Playwright : accueil, auth, thème, inscription, caissier, récompenses, abonnement
+├── e2e/                    # tests Playwright : accueil, auth, thème, en-tête, inscription, caissier, récompenses, abonnement
 ├── docs/screenshots/       # captures générées par npm run screenshots
 ├── drizzle/                # migration SQL versionnée
 ├── scripts/                # migrate.ts, seed.ts, reset.ts, screenshots.ts
@@ -310,7 +323,7 @@ Le schéma complet est dans `src/db/schema.ts` et la migration SQL dans
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 12 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 21 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -328,6 +341,8 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 | `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier |
 | `e2e/rewards.spec.ts` | Ajout, modification, mise en pause, réactivation et suppression d'une récompense |
 | `e2e/subscription.spec.ts` | Activation Pro mensuel, résiliation en fin de période, reprise, passage à l'annuel (sur un compte neuf) |
+| `e2e/theme.spec.ts` | Mode sombre : bascule clair / sombre / système, persistance sans flash, suivi du système, affiche QR toujours claire |
+| `e2e/header.spec.ts` | En-tête verre : barre collante arrondie avec flou, repli opaque en contraste renforcé, variante sombre, navigation mobile et pages publiques (inscription, carte) |
 
 `npm run screenshots` réinitialise la base de démonstration avant **et** après la capture : les
 visuels correspondent toujours au jeu de données d'origine (Café Zellige, 12 clients). Les captures

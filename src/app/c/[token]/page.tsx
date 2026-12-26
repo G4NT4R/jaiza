@@ -42,7 +42,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
 
   return (
     <main className="flex min-h-screen flex-col bg-ivory">
-      <header className="flex items-center justify-between px-5 py-5 sm:px-8">
+      <header className="glass-header mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-3xl items-center justify-between gap-3 rounded-full px-3.5 sm:px-4">
         <JaizaLogo href="/" size={30} />
         <div className="flex items-center gap-2">
           <span className="badge badge-neutral">Espace caissier</span>

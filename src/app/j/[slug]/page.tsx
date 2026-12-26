@@ -47,27 +47,29 @@ export default async function JoinPage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-ivory">
+      <header className="glass-header sticky top-3 z-40 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-6xl items-center justify-between gap-3 rounded-full px-3 sm:px-4">
+        <span className="inline-flex items-center gap-2 pl-1 text-[13px] font-medium text-ink">
+          <JaizaMark size={24} />
+          <span>
+            Propulsé par <span className="font-semibold">Jaiza</span>
+          </span>
+        </span>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ivory px-3 py-1.5 text-[12px] font-medium text-muted ring-1 ring-line">
+            <MapPin size={13} aria-hidden />
+            {merchant.city}
+          </span>
+          <ThemeToggle />
+        </div>
+      </header>
+
       {/* Branded hero */}
-      <header
-        className="card-pattern relative isolate overflow-hidden text-white"
+      <section
+        className="card-pattern relative isolate mt-3 overflow-hidden text-white"
         style={{ background: `linear-gradient(140deg, ${color} 0%, ${dark} 100%)` }}
       >
         <div className="card-sheen pointer-events-none absolute inset-0 -z-10" aria-hidden />
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-          <span className="inline-flex items-center gap-2 text-[13px] font-medium text-white/85">
-            <JaizaMark size={24} tileColor="#FFFFFF" dotColor={color} />
-            Propulsé par Jaiza
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-medium ring-1 ring-white/20">
-              <MapPin size={13} aria-hidden />
-              {merchant.city}
-            </span>
-            <ThemeToggle tone="on-brand" />
-          </div>
-        </div>
-
-        <div className="mx-auto max-w-6xl px-5 pt-8 pb-24 sm:pt-12 sm:pb-28">
+        <div className="mx-auto max-w-6xl px-5 pt-10 pb-24 sm:pt-14 sm:pb-28">
           <div className="flex items-center gap-4">
             {merchant.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -105,7 +107,7 @@ export default async function JoinPage({ params }: Props) {
             </span>
           </div>
         </div>
-      </header>
+      </section>
 
       <main className="mx-auto -mt-12 max-w-6xl px-5 pb-20">
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
@@ -233,7 +235,7 @@ export default async function JoinPage({ params }: Props) {
           </div>
 
           {/* Join column */}
-          <div className="lg:sticky lg:top-6">
+          <div className="lg:sticky lg:top-24">
             <JoinForm
               slug={slug}
               collectEmail={program.collectEmail}

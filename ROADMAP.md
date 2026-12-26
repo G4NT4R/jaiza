@@ -33,12 +33,12 @@ petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
 
 ### 2. En-tête « verre » arrondi
 
-- [ ] Définir le style : barre flottante collante, surface translucide, `backdrop-blur`, coins
+- [x] Définir le style : barre flottante collante, surface translucide, `backdrop-blur`, coins
       `rounded-full`, bordure fine et ombre douce, dans la palette Jaiza.
-- [ ] Appliquer à l'accueil et aux pages publiques (carte, inscription).
+- [x] Appliquer à l'accueil et aux pages publiques (carte, inscription).
 - [ ] Appliquer à l'espace commerçant (barre supérieure) + menu mobile en panneau.
-- [ ] Variante sombre, repli `prefers-reduced-transparency`, contraste vérifié.
-- [ ] Captures + test de navigation mobile.
+- [x] Variante sombre, repli `prefers-reduced-transparency`, contraste vérifié.
+- [x] Captures + test de navigation mobile.
 
 ### 3. Micro-interactions et finitions
 
@@ -158,7 +158,7 @@ abonnement Pro actif.
 | 1 | Ajouter cette feuille de route + issues GitHub | `docs:` | ✅ |
 | 2 | Jetons de thème et base du mode sombre | `feat(theme):` | ✅ |
 | 3 | Audit sombre de tous les écrans + tests (livré avec le jour 2) | `feat(theme):` | ✅ |
-| 4 | En-tête verre arrondi (accueil + public) | `feat(ui):` | ⏳ |
+| 4 | En-tête verre arrondi (accueil + public) | `feat(ui):` | ✅ |
 | 5 | En-tête espace commerçant + menu mobile + a11y | `feat(ui):` | ⏳ |
 | 6 | Base i18n + sélecteur de langue | `feat(i18n):` | ⏳ |
 | 7 | Traductions arabes + RTL | `feat(i18n):` | ⏳ |

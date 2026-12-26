@@ -104,6 +104,10 @@ async function main() {
     await open(publicPage, "/");
     await capture(publicPage, "01-landing.png");
 
+    // Scrolled once so the floating glass pill is seen over the content.
+    await publicPage.evaluate(() => window.scrollTo(0, 720));
+    await capture(publicPage, "22-glass-header.png");
+
     /* ------------------------------ Owner space ------------------------------ */
     const ownerContext = await browser.newContext({
       viewport: { width: 1440, height: 900 },
@@ -234,6 +238,9 @@ async function main() {
 
     await open(dark, "/");
     await capture(dark, "17-dark-landing.png");
+
+    await dark.evaluate(() => window.scrollTo(0, 720));
+    await capture(dark, "23-dark-glass-header.png");
 
     await loginOwner(dark);
     await open(dark, "/dashboard");

@@ -42,6 +42,12 @@
   --jaiza-shadow-card: 0 1px 2px rgba(28, 27, 24, 0.05), 0 2px 8px rgba(28, 27, 24, 0.05);
   --jaiza-shadow-pop: 0 18px 48px -16px rgba(28, 27, 24, 0.28), 0 8px 20px -12px rgba(28, 27, 24, 0.16);
   --jaiza-shadow-lift: 0 24px 60px -24px rgba(13, 92, 75, 0.35);
+
+  /* Floating "glass" bar (translucent fill, hairline border, soft drop shadow). */
+  --jaiza-glass: rgba(255, 252, 247, 0.72);
+  --jaiza-glass-border: rgba(28, 27, 24, 0.1);
+  --jaiza-glass-highlight: rgba(255, 255, 255, 0.7);
+  --jaiza-shadow-glass: 0 18px 40px -24px rgba(28, 27, 24, 0.34), 0 4px 14px -8px rgba(28, 27, 24, 0.1);
 }
 
 .dark {
@@ -77,6 +83,11 @@
   --jaiza-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
   --jaiza-shadow-pop: 0 18px 48px -16px rgba(0, 0, 0, 0.65), 0 8px 20px -12px rgba(0, 0, 0, 0.45);
   --jaiza-shadow-lift: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+
+  --jaiza-glass: rgba(28, 26, 22, 0.72);
+  --jaiza-glass-border: rgba(244, 239, 228, 0.12);
+  --jaiza-glass-highlight: rgba(255, 255, 255, 0.07);
+  --jaiza-shadow-glass: 0 18px 44px -22px rgba(0, 0, 0, 0.75), 0 4px 14px -8px rgba(0, 0, 0, 0.5);
 }
 
 /*
@@ -113,6 +124,10 @@
   --jaiza-shadow-card: 0 1px 2px rgba(28, 27, 24, 0.05), 0 2px 8px rgba(28, 27, 24, 0.05);
   --jaiza-shadow-pop: 0 18px 48px -16px rgba(28, 27, 24, 0.28), 0 8px 20px -12px rgba(28, 27, 24, 0.16);
   --jaiza-shadow-lift: 0 24px 60px -24px rgba(13, 92, 75, 0.35);
+  --jaiza-glass: rgba(255, 252, 247, 0.72);
+  --jaiza-glass-border: rgba(28, 27, 24, 0.1);
+  --jaiza-glass-highlight: rgba(255, 255, 255, 0.7);
+  --jaiza-shadow-glass: 0 18px 40px -24px rgba(28, 27, 24, 0.34), 0 4px 14px -8px rgba(28, 27, 24, 0.1);
 }
 
 @theme inline {
@@ -279,6 +294,28 @@
       calc(100% - 18px) calc(50% + 1px),
       calc(100% - 13px) calc(50% + 1px);
     background-size: 5px 5px, 5px 5px;
+  }
+
+  /* ---------------- Floating glass navigation ---------------- */
+  .glass-header {
+    background-color: var(--jaiza-glass);
+    border: 1px solid var(--jaiza-glass-border);
+    box-shadow: var(--jaiza-shadow-glass), inset 0 1px 0 var(--jaiza-glass-highlight);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glass-header {
+      background-color: var(--jaiza-surface);
+      border-color: var(--jaiza-line-strong);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-header {
+      background-color: var(--jaiza-surface);
+    }
   }
 
   /* ---------------- Surfaces ---------------- */

@@ -30,7 +30,7 @@ export function JoinForm({
   return (
     <div
       id="rejoindre"
-      className="scroll-mt-24 rounded-[28px] border border-line bg-surface p-6 shadow-pop sm:p-8"
+      className="scroll-mt-28 rounded-[28px] border border-line bg-surface p-6 shadow-pop sm:p-8"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-saffron text-saffron-ink">

@@ -19,15 +19,13 @@ export default async function OnboardingPage() {
 
   return (
     <div className="min-h-screen bg-ivory">
-      <header className="border-b border-line/70 bg-ivory/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <JaizaLogo href="/" size={32} />
-          <div className="flex items-center gap-3">
-            <span className="hidden text-[13px] text-muted sm:block">
-              Connecté en tant que <span className="font-medium text-ink">{user.email}</span>
-            </span>
-            <ThemeToggle />
-          </div>
+      <header className="glass-header sticky top-3 z-40 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-6xl items-center justify-between gap-3 rounded-full px-3 sm:px-4">
+        <JaizaLogo href="/" size={30} />
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className="hidden text-[13px] text-muted sm:block">
+            Connecté en tant que <span className="font-medium text-ink">{user.email}</span>
+          </span>
+          <ThemeToggle />
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
