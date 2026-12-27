@@ -93,7 +93,7 @@ contenu principal » sur toutes les tailles d'écran.
 ### Langues : français, arabe et anglais
 
 La base i18n repose sur des **dictionnaires par domaine** (`common`, `landing`, `join`, `card`,
-`legal`, `auth`, `onboarding`, `cashier`, `merchant` et un dictionnaire par écran commerçant :
+`legal`, `auth`, `onboarding`, `pwa`, `cashier`, `merchant` et un dictionnaire par écran commerçant :
 `merchantDashboard`, `merchantClients`, `merchantRewards`, `merchantProgram`, `merchantCashiers`,
 `merchantBranding`, `merchantQr`, `merchantSubscription`, `merchantSettings`, `merchantScan`) dans
 `src/lib/i18n/messages/{fr,ar,en}/`. Le français est la langue par défaut et le repli si le cookie
@@ -123,6 +123,8 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
 <img src="docs/screenshots/30-mobile-arabic-dashboard.png" alt="Tableau de bord mobile en arabe" width="300" />
 
 ![Réglages : sélecteur de langue](docs/screenshots/27-settings-language.png)
+
+![Page hors ligne de la PWA](docs/screenshots/35-offline.png)
 
 ---
 
@@ -167,6 +169,11 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
 - **Carte web `/card/[token]`** : carte colorée à l'identité du commerce, QR code et code unique
   (`C-XXXXXX`), grille de tampons ou solde de points, récompenses et progression, rafraîchissement
   automatique. Sans e-mail, la carte reste sur le téléphone ; avec le même e-mail, on la retrouve.
+- **Carte installable (PWA)** : manifeste web, icônes 192 / 512 / maskable et icône Apple, invite
+  d'installation sur les pages publiques (reportable pour la session). Un service worker met en
+  cache la page d'inscription, les pages légales et la carte du client : une carte déjà ouverte se
+  rouvre hors ligne, les autres pages affichent une coquille hors ligne avec bouton « Réessayer ».
+  Quand une nouvelle version est prête, un toast propose de recharger l'application.
 
 ### Côté caissier
 
@@ -212,7 +219,8 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Base de données | **SQLite** via **libSQL** (`@libsql/client`) + **Drizzle ORM** | Zéro dépendance locale ; la même URL `libsql://` fonctionne sur **Turso** en production |
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
-| Tests | **Playwright** (36 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL) et accessibilité vérifiés dans un vrai navigateur |
+| PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
+| Tests | **Playwright** (38 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -380,7 +388,7 @@ Le schéma complet est dans `src/db/schema.ts` et la migration SQL dans
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 36 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 38 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -404,6 +412,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 | `e2e/i18n.spec.ts` | Langues : français par défaut, bascule depuis l'en-tête et les réglages, cookie `jaiza-locale` conservé au rechargement, arabe en `dir="rtl"` sans débordement mobile, shell commerçant traduit, URLs stables, menu clavier (`Échap` + focus), repli sur le français si cookie invalide |
 | `e2e/i18n-merchant.spec.ts` | Espace commerçant en anglais et en arabe : titres et libellés de chaque écran, direction `rtl`, absence de débordement horizontal, URLs stables, formatage localisé (unités, dates), règle de signature Jaiza, panneau mobile ancré à droite |
 | `e2e/i18n-public.spec.ts` | Pages publiques, carte et caissier en anglais et en arabe : accueil, inscription, mentions légales, connexion/inscription/mot de passe oublié, onboarding, carte web mobile, activation et terminal caissier localisés, `dir="rtl"`, absence de débordement horizontal, URLs stables |
+| `e2e/pwa.spec.ts` | PWA : manifeste, icônes PNG et icône Apple, invite d'installation (accepter / « Plus tard »), enregistrement du service worker, rechargement hors ligne d'une carte déjà ouverte, coquille hors ligne pour une page non mise en cache et reprise au clic sur « Réessayer » |
 
 `npm run screenshots` réinitialise la base de démonstration avant **et** après la capture : les
 visuels correspondent toujours au jeu de données d'origine (Café Zellige, 12 clients). Les captures
@@ -480,7 +489,7 @@ simulés.
 > « terminé », est dans **[ROADMAP.md](ROADMAP.md)**.
 
 - Paiements réels et facturation, e-mails transactionnels (Brevo/Resend), limite de débit par IP.
-- Passes Apple Wallet et Google Wallet, application installable (PWA) et notifications.
+- Passes Apple Wallet et Google Wallet, notifications et Web Push pour la PWA installée.
 - Multi-points de vente, rôles gérants, import de fichiers clients, campagnes et relances.
 - API publique versionnée et webhooks sortants pour les intégrations caisse.
 

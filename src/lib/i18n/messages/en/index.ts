@@ -17,6 +17,7 @@ import { merchantScan } from "./merchant-scan";
 import { merchantSettings } from "./merchant-settings";
 import { merchantSubscription } from "./merchant-subscription";
 import { onboarding } from "./onboarding";
+import { pwa } from "./pwa";
 
 export const en = {
   common,
@@ -26,6 +27,7 @@ export const en = {
   legal,
   auth,
   onboarding,
+  pwa,
   cashier,
   merchant,
   merchantDashboard,

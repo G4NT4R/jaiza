@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cairo, Fraunces, Inter } from "next/font/google";
 import type { ReactNode } from "react";
+import { PwaManager } from "@/components/pwa-manager";
 import { LOCALE_META } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { getLocale } from "@/lib/i18n/server";
@@ -34,6 +35,14 @@ export const metadata: Metadata = {
   description:
     "Jaiza transforme votre comptoir en programme de fidélité : une carte sur le téléphone de vos clients, un QR à scanner, des récompenses qui se débloquent. Gratuit jusqu'à 30 clients.",
   applicationName: "Jaiza",
+  appleWebApp: {
+    capable: true,
+    title: "Jaiza",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
   keywords: ["fidélité", "carte de fidélité", "tampons", "points", "Maroc", "commerce de proximité", "Jaiza"],
   openGraph: {
     title: "Jaiza — Chaque visite a sa récompense",
@@ -74,7 +83,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <I18nProvider locale={locale}>{children}</I18nProvider>
+        <I18nProvider locale={locale}>
+          {children}
+          <PwaManager />
+        </I18nProvider>
       </body>
     </html>
   );

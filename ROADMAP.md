@@ -77,9 +77,9 @@ petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
 
 ### 7. PWA et carte installable
 
-- [ ] Manifeste web, icônes, invite d'installation.
-- [ ] Coque hors ligne, carte client mise en cache, toast « mise à jour disponible ».
-- [ ] Test d'installation et de rechargement hors ligne.
+- [x] Manifeste web, icônes, invite d'installation.
+- [x] Coque hors ligne, carte client mise en cache, toast « mise à jour disponible ».
+- [x] Test d'installation et de rechargement hors ligne.
 
 ### 8. Récompenses 2.0 et paliers
 
@@ -166,7 +166,7 @@ abonnement Pro actif.
 | 6 | Base i18n + sélecteur de langue | `feat(i18n):` | ✅ |
 | 7 | Traductions arabes + RTL de l'espace commerçant | `feat(i18n):` | ✅ |
 | 8 | Pages publiques + pages légales + tests RTL | `feat(i18n):` | ✅ |
-| 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` | ⏳ |
+| 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` | ✅ |
 | 10 | Workflow CI + badges README | `ci:` | ⏳ |
 | Ensuite | Récompenses 2.0 → analytique → notifications et automatisations (Pro) → multi-points de vente → caissier → studio QR | `feat:` | — |
 

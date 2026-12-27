@@ -108,6 +108,10 @@ async function main() {
     await publicPage.evaluate(() => window.scrollTo(0, 720));
     await capture(publicPage, "22-glass-header.png");
 
+    await open(publicPage, "/offline");
+    await publicPage.getByRole("heading", { name: "Vous êtes hors ligne." }).waitFor();
+    await capture(publicPage, "35-offline.png");
+
     /* ------------------------------ Owner space ------------------------------ */
     const ownerContext = await browser.newContext({
       viewport: { width: 1440, height: 900 },
