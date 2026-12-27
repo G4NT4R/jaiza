@@ -13,6 +13,7 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
 **Démo en ligne : [jaiza-six.vercel.app](https://jaiza-six.vercel.app)** — compte de démonstration
 `demo@jaiza.app` / `demo1234` (ou le bouton **Essayer la démo** sur l'accueil).
 
+[![CI](https://github.com/G4NT4R/jaiza/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/G4NT4R/jaiza/actions/workflows/ci.yml)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -397,6 +398,12 @@ Les tests démarrent automatiquement le serveur de développement s'il n'écoute
 rejouent le seed local pour garantir des résultats reproductibles ; la base de démo contient donc
 après le passage quelques comptes de test et un client supplémentaire. `npm run db:reset` restaure
 l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
+
+Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
+chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
+build de production, préparation de la base SQLite puis les 38 tests Playwright dans Chromium
+(rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
+actions GitHub (chaque mois).
 
 | Fichier | Ce qui est vérifié |
 | --- | --- |

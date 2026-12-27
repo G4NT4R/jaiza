@@ -138,8 +138,8 @@ abonnement Pro actif.
 
 ### 14. Intégration continue
 
-- [ ] Workflow GitHub Actions sur push/PR : `tsc`, `lint`, `build`, Playwright.
-- [ ] Badge CI dans le README, Dependabot.
+- [x] Workflow GitHub Actions sur push/PR : `tsc`, `lint`, `build`, Playwright.
+- [x] Badge CI dans le README, Dependabot.
 
 ### 15. Sécurité et exploitation
 
@@ -167,7 +167,7 @@ abonnement Pro actif.
 | 7 | Traductions arabes + RTL de l'espace commerçant | `feat(i18n):` | ✅ |
 | 8 | Pages publiques + pages légales + tests RTL | `feat(i18n):` | ✅ |
 | 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` | ✅ |
-| 10 | Workflow CI + badges README | `ci:` | ⏳ |
+| 10 | Workflow CI + badges README | `ci:` | ✅ |
 | Ensuite | Récompenses 2.0 → analytique → notifications et automatisations (Pro) → multi-points de vente → caissier → studio QR | `feat:` | — |
 
 ## Idées en réserve
