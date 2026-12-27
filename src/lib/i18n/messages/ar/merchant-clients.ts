@@ -121,6 +121,21 @@ export const merchantClients: MerchantClientsMessages = {
     rewardsGivenLabel: "المكافآت الممنوحة",
     joinedLabel: "تاريخ التسجيل",
     lastVisitLabel: "آخر زيارة",
+    tierLabel: "مستوى الولاء",
+    birthdayLabel: "عيد الميلاد",
+    birthdayNone: "غير مسجّل",
+    tierNext: (tierName, remaining) => {
+      const visits =
+        remaining === 1
+          ? "زيارة واحدة"
+          : remaining === 2
+            ? "زيارتان"
+            : remaining >= 3 && remaining <= 10
+              ? `${remaining} زيارات`
+              : `${remaining} زيارة`;
+      return `بقي ${visits} للوصول إلى ${tierName}`;
+    },
+    tierTop: "أعلى مستوى تم بلوغه",
     never: "لم يزر بعد",
     rewardReadyLabel: "المكافأة جاهزة:",
     rewardReadyBody: (title, cost, unit) =>

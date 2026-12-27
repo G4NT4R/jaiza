@@ -55,6 +55,16 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
   <img src="docs/screenshots/16-mobile-card.png" alt="Carte de fidélité sur mobile" width="300" />
 </p>
 
+### Récompenses 2.0 : bonus, heure heureuse et paliers
+
+Le programme se règle en un seul endroit : **bonus de bienvenue**, **tampon d'anniversaire**,
+**heure heureuse ×2** (jours + plage horaire) et **paliers Bronze / Argent / Or** avec seuils et
+bonus par visite. Le récapitulatif des règles s'affiche aux clients sur la page d'inscription et
+sur leur carte web ; le terminal caissier montre le palier du client, signale l'heure heureuse et
+prévisualise le montant de la visite.
+
+![Règles du programme affichées aux clients](docs/screenshots/36-program-rules.png)
+
 ### Mode sombre
 
 Le thème **clair / sombre / système** se choisit depuis l'en-tête ou **Réglages → Apparence**. La
@@ -140,6 +150,11 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
 - **Programme de fidélité** : mode **tampons** (objectif de 4 à 12 cases) ou **points**, nombre de
   tampons / points par visite, achat minimum, collecte d'e-mail facultative, page publique
   d'inscription par commerce.
+- **Récompenses 2.0** : **bonus de bienvenue** à la création de la carte, **tampon d'anniversaire**
+  (une fois par an, jour et mois saisis par le client), **heure heureuse ×2** (jours et plage horaire
+  dans le fuseau du point de vente) et **paliers Bronze / Argent / Or** avec seuils de visites et
+  bonus par visite configurables. Un récapitulatif des règles s'affiche sur la page Programme et
+  côté client (inscription et carte web).
 - **Récompenses** : paliers avec titre, description et coût ; ajout, modification, mise en pause,
   réactivation et suppression. Le nombre de clients ayant déjà le solde pour réclamer est affiché.
 - **Identité de la carte** : couleur de marque avec **contrôle de contraste** (le texte blanc reste
@@ -164,12 +179,13 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
 
 ### Côté client
 
-- **Page d'inscription `/j/[slug]`** : présentation du programme et des récompenses, consentement
-  explicite (conditions, confidentialité, marketing facultatif), e-mail facultatif, champ piège
-  anti-robots.
+- **Page d'inscription `/j/[slug]`** : présentation du programme, des avantages (bonus, heure
+  heureuse, paliers) et des récompenses, consentement explicite (conditions, confidentialité,
+  marketing facultatif), e-mail et anniversaire (jour et mois) facultatifs, champ piège anti-robots.
 - **Carte web `/card/[token]`** : carte colorée à l'identité du commerce, QR code et code unique
-  (`C-XXXXXX`), grille de tampons ou solde de points, récompenses et progression, rafraîchissement
-  automatique. Sans e-mail, la carte reste sur le téléphone ; avec le même e-mail, on la retrouve.
+  (`C-XXXXXX`), grille de tampons ou solde de points, récompenses et progression, palier de fidélité
+  et règles du programme, rafraîchissement automatique. Sans e-mail, la carte reste sur le téléphone ;
+  avec le même e-mail, on la retrouve.
 - **Carte installable (PWA)** : manifeste web, icônes 192 / 512 / maskable et icône Apple, invite
   d'installation sur les pages publiques (reportable pour la session). Un service worker met en
   cache la page d'inscription, les pages légales et la carte du client : une carte déjà ouverte se
@@ -182,8 +198,9 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
   l'appareil, transmet le lien, le caissier l'ouvre et active l'appareil. Un cookie dédié
   (`jaiza_cashier`) est posé ; l'appareil n'a accès ni au tableau de bord, ni au fichier clients, ni
   aux réglages.
-- **Terminal** : recherche par code ou scan caméra (via `jsQR`), ajout d'une visite, remise d'une
-  récompense, déconnexion de l'appareil.
+- **Terminal** : recherche par code ou scan caméra (via `jsQR`), ajout d'une visite (avec aperçu du
+  montant selon l'heure heureuse et le palier du client), remise d'une récompense, déconnexion de
+  l'appareil.
 - **File hors ligne** : une visite ajoutée sans réseau est stockée dans le navigateur avec une
   **référence unique**, puis rejouée automatiquement au retour de la connexion. Un rejeu ne compte
   jamais deux fois. La remise d'une récompense reste en ligne uniquement (vérification du solde côté
@@ -221,7 +238,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (38 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (41 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -350,9 +367,11 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 `rewards`, `clients`, `consents`, `transactions`, `cashier_devices`, `subscriptions`.
 
 - `merchants`, `locations`, `programs` : un commerce, son point de vente (un seul dans la démo) et
-  les règles de son programme (mode, montant par visite, objectif, achat minimum, e-mail).
+  les règles de son programme (mode, montant par visite, objectif, achat minimum, e-mail, bonus de
+  bienvenue et d'anniversaire, heure heureuse, seuils et bonus des paliers Argent / Or).
 - `clients` : code unique par point de vente, solde, compteurs de visites, jeton de carte haché,
-  empreinte et e-mail chiffré facultatifs.
+  anniversaire (jour / mois) et dernière année de bonus d'anniversaire, empreinte et e-mail chiffré
+  facultatifs.
 - `consents` : version des conditions et de la politique acceptées, choix marketing, date.
 - `transactions` : type (`credit`, `redeem`, `adjust`), montant signé, référence unique, solde après
   opération, auteur (`owner`, `cashier`, `system`), horodatage.
@@ -360,8 +379,10 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
   jeton d'appareil, dernière activité.
 - `subscriptions` : formule (`monthly`, `annual`), statut, fin de période, résiliation programmée.
 
-Le schéma complet est dans `src/db/schema.ts` et la migration SQL dans
-`drizzle/0000_black_chronomancer.sql`.
+Le schéma complet est dans `src/db/schema.ts` et les migrations SQL dans
+`drizzle/0000_black_chronomancer.sql` puis `drizzle/0001_regular_vance_astro.sql` (récompenses 2.0).
+Les règles pures (bonus, heure heureuse, paliers) sont isolées dans `src/lib/program-rules.ts`,
+partagées entre le serveur, les pages publiques et l'aperçu du terminal caissier.
 
 ---
 
@@ -389,7 +410,7 @@ Le schéma complet est dans `src/db/schema.ts` et la migration SQL dans
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 38 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 41 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -401,7 +422,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 
 Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
 chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
-build de production, préparation de la base SQLite puis les 38 tests Playwright dans Chromium
+build de production, préparation de la base SQLite puis les 41 tests Playwright dans Chromium
 (rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
 actions GitHub (chaque mois).
 
@@ -412,6 +433,7 @@ actions GitHub (chaque mois).
 | `e2e/join-card.spec.ts` | Inscription client → carte web avec QR et code, retour via le même e-mail, consentements obligatoires |
 | `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier |
 | `e2e/rewards.spec.ts` | Ajout, modification, mise en pause, réactivation et suppression d'une récompense |
+| `e2e/rewards-2.spec.ts` | Récompenses 2.0 : bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2 et paliers Argent / Or (validation du formulaire, récapitulatif Programme, inscription avec anniversaire, carte, terminal, fiche client), traductions EN / AR + RTL sans débordement |
 | `e2e/subscription.spec.ts` | Activation Pro mensuel, résiliation en fin de période, reprise, passage à l'annuel (sur un compte neuf) |
 | `e2e/theme.spec.ts` | Mode sombre : bascule clair / sombre / système, persistance sans flash, suivi du système, affiche QR toujours claire |
 | `e2e/header.spec.ts` | En-tête verre : barre collante arrondie avec flou, repli opaque en contraste renforcé, variante sombre, navigation mobile et pages publiques (inscription, carte) |

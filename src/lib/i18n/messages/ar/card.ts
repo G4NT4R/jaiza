@@ -62,6 +62,34 @@ export const card: CardMessages = {
                 : `${count} زيارة محتسبة`;
         return noun;
       },
+      tierProgress: (current, next, remaining) => {
+        const visits =
+          remaining === 1
+            ? "زيارة واحدة"
+            : remaining === 2
+              ? "زيارتان"
+              : remaining >= 3 && remaining <= 10
+                ? `${remaining} زيارات`
+                : `${remaining} زيارة`;
+        return `المستوى ${current} · بقي ${visits} قبل ${next}.`;
+      },
+      tierTop: (current) => `بلغت المستوى ${current}: استمتع بمكافأتك في كل زيارة.`,
+    },
+    rules: {
+      eyebrow: "مزاياك",
+      title: "قواعد البرنامج",
+      welcome: (amount, unit) => `مكافأة الترحيب: +${amount} ${unit} عند التسجيل`,
+      birthday: (amount, unit) =>
+        `عيد الميلاد: +${amount} ${unit} يوم عيد ميلادك مرة واحدة في السنة`,
+      happyHour: (days, start, end) => `الساعة السعيدة: ×2 ${days}، من ${start} إلى ${end}`,
+      tierSilver: (visits, bonus, unit) =>
+        bonus > 0
+          ? `فضي من ${visits} زيارة: +${bonus} ${unit} لكل زيارة`
+          : `فضي من ${visits} زيارة`,
+      tierGold: (visits, bonus, unit) =>
+        bonus > 0
+          ? `ذهبي من ${visits} زيارة: +${bonus} ${unit} لكل زيارة`
+          : `ذهبي من ${visits} زيارة`,
     },
     qr: {
       eyebrow: "اعرضها عند المنضدة",

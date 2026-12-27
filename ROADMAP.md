@@ -83,9 +83,9 @@ petite PR) avec ses tests, ses captures et sa mise à jour de documentation.
 
 ### 8. Récompenses 2.0 et paliers
 
-- [ ] Bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2.
-- [ ] Paliers Bronze / Argent / Or avec seuils et avantages.
-- [ ] Règles affichées dans la page Programme + tests.
+- [x] Bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2.
+- [x] Paliers Bronze / Argent / Or avec seuils et avantages.
+- [x] Règles affichées dans la page Programme + tests.
 
 ### 9. Notifications et automatisations (offre Pro)
 
@@ -188,7 +188,8 @@ côté client et aucune récompense n'est déclenchée.
 | 8 | Pages publiques + pages légales + tests RTL | `feat(i18n):` | ✅ |
 | 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` | ✅ |
 | 10 | Workflow CI + badges README | `ci:` | ✅ |
-| Ensuite | Récompenses 2.0 → analytique → notifications et automatisations (Pro) → avis Google et parrainage (options commerçant) → multi-points de vente → caissier → studio QR | `feat:` | — |
+| 11 | Récompenses 2.0 : bonus, heure heureuse ×2, paliers et règles affichées | `feat(rewards):` | ✅ |
+| Ensuite | Analytique → notifications et automatisations (Pro) → avis Google et parrainage (options commerçant) → multi-points de vente → caissier → studio QR | `feat:` | — |
 
 ## Idées en réserve
 

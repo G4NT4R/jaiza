@@ -29,4 +29,9 @@ export const common: CommonMessages = {
     label: "Updates automatically",
     title: (seconds: number) => `Auto-refresh every ${seconds} seconds`,
   },
+  tiers: {
+    bronze: "Bronze",
+    silver: "Silver",
+    gold: "Gold",
+  },
 };

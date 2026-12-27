@@ -7,6 +7,18 @@ import { clients, programs } from "@/db/schema";
 import type { FormState } from "@/lib/action-state";
 import { requireOwner } from "@/lib/auth";
 import { STAMP_GOAL_MAX, STAMP_GOAL_MIN } from "@/lib/constants";
+import {
+  happyHourDaysValue,
+  parseHappyHourDays,
+  parseTimeToMinutes,
+} from "@/lib/program-rules";
+
+function intField(formData: FormData, name: string): number | null {
+  const raw = String(formData.get(name) ?? "").trim();
+  if (raw.length === 0) return null;
+  const value = Number(raw);
+  return Number.isInteger(value) ? value : null;
+}
 
 export async function updateProgramAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireOwner();
@@ -17,6 +29,19 @@ export async function updateProgramAction(_prev: FormState, formData: FormData):
   const minPurchase = Number(String(formData.get("minPurchaseMAD") ?? "0").trim().replace(",", "."));
   const collectEmail = formData.get("collectEmail") === "on";
 
+  const welcomeBonus = intField(formData, "welcomeBonus");
+  const birthdayBonus = intField(formData, "birthdayBonus");
+  const happyHourEnabled = formData.get("happyHourEnabled") === "on";
+  const happyHourDays = parseHappyHourDays(formData.getAll("happyHourDays").map(String).join(","));
+  const happyHourStartRaw = String(formData.get("happyHourStart") ?? "").trim();
+  const happyHourEndRaw = String(formData.get("happyHourEnd") ?? "").trim();
+  const happyHourStartMinute = parseTimeToMinutes(happyHourStartRaw);
+  const happyHourEndMinute = parseTimeToMinutes(happyHourEndRaw);
+  const tierSilverAt = intField(formData, "tierSilverAt");
+  const tierGoldAt = intField(formData, "tierGoldAt");
+  const tierSilverBonus = intField(formData, "tierSilverBonus");
+  const tierGoldBonus = intField(formData, "tierGoldBonus");
+
   const fieldErrors: Record<string, string> = {};
   if (!Number.isInteger(creditAmount) || creditAmount < 1 || creditAmount > 1000) {
     fieldErrors.creditAmount = "Entrez un nombre entier entre 1 et 1000.";
@@ -26,6 +51,41 @@ export async function updateProgramAction(_prev: FormState, formData: FormData):
   }
   if (!Number.isFinite(minPurchase) || minPurchase < 0 || minPurchase > 100000) {
     fieldErrors.minPurchaseMAD = "Montant entre 0 et 100 000 MAD.";
+  }
+  if (welcomeBonus === null || welcomeBonus < 0 || welcomeBonus > 1000) {
+    fieldErrors.welcomeBonus = "Entrez un nombre entier entre 0 et 1000 (0 = désactivé).";
+  }
+  if (birthdayBonus === null || birthdayBonus < 0 || birthdayBonus > 1000) {
+    fieldErrors.birthdayBonus = "Entrez un nombre entier entre 0 et 1000 (0 = désactivé).";
+  }
+  if (happyHourEnabled && happyHourDays.length === 0) {
+    fieldErrors.happyHourDays = "Choisissez au moins un jour.";
+  }
+  if (happyHourStartMinute === null || happyHourEndMinute === null) {
+    fieldErrors.happyHourStart = "Choisissez une heure de début et une heure de fin valides.";
+  } else if (happyHourEnabled && happyHourStartMinute === happyHourEndMinute) {
+    fieldErrors.happyHourStart = "Choisissez une heure de début et une heure de fin différentes.";
+  }
+  if (tierSilverAt === null || tierSilverAt < 1 || tierSilverAt > 100000) {
+    fieldErrors.tierSilverAt = "Entrez un nombre de visites entre 1 et 100 000.";
+  }
+  if (tierGoldAt === null || tierGoldAt < 1 || tierGoldAt > 100000) {
+    fieldErrors.tierGoldAt = "Entrez un nombre de visites entre 1 et 100 000.";
+  }
+  if (
+    tierSilverAt !== null &&
+    tierGoldAt !== null &&
+    tierSilverAt >= 1 &&
+    tierGoldAt >= 1 &&
+    tierGoldAt <= tierSilverAt
+  ) {
+    fieldErrors.tierGoldAt = "Le seuil Or doit être supérieur au seuil Argent.";
+  }
+  if (tierSilverBonus === null || tierSilverBonus < 0 || tierSilverBonus > 100) {
+    fieldErrors.tierSilverBonus = "Entrez un nombre entre 0 et 100.";
+  }
+  if (tierGoldBonus === null || tierGoldBonus < 0 || tierGoldBonus > 100) {
+    fieldErrors.tierGoldBonus = "Entrez un nombre entre 0 et 100.";
   }
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors, error: "Vérifiez les champs signalés." };
 
@@ -50,6 +110,16 @@ export async function updateProgramAction(_prev: FormState, formData: FormData):
       stampGoal,
       minPurchaseCents: Math.round(minPurchase * 100),
       collectEmail,
+      welcomeBonus: welcomeBonus as number,
+      birthdayBonus: birthdayBonus as number,
+      happyHourEnabled,
+      happyHourDays: happyHourDaysValue(happyHourDays),
+      happyHourStartMinute: happyHourStartMinute as number,
+      happyHourEndMinute: happyHourEndMinute as number,
+      tierSilverAt: tierSilverAt as number,
+      tierGoldAt: tierGoldAt as number,
+      tierSilverBonus: tierSilverBonus as number,
+      tierGoldBonus: tierGoldBonus as number,
       updatedAt: Date.now(),
     })
     .where(eq(programs.id, ctx.program.id));

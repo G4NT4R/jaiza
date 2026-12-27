@@ -1,4 +1,4 @@
-import { Check, Gift, QrCode, ShieldCheck, Sparkles } from "lucide-react";
+import { Cake, Check, Clock, Gift, Medal, QrCode, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,9 +10,16 @@ import { LoyaltyCard } from "@/components/loyalty-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Alert } from "@/components/ui/alert";
 import { normalizeHex } from "@/lib/brand";
-import { formatDateLong, initials, progressPercent, unitLabel } from "@/lib/format";
+import {
+  formatDateLong,
+  formatWeekdays,
+  initials,
+  progressPercent,
+  unitLabel,
+} from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { getPublicCardByToken } from "@/lib/loyalty";
+import { formatMinutes, parseHappyHourDays } from "@/lib/program-rules";
 
 type Props = {
   params: Promise<{ token: string }>;
@@ -50,6 +57,57 @@ export default async function CardPage({ params, searchParams }: Props) {
   const isReturning = sp.returning === "1";
   const isStamps = program.mode === "stamps";
   const goal = rewards.featured?.cost ?? program.stampGoal;
+  const tierNames = t.common.tiers;
+  const tierLine = card.nextTier
+    ? copy.how.tierProgress(tierNames[card.tier], tierNames[card.nextTier.tier], card.nextTier.remaining)
+    : copy.how.tierTop(tierNames[card.tier]);
+
+  const ruleItems: { key: string; icon: typeof Gift; text: string }[] = [];
+  if (program.welcomeBonus > 0) {
+    ruleItems.push({
+      key: "welcome",
+      icon: Gift,
+      text: copy.rules.welcome(program.welcomeBonus, unitLabel(program.mode, program.welcomeBonus, locale)),
+    });
+  }
+  if (program.birthdayBonus > 0) {
+    ruleItems.push({
+      key: "birthday",
+      icon: Cake,
+      text: copy.rules.birthday(program.birthdayBonus, unitLabel(program.mode, program.birthdayBonus, locale)),
+    });
+  }
+  if (program.happyHourEnabled) {
+    ruleItems.push({
+      key: "happyHour",
+      icon: Clock,
+      text: copy.rules.happyHour(
+        formatWeekdays(parseHappyHourDays(program.happyHourDays), locale),
+        formatMinutes(program.happyHourStartMinute),
+        formatMinutes(program.happyHourEndMinute),
+      ),
+    });
+  }
+  ruleItems.push(
+    {
+      key: "tierSilver",
+      icon: Medal,
+      text: copy.rules.tierSilver(
+        program.tierSilverAt,
+        program.tierSilverBonus,
+        unitLabel(program.mode, program.tierSilverBonus || 1, locale),
+      ),
+    },
+    {
+      key: "tierGold",
+      icon: Sparkles,
+      text: copy.rules.tierGold(
+        program.tierGoldAt,
+        program.tierGoldBonus,
+        unitLabel(program.mode, program.tierGoldBonus || 1, locale),
+      ),
+    },
+  );
 
   const qrSvg = await QRCode.toString(`JAIZA:${code}`, {
     type: "svg",
@@ -121,6 +179,7 @@ export default async function CardPage({ params, searchParams }: Props) {
                 summary={rewards}
                 memberSince={card.createdAt}
                 eyebrow={copy.eyebrow}
+                tier={card.tier}
                 animate
               />
             </div>
@@ -152,6 +211,9 @@ export default async function CardPage({ params, searchParams }: Props) {
                           )
                         : copy.how.noRewards}
                   </p>
+                  <p className="mt-1.5 text-[13px] leading-5 font-medium text-accent-strong">
+                    {tierLine}
+                  </p>
                 </div>
               </div>
               <div className="mt-5 grid gap-2.5 border-t border-line pt-4 text-[13px] leading-5 text-muted sm:grid-cols-3">
@@ -168,6 +230,25 @@ export default async function CardPage({ params, searchParams }: Props) {
                   {copy.how.visits(card.visitsCount)}
                 </p>
               </div>
+            </section>
+
+            {/* Programme rules */}
+            <section className="card p-5 sm:p-6">
+              <p className="eyebrow">{copy.rules.eyebrow}</p>
+              <h2 className="mt-1 font-display text-xl leading-tight font-semibold text-ink">
+                {copy.rules.title}
+              </h2>
+              <ul className="mt-4 space-y-2.5">
+                {ruleItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.key} className="flex items-start gap-2.5 text-[13px] leading-5 text-ink">
+                      <Icon size={15} className="mt-0.5 shrink-0 text-saffron-strong" aria-hidden />
+                      <span>{item.text}</span>
+                    </li>
+                  );
+                })}
+              </ul>
             </section>
           </div>
 

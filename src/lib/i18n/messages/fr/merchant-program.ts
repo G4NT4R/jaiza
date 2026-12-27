@@ -23,6 +23,44 @@ export const merchantProgram = {
     none: "Aucun",
     viewCard: "Voir la carte côté client",
   },
+  rules: {
+    eyebrow: "Vos règles",
+    title: "Les règles affichées aux clients",
+    description:
+      "Un récapitulatif clair de ce que votre programme offre aujourd'hui : bonus, heure heureuse et paliers.",
+    active: "Actif",
+    inactive: "Désactivé",
+    welcome: {
+      title: "Bonus de bienvenue",
+      body: (amount: number, unit: string) =>
+        `+${amount} ${unit} offert${amount > 1 ? "s" : ""} dès la création de la carte.`,
+      off: "Aucun bonus à l'inscription.",
+    },
+    birthday: {
+      title: "Tampon d'anniversaire",
+      body: (amount: number, unit: string) =>
+        `+${amount} ${unit} offert${amount > 1 ? "s" : ""} une fois par an le jour de l'anniversaire.`,
+      off: "Anniversaire non activé.",
+    },
+    happyHour: {
+      title: "Heure heureuse ×2",
+      body: (days: string, start: string, end: string) =>
+        `×2 sur la visite (${days}, de ${start} à ${end}).`,
+      off: "Heure heureuse désactivée.",
+    },
+    tiers: {
+      title: "Paliers de fidélité",
+      bronze: "Bronze : dès la première visite.",
+      silver: (visits: number, bonus: number, unit: string) =>
+        bonus > 0
+          ? `Argent : dès ${visits} visites, +${bonus} ${unit} par visite.`
+          : `Argent : dès ${visits} visites.`,
+      gold: (visits: number, bonus: number, unit: string) =>
+        bonus > 0
+          ? `Or : dès ${visits} visites, +${bonus} ${unit} par visite.`
+          : `Or : dès ${visits} visites.`,
+    },
+  },
   tips: {
     title: "Bon à savoir",
     rewards:
@@ -63,6 +101,39 @@ export const merchantProgram = {
       minPurchaseLabel: "Montant d'achat minimum",
       minPurchaseHint:
         "Affiché à titre indicatif au comptoir (0 = aucun minimum). Le personnel reste juge de l'application.",
+    },
+    bonuses: {
+      title: "Bonus de bienvenue et d'anniversaire",
+      description:
+        "Deux attentions simples pour donner envie de revenir : un cadeau à l'inscription et un bonus le jour de l'anniversaire.",
+      welcomeLabel: "Bonus de bienvenue",
+      welcomeHint: "Ajouté à la création de la carte (0 = désactivé).",
+      birthdayLabel: "Tampon d'anniversaire",
+      birthdayHint: "Ajouté une fois par an le jour de l'anniversaire (0 = désactivé).",
+      hint: "Le client peut renseigner le jour et le mois de son anniversaire sur la page d'inscription.",
+    },
+    happyHour: {
+      title: "Heure heureuse ×2",
+      description: "Pendant la plage horaire choisie, chaque visite compte double.",
+      toggle: "Activer l'heure heureuse ×2",
+      daysLabel: "Jours",
+      startLabel: "Heure de début",
+      endLabel: "Heure de fin",
+      hint: "Horaires calculés dans le fuseau horaire du point de vente. Une plage qui dépasse minuit est gérée.",
+      daysError: "Choisissez au moins un jour.",
+      timeError: "Choisissez une heure de début et une heure de fin différentes.",
+    },
+    tiers: {
+      title: "Paliers Bronze, Argent et Or",
+      description:
+        "Chaque client progresse avec ses visites cumulées. Un palier atteint ajoute automatiquement son bonus à chaque visite suivante.",
+      silverAt: "Visites pour Argent",
+      goldAt: "Visites pour Or",
+      silverBonus: "Bonus Argent par visite",
+      goldBonus: "Bonus Or par visite",
+      unitSuffix: (unit: string) => `${unit} / visite`,
+      hint: "Le palier se base sur le nombre de visites comptées ; le bonus s'applique dès la visite suivante.",
+      orderError: "Le seuil Or doit être supérieur au seuil Argent.",
     },
     optional: "(facultatif)",
     email: {

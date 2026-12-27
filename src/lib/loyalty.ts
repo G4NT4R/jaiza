@@ -34,6 +34,15 @@ import {
 } from "./crypto";
 import { AppError } from "./errors";
 import { dayKey, dayLabel } from "./format";
+import {
+  creditNote,
+  evaluateCredit,
+  isValidBirthday,
+  nextTierInfo,
+  tierForVisits,
+  welcomeBonusNote,
+  type Tier,
+} from "./program-rules";
 import { summarizeRewards, type RewardSummary, type RewardView } from "./reward-summary";
 
 export { summarizeRewards };
@@ -107,6 +116,8 @@ export async function getPublicProgramBySlug(slug: string): Promise<PublicProgra
 /* Client snapshots                                                     */
 /* ------------------------------------------------------------------ */
 
+export type TierProgress = { tier: Exclude<Tier, "bronze">; remaining: number };
+
 export type ClientSnapshot = {
   id: string;
   code: string;
@@ -114,10 +125,14 @@ export type ClientSnapshot = {
   visitsCount: number;
   createdAt: number;
   lastVisitAt: number | null;
+  tier: Tier;
+  nextTier: TierProgress | null;
+  birthdayMonth: number | null;
+  birthdayDay: number | null;
   summary: RewardSummary;
 };
 
-function toSnapshot(client: Client, rewardList: RewardView[]): ClientSnapshot {
+function toSnapshot(client: Client, rewardList: RewardView[], program: Program): ClientSnapshot {
   return {
     id: client.id,
     code: client.code,
@@ -125,13 +140,34 @@ function toSnapshot(client: Client, rewardList: RewardView[]): ClientSnapshot {
     visitsCount: client.visitsCount,
     createdAt: client.createdAt,
     lastVisitAt: client.lastVisitAt,
+    tier: tierForVisits(program, client.visitsCount),
+    nextTier: nextTierInfo(program, client.visitsCount),
+    birthdayMonth: client.birthdayMonth,
+    birthdayDay: client.birthdayDay,
     summary: summarizeRewards(client.balance, rewardList),
   };
 }
 
-async function snapshotForLocation(locationId: string, client: Client): Promise<ClientSnapshot> {
-  const rewardList = await listActiveRewards(locationId);
-  return toSnapshot(client, rewardList);
+async function snapshotForLocation(
+  locationId: string,
+  client: Client,
+  program?: Program,
+): Promise<ClientSnapshot> {
+  const [rewardList, programRow] = await Promise.all([
+    listActiveRewards(locationId),
+    program ? Promise.resolve(program) : getProgramForLocation(locationId),
+  ]);
+  return toSnapshot(client, rewardList, programRow);
+}
+
+async function getProgramForLocation(locationId: string): Promise<Program> {
+  const rows = await db
+    .select()
+    .from(programs)
+    .where(eq(programs.locationId, locationId))
+    .limit(1);
+  if (!rows[0]) throw new AppError("not_found", 404);
+  return rows[0];
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -150,6 +186,8 @@ export type JoinInput = {
   termsAccepted: boolean;
   privacyAccepted: boolean;
   marketingOptIn?: boolean;
+  birthdayMonth?: number | null;
+  birthdayDay?: number | null;
 };
 
 export type JoinResult = {
@@ -184,12 +222,36 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
   const marketingOptIn = Boolean(input.marketingOptIn);
   const now = Date.now();
 
+  // Birthday is optional, but when given the day and month must form a real date.
+  let birthdayMonth: number | null = null;
+  let birthdayDay: number | null = null;
+  const rawMonth = input.birthdayMonth;
+  const rawDay = input.birthdayDay;
+  if (rawMonth != null || rawDay != null) {
+    if (
+      typeof rawMonth !== "number" ||
+      typeof rawDay !== "number" ||
+      !isValidBirthday(rawMonth, rawDay)
+    ) {
+      throw new AppError(
+        "invalid_birthday",
+        400,
+        "Renseignez un jour et un mois d'anniversaire valides.",
+      );
+    }
+    birthdayMonth = rawMonth;
+    birthdayDay = rawDay;
+  }
+
   const restore = async (existing: Client): Promise<JoinResult> => {
     const token = randomToken(24);
     await db.transaction(async (tx) => {
       await tx
         .update(clients)
-        .set({ cardTokenHash: hashToken(token) })
+        .set({
+          cardTokenHash: hashToken(token),
+          ...(birthdayMonth !== null ? { birthdayMonth, birthdayDay } : {}),
+        })
         .where(eq(clients.id, existing.id));
       await tx.insert(consents).values({
         id: crypto.randomUUID(),
@@ -253,6 +315,7 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
         if (duplicate.length > 0) throw new CodeCollision();
 
         const id = crypto.randomUUID();
+        const welcomeBonus = Math.max(0, context.program.welcomeBonus);
         await tx.insert(clients).values({
           id,
           locationId: context.location.id,
@@ -260,8 +323,10 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
           emailHash,
           emailCiphertext,
           cardTokenHash: tokenHash,
-          balance: 0,
+          balance: welcomeBonus,
           visitsCount: 0,
+          birthdayMonth,
+          birthdayDay,
           createdAt: now,
           lastVisitAt: null,
         });
@@ -273,6 +338,22 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
           marketingOptIn,
           createdAt: now,
         });
+        if (welcomeBonus > 0) {
+          await tx.insert(transactions).values({
+            id: crypto.randomUUID(),
+            locationId: context.location.id,
+            clientId: id,
+            type: "adjust",
+            amount: welcomeBonus,
+            balanceAfter: welcomeBonus,
+            rewardId: null,
+            note: welcomeBonusNote(context.program, welcomeBonus),
+            reference: `welcome:${id}`,
+            actorType: "owner",
+            cashierDeviceId: null,
+            createdAt: now,
+          });
+        }
         return { id };
       });
       void created;
@@ -303,6 +384,8 @@ export type PublicCard = {
   visitsCount: number;
   createdAt: number;
   lastVisitAt: number | null;
+  tier: Tier;
+  nextTier: TierProgress | null;
   merchant: Merchant;
   location: Location;
   program: Program;
@@ -328,6 +411,8 @@ export async function getPublicCardByToken(token: string): Promise<PublicCard | 
     visitsCount: row.client.visitsCount,
     createdAt: row.client.createdAt,
     lastVisitAt: row.client.lastVisitAt,
+    tier: tierForVisits(row.program, row.client.visitsCount),
+    nextTier: nextTierInfo(row.program, row.client.visitsCount),
     merchant: row.merchant,
     location: row.location,
     program: row.program,
@@ -366,7 +451,7 @@ async function findClientByCode(locationId: string, rawCode: string): Promise<Cl
 
 export async function lookupClient(ctx: TerminalContext, rawCode: string): Promise<CashierLookup> {
   const client = await findClientByCode(ctx.locationId, rawCode);
-  const snapshot = await snapshotForLocation(ctx.locationId, client);
+  const snapshot = await snapshotForLocation(ctx.locationId, client, ctx.program);
   return {
     ...snapshot,
     program: ctx.program,
@@ -420,7 +505,7 @@ export async function creditClient(
     const fresh = freshRows[0] ?? client;
     return {
       status: "duplicate",
-      snapshot: await snapshotForLocation(ctx.locationId, fresh),
+      snapshot: await snapshotForLocation(ctx.locationId, fresh, ctx.program),
       transactionId: existing.id,
       amount: existing.amount,
       note: existing.note,
@@ -430,12 +515,19 @@ export async function creditClient(
   const existing = await existingTransaction(ctx.locationId, reference);
   if (existing) return duplicateResult(existing);
 
-  const amount = ctx.program.creditAmount;
+  // Welcome/birthday bonuses, happy hour ×2 and the visit tier are all resolved here.
   const now = Date.now();
-  const note =
-    ctx.program.mode === "stamps"
-      ? `Visite · +${amount} ${amount > 1 ? "tampons" : "tampon"}`
-      : `Visite · +${amount} points`;
+  const evaluation = evaluateCredit({
+    program: ctx.program,
+    visitsCount: client.visitsCount,
+    birthdayMonth: client.birthdayMonth,
+    birthdayDay: client.birthdayDay,
+    birthdayBonusYear: client.birthdayBonusYear,
+    now,
+    timeZone: ctx.location.timezone,
+  });
+  const amount = evaluation.total;
+  const note = creditNote(ctx.program, evaluation);
 
   try {
     const updated = await db.transaction(async (tx) => {
@@ -445,6 +537,7 @@ export async function creditClient(
           balance: sql`${clients.balance} + ${amount}`,
           visitsCount: sql`${clients.visitsCount} + 1`,
           lastVisitAt: now,
+          ...(evaluation.birthdayApplied ? { birthdayBonusYear: evaluation.local.year } : {}),
         })
         .where(eq(clients.id, client.id))
         .returning();
@@ -468,7 +561,7 @@ export async function creditClient(
     });
     return {
       status: "credited",
-      snapshot: await snapshotForLocation(ctx.locationId, updated.row),
+      snapshot: await snapshotForLocation(ctx.locationId, updated.row, ctx.program),
       transactionId: updated.txId,
       amount,
       note,
@@ -500,7 +593,7 @@ export async function redeemClient(
     const freshRows = await db.select().from(clients).where(eq(clients.id, client.id)).limit(1);
     return {
       status: "duplicate",
-      snapshot: await snapshotForLocation(ctx.locationId, freshRows[0] ?? client),
+      snapshot: await snapshotForLocation(ctx.locationId, freshRows[0] ?? client, ctx.program),
       transactionId: existing.id,
       amount: existing.amount,
       note: existing.note,
@@ -548,7 +641,7 @@ export async function redeemClient(
     });
     return {
       status: "redeemed",
-      snapshot: await snapshotForLocation(ctx.locationId, updated.row),
+      snapshot: await snapshotForLocation(ctx.locationId, updated.row, ctx.program),
       transactionId: updated.txId,
       amount: -reward.cost,
       note: reward.title,
@@ -607,7 +700,7 @@ export async function adjustClient(
     });
     return {
       status: "adjusted",
-      snapshot: await snapshotForLocation(ctx.locationId, updated.row),
+      snapshot: await snapshotForLocation(ctx.locationId, updated.row, ctx.program),
       transactionId: updated.txId,
       amount: delta,
       note,
@@ -627,7 +720,10 @@ export async function adjustClient(
 
 export async function listClientsForLocation(locationId: string, query?: string) {
   const q = (query ?? "").trim().toUpperCase();
-  const rewardList = await listActiveRewards(locationId);
+  const [rewardList, program] = await Promise.all([
+    listActiveRewards(locationId),
+    getProgramForLocation(locationId),
+  ]);
   let rows: Client[];
   if (q.length > 0) {
     const normalized = normalizeClientCode(q);
@@ -646,13 +742,14 @@ export async function listClientsForLocation(locationId: string, query?: string)
       .orderBy(desc(clients.lastVisitAt), desc(clients.createdAt))
       .limit(100);
   }
-  return rows.map((client) => toSnapshot(client, rewardList));
+  return rows.map((client) => toSnapshot(client, rewardList, program));
 }
 
 export async function getClientDetail(locationId: string, rawCode: string) {
   const client = await findClientByCode(locationId, rawCode);
-  const [rewardList, history] = await Promise.all([
+  const [rewardList, program, history] = await Promise.all([
     listActiveRewards(locationId),
+    getProgramForLocation(locationId),
     db
       .select()
       .from(transactions)
@@ -660,7 +757,7 @@ export async function getClientDetail(locationId: string, rawCode: string) {
       .orderBy(desc(transactions.createdAt))
       .limit(100),
   ]);
-  return { snapshot: toSnapshot(client, rewardList), history };
+  return { snapshot: toSnapshot(client, rewardList, program), history };
 }
 
 /* ------------------------------------------------------------------ */

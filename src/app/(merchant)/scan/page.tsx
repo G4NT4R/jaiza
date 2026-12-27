@@ -29,6 +29,8 @@ export default async function ScanPage() {
         creditAmount={ctx.program.creditAmount}
         stampGoal={ctx.program.stampGoal}
         rewards={activeRewards.map((r) => ({ id: r.id, title: r.title, cost: r.cost }))}
+        timeZone={ctx.location.timezone}
+        rules={ctx.program}
       />
 
       <div className="mt-6 flex items-start gap-2.5 rounded-2xl bg-mint-mist px-4 py-3.5 text-[13px] leading-6 text-accent-strong ring-1 ring-accent/10">

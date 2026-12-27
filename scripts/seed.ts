@@ -162,6 +162,18 @@ export async function seedDemoData() {
     stampGoal: 8,
     minPurchaseCents: 0,
     collectEmail: true,
+    // Day 11 demo rules: birthday stamp active, happy hour off, tiers above the seeded volumes
+    // so the seeded credit/redeem arithmetic used by the end-to-end suite stays +1 per visit.
+    welcomeBonus: 0,
+    birthdayBonus: 1,
+    happyHourEnabled: false,
+    happyHourDays: "1,2,3,4,5",
+    happyHourStartMinute: 17 * 60,
+    happyHourEndMinute: 19 * 60,
+    tierSilverAt: 30,
+    tierGoldAt: 60,
+    tierSilverBonus: 1,
+    tierGoldBonus: 2,
     createdAt: now - 60 * DAY,
     updatedAt: now - 60 * DAY,
   });

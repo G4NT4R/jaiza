@@ -2,6 +2,7 @@
 export type AppErrorCode =
   | "not_found"
   | "invalid_email"
+  | "invalid_birthday"
   | "consent_required"
   | "free_limit_reached"
   | "client_not_found"
@@ -19,6 +20,7 @@ export type AppErrorCode =
 const MESSAGES: Record<AppErrorCode, string> = {
   not_found: "Ce programme n'existe pas ou n'est plus actif.",
   invalid_email: "Cet e-mail n'a pas l'air valide. Vérifiez-le et réessayez.",
+  invalid_birthday: "Renseignez un jour et un mois d'anniversaire valides.",
   consent_required: "Merci d'accepter les conditions et la politique de confidentialité pour obtenir votre carte.",
   free_limit_reached: "Ce programme est complet pour le moment. Revenez bientôt !",
   client_not_found: "Ce code n'existe pas. Vérifiez-le ou scannez à nouveau.",

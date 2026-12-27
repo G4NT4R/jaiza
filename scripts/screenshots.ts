@@ -142,6 +142,10 @@ async function main() {
     await owner.getByRole("heading", { name: "Règles du programme" }).waitFor();
     await capture(owner, "06-program.png");
 
+    // Scrolled to the customer-facing recap: bonuses, happy hour and tiers.
+    await owner.locator("#rules-summary-title").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await capture(owner, "36-program-rules.png");
+
     await open(owner, "/branding");
     await owner.getByRole("heading", { name: "Identité de la carte" }).waitFor();
     await capture(owner, "07-branding.png");

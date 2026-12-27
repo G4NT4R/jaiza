@@ -110,6 +110,7 @@ export const cashier: CashierMessages = {
       offline: "Offline",
       visitStamps: (amount, unit) => `1 visit = +${amount} ${unit}`,
       visitPoints: (amount) => `1 visit = +${amount} points`,
+      happyHour: "Happy hour ×2",
       queued: (count) => `${count} awaiting sync`,
     },
     scanner: {

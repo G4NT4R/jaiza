@@ -29,4 +29,9 @@ export const common: CommonMessages = {
     label: "يُحدَّث تلقائياً",
     title: (seconds: number) => `تحديث تلقائي كل ${seconds} ثانية`,
   },
+  tiers: {
+    bronze: "برونزي",
+    silver: "فضي",
+    gold: "ذهبي",
+  },
 };

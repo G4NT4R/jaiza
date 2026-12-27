@@ -15,11 +15,23 @@ export async function joinAction(_prev: FormState, formData: FormData): Promise<
   const termsAccepted = formData.get("termsAccepted") === "on";
   const privacyAccepted = formData.get("privacyAccepted") === "on";
   const marketingOptIn = formData.get("marketingOptIn") === "on";
+  const birthdayMonthRaw = String(formData.get("birthdayMonth") ?? "").trim();
+  const birthdayDayRaw = String(formData.get("birthdayDay") ?? "").trim();
+  const birthdayMonth = birthdayMonthRaw.length > 0 ? Number(birthdayMonthRaw) : undefined;
+  const birthdayDay = birthdayDayRaw.length > 0 ? Number(birthdayDayRaw) : undefined;
 
   let token = "";
   let existed = false;
   try {
-    const result = await joinClient({ slug, email, termsAccepted, privacyAccepted, marketingOptIn });
+    const result = await joinClient({
+      slug,
+      email,
+      termsAccepted,
+      privacyAccepted,
+      marketingOptIn,
+      birthdayMonth,
+      birthdayDay,
+    });
     token = result.token;
     existed = result.existed;
   } catch (error) {

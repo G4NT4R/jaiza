@@ -44,6 +44,33 @@ export function formatNumber(value: number, locale: Locale = "fr"): string {
   return new Intl.NumberFormat(INTL_LOCALE[locale]).format(value);
 }
 
+/** Short weekday name for an ISO weekday (1 = Monday … 7 = Sunday). */
+export function weekdayShort(isoDay: number, locale: Locale = "fr"): string {
+  // 2024-01-01 was a Monday.
+  const date = new Date(Date.UTC(2024, 0, isoDay));
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    weekday: "short",
+    timeZone: "UTC",
+  })
+    .format(date)
+    .replace(".", "");
+}
+
+/** "lun, mar, mer" / "Mon, Tue, Wed" for a list of ISO weekdays. */
+export function formatWeekdays(days: number[], locale: Locale = "fr"): string {
+  const separator = locale === "ar" ? "، " : ", ";
+  return days.map((day) => weekdayShort(day, locale)).join(separator);
+}
+
+/** Full month name for a month number (1 = January). */
+export function monthName(month: number, locale: Locale = "fr"): string {
+  const date = new Date(Date.UTC(2000, month - 1, 1));
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    month: "long",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 /** Centimes -> "249 MAD" or "12,50 MAD". */
 export function formatMAD(cents: number, locale: Locale = "fr"): string {
   const amount = cents / 100;

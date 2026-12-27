@@ -62,6 +62,12 @@ export const merchantClients: MerchantClientsMessages = {
     rewardsGivenLabel: "Rewards given",
     joinedLabel: "Joined on",
     lastVisitLabel: "Last visit",
+    tierLabel: "Loyalty tier",
+    birthdayLabel: "Birthday",
+    birthdayNone: "Not provided",
+    tierNext: (tierName, remaining) =>
+      `${remaining} more ${remaining > 1 ? "visits" : "visit"} to ${tierName}`,
+    tierTop: "Highest tier reached",
     never: "Never yet",
     rewardReadyLabel: "Reward ready:",
     rewardReadyBody: (title, cost, unit) =>

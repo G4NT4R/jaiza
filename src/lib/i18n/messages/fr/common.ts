@@ -28,6 +28,11 @@ export const common = {
     label: "Se met à jour toute seule",
     title: (seconds: number) => `Actualisation automatique toutes les ${seconds} secondes`,
   },
+  tiers: {
+    bronze: "Bronze",
+    silver: "Argent",
+    gold: "Or",
+  },
 };
 
 export type CommonMessages = typeof common;

@@ -1,10 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 import { clsx } from "clsx";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Medal, Sparkles } from "lucide-react";
 import { normalizeHex, shadeHex } from "@/lib/brand";
 import { formatDateShort, initials, progressPercent, unitLabel, type ProgramMode } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
+import type { Tier } from "@/lib/program-rules";
 import { summarizeRewards, type RewardSummary, type RewardView } from "@/lib/reward-summary";
 
 export type StampGridTone = "on-brand" | "on-light";
@@ -86,6 +87,8 @@ export type LoyaltyCardProps = {
   eyebrow?: string;
   /** Interface language for labels and numbers. */
   locale?: Locale;
+  /** Loyalty tier reached by the customer (hidden when omitted). */
+  tier?: Tier | null;
 };
 
 /**
@@ -110,8 +113,11 @@ export function LoyaltyCard({
   animate = false,
   eyebrow,
   locale = "fr",
+  tier,
 }: LoyaltyCardProps) {
-  const labels = getMessages(locale).card.loyaltyCard;
+  const messages = getMessages(locale);
+  const labels = messages.card.loyaltyCard;
+  const tierName = tier ? messages.common.tiers[tier] : null;
   const color = normalizeHex(brandColor || "#0D5C4B");
   const dark = shadeHex(color, 0.72);
   const progress = summary ?? summarizeRewards(balance, rewards ?? []);
@@ -159,9 +165,17 @@ export function LoyaltyCard({
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase">
-          {isStamps ? labels.mode.stamps : labels.mode.points}
-        </span>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          {tierName ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-saffron/60 bg-saffron/25 px-2.5 py-1 text-[10px] font-semibold text-white">
+              <Medal size={11} aria-hidden />
+              {tierName}
+            </span>
+          ) : null}
+          <span className="rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase">
+            {isStamps ? labels.mode.stamps : labels.mode.points}
+          </span>
+        </div>
       </div>
 
       <div className="mt-6">

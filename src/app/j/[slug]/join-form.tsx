@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowRight, Gift, Mail, ShieldCheck, Stamp } from "lucide-react";
+import { ArrowRight, Cake, Gift, Mail, ShieldCheck, Stamp } from "lucide-react";
 import { useActionState } from "react";
 import { joinAction } from "@/actions/join";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { emptyFormState } from "@/lib/action-state";
-import { unitLabel, type ProgramMode } from "@/lib/format";
+import { monthName, unitLabel, type ProgramMode } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
 
 export function JoinForm({
@@ -91,6 +91,56 @@ export function JoinForm({
               </p>
             </div>
           ) : null}
+
+          <fieldset className="rounded-2xl border border-line bg-surface p-4">
+            <legend className="label mb-0 flex items-center gap-1.5 px-1">
+              <Cake size={14} className="text-saffron-strong" aria-hidden />
+              {m.birthdayLabel} <span className="font-normal text-muted">{m.optional}</span>
+            </legend>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              <div>
+                <label className="sr-only" htmlFor="join-birthday-month">
+                  {m.birthdayMonthLabel}
+                </label>
+                <select
+                  id="join-birthday-month"
+                  name="birthdayMonth"
+                  defaultValue=""
+                  className="input"
+                  aria-describedby="join-birthday-hint"
+                >
+                  <option value="">{m.birthdayMonthPlaceholder}</option>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
+                    <option key={month} value={month}>
+                      {monthName(month, locale)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="sr-only" htmlFor="join-birthday-day">
+                  {m.birthdayDayLabel}
+                </label>
+                <select
+                  id="join-birthday-day"
+                  name="birthdayDay"
+                  defaultValue=""
+                  className="input"
+                  aria-describedby="join-birthday-hint"
+                >
+                  <option value="">{m.birthdayDayPlaceholder}</option>
+                  {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
+                    <option key={day} value={day}>
+                      {day}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <p id="join-birthday-hint" className="hint">
+              {m.birthdayHint}
+            </p>
+          </fieldset>
 
           <fieldset className="space-y-3 rounded-2xl bg-ivory p-4 ring-1 ring-line">
             <legend className="sr-only">{m.consentsLegend}</legend>

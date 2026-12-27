@@ -119,6 +119,24 @@ export const programs = sqliteTable("programs", {
   collectEmail: integer("collect_email", { mode: "boolean" })
     .notNull()
     .default(true),
+  /** Stamps/points offered when a new card is created (0 = off). */
+  welcomeBonus: integer("welcome_bonus").notNull().default(0),
+  /** Extra stamps/points granted once a year on the client's birthday (0 = off). */
+  birthdayBonus: integer("birthday_bonus").notNull().default(0),
+  /** Happy hour: double the visit's base stamps/points during the weekly window. */
+  happyHourEnabled: integer("happy_hour_enabled", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  /** ISO weekdays (1 = Monday … 7 = Sunday) joined by commas. */
+  happyHourDays: text("happy_hour_days").notNull().default("1,2,3,4,5"),
+  /** Minutes from local midnight in the location's timezone. */
+  happyHourStartMinute: integer("happy_hour_start_minute").notNull().default(1020),
+  happyHourEndMinute: integer("happy_hour_end_minute").notNull().default(1140),
+  /** Loyalty tiers, computed from the client's lifetime visit count. */
+  tierSilverAt: integer("tier_silver_at").notNull().default(5),
+  tierGoldAt: integer("tier_gold_at").notNull().default(10),
+  tierSilverBonus: integer("tier_silver_bonus").notNull().default(1),
+  tierGoldBonus: integer("tier_gold_bonus").notNull().default(2),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });
@@ -158,6 +176,11 @@ export const clients = sqliteTable(
     cardTokenHash: text("card_token_hash").notNull(),
     balance: integer("balance").notNull().default(0),
     visitsCount: integer("visits_count").notNull().default(0),
+    /** Optional birthday (day/month, no year) for the yearly birthday bonus. */
+    birthdayMonth: integer("birthday_month"),
+    birthdayDay: integer("birthday_day"),
+    /** Calendar year (in the location timezone) when the birthday bonus was last granted. */
+    birthdayBonusYear: integer("birthday_bonus_year"),
     createdAt: integer("created_at").notNull(),
     lastVisitAt: integer("last_visit_at"),
   },

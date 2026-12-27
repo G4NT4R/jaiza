@@ -56,6 +56,21 @@ export const join: JoinMessages = {
     meta: (cost, unit, visits) =>
       `${cost} ${unit} · about ${visits} ${visits > 1 ? "visits" : "visit"}`,
   },
+  rules: {
+    eyebrow: "Perks",
+    title: "Little extras.",
+    welcome: (amount, unit) => `+${amount} ${unit} offered when you sign up`,
+    birthday: (amount, unit) => `+${amount} ${unit} on your birthday`,
+    happyHour: (days, start, end) => `×2 ${days}, from ${start} to ${end}`,
+    tierSilver: (visits, bonus, unit) =>
+      bonus > 0
+        ? `Silver tier from ${visits} visits: +${bonus} ${unit} per visit`
+        : `Silver tier from ${visits} visits`,
+    tierGold: (visits, bonus, unit) =>
+      bonus > 0
+        ? `Gold tier from ${visits} visits: +${bonus} ${unit} per visit`
+        : `Gold tier from ${visits} visits`,
+  },
   aside: {
     note: "Under 30 seconds · no password to remember",
   },
@@ -76,6 +91,13 @@ export const join: JoinMessages = {
     emailPlaceholder: "you@example.ma",
     emailHint:
       "To find your card on another phone. Your email is encrypted and never shown to the business.",
+    birthdayLabel: "Birthday",
+    birthdayHint:
+      "To receive a little bonus on your birthday. Day and month are enough.",
+    birthdayMonthLabel: "Month",
+    birthdayDayLabel: "Day",
+    birthdayMonthPlaceholder: "Month",
+    birthdayDayPlaceholder: "Day",
     consentsLegend: "Consents",
     termsBefore: "I accept the ",
     termsLink: "terms of use",

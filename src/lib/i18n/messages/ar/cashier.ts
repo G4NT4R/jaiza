@@ -118,6 +118,7 @@ export const cashier: CashierMessages = {
       offline: "دون اتصال",
       visitStamps: (amount, unit) => `زيارة واحدة = +${amount} ${unit}`,
       visitPoints: (amount) => `زيارة واحدة = +${amount} نقطة`,
+      happyHour: "الساعة السعيدة ×2",
       queued: (count) => `${count} في انتظار المزامنة`,
     },
     scanner: {

@@ -5,8 +5,10 @@ import {
   Camera,
   CameraOff,
   Check,
+  Clock,
   CloudOff,
   Gift,
+  Medal,
   Plus,
   QrCode,
   RefreshCw,
@@ -31,6 +33,11 @@ import { formatRelative, intlLocale, unitLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
 import type { ClientSnapshot } from "@/lib/loyalty";
 import {
+  isHappyHourActive,
+  previewVisitAmount,
+  type RuleProgram,
+} from "@/lib/program-rules";
+import {
   appendOfflineOp,
   getOfflineQueue,
   getOnlineStatus,
@@ -51,6 +58,9 @@ type TerminalProps = {
   creditAmount: number;
   stampGoal: number;
   rewards: TerminalReward[];
+  /** Location timezone and programme rules used to preview happy hour and tier bonuses. */
+  timeZone: string;
+  rules: RuleProgram;
 };
 
 type Flash = { tone: "success" | "error" | "info" | "warning"; text: string };
@@ -105,6 +115,8 @@ export function CashierTerminal({
   creditAmount,
   stampGoal,
   rewards,
+  timeZone,
+  rules,
 }: TerminalProps) {
   const { locale, t } = useI18n();
   const m = t.cashier.terminal;
@@ -119,6 +131,8 @@ export function CashierTerminal({
   const [camera, setCamera] = useState<CameraState>("off");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  // Clock kept out of render so the happy-hour preview stays pure; refreshed every 30 s.
+  const [now, setNow] = useState(0);
 
   // Online status and the offline queue are external stores (navigator + localStorage).
   const online = useSyncExternalStore(subscribeOnline, getOnlineStatus, getServerOnlineStatus);
@@ -388,6 +402,13 @@ export function CashierTerminal({
     if (online) void syncRef.current();
   }, [online]);
 
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = setInterval(tick, 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
   /* ---------------- Actions ---------------- */
 
   async function credit() {
@@ -516,6 +537,13 @@ export function CashierTerminal({
   const progressTarget = featured?.cost ?? stampGoal;
   const balance = client?.balance ?? 0;
   const percent = progressTarget > 0 ? Math.min(100, Math.round((Math.min(balance, progressTarget) / progressTarget) * 100)) : 0;
+  const happyHourNow = now > 0 && isHappyHourActive(rules, now, timeZone);
+  // Preview mirrors the server rules for the selected customer; the server stays authoritative.
+  const previewAmount =
+    client && now > 0
+      ? previewVisitAmount({ program: rules, tier: client.tier, now, timeZone })
+      : creditAmount;
+  const previewUnit = unitLabel(mode, previewAmount, locale);
 
   const sortedRewards = [...rewards].sort((a, b) => a.cost - b.cost || a.title.localeCompare(b.title));
 
@@ -537,6 +565,12 @@ export function CashierTerminal({
             ? m.status.visitStamps(creditAmount, creditUnit)
             : m.status.visitPoints(creditAmount)}
         </span>
+        {happyHourNow ? (
+          <span className="badge badge-saffron">
+            <Clock size={12} aria-hidden />
+            {m.status.happyHour}
+          </span>
+        ) : null}
         {queue.length > 0 ? (
           <span className="badge badge-saffron">
             <CloudOff size={12} aria-hidden />
@@ -705,16 +739,22 @@ export function CashierTerminal({
                   <p className="text-[10px] font-semibold tracking-[0.2em] text-white/70 uppercase">{merchantName}</p>
                   <p data-testid="terminal-code" className="mono mt-1 text-[28px] leading-none font-semibold tracking-[0.14em]">{client.code}</p>
                 </div>
-                {ready ? (
-                  <span className="badge badge-saffron animate-pop">
-                    <Sparkles size={12} aria-hidden />
-                    {m.client.rewardReady}
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  {ready ? (
+                    <span className="badge badge-saffron animate-pop">
+                      <Sparkles size={12} aria-hidden />
+                      {m.client.rewardReady}
+                    </span>
+                  ) : (
+                    <span className="badge bg-white/15 text-white ring-1 ring-white/20">
+                      {m.client.visits(client.visitsCount)}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white">
+                    <Medal size={12} aria-hidden />
+                    {t.common.tiers[client.tier]}
                   </span>
-                ) : (
-                  <span className="badge bg-white/15 text-white ring-1 ring-white/20">
-                    {m.client.visits(client.visitsCount)}
-                  </span>
-                )}
+                </div>
               </div>
               <div className="mt-5 flex items-end justify-between gap-3">
                 <p data-testid="terminal-balance" className="font-display text-[3.1rem] leading-none font-semibold tracking-tight">
@@ -791,6 +831,15 @@ export function CashierTerminal({
                     />
                   </div>
                 ) : null}
+                <p className="mt-2.5 text-[12px] leading-5 text-muted">
+                  {client.nextTier
+                    ? t.card.page.how.tierProgress(
+                        t.common.tiers[client.tier],
+                        t.common.tiers[client.nextTier.tier],
+                        client.nextTier.remaining,
+                      )
+                    : t.card.page.how.tierTop(t.common.tiers[client.tier])}
+                </p>
               </div>
 
               {/* Rewards to redeem */}
@@ -853,8 +902,8 @@ export function CashierTerminal({
                   {busy === "credit"
                     ? m.client.creditPending
                     : isStamps
-                      ? m.client.creditStamps(creditAmount, creditUnit)
-                      : m.client.creditPoints(creditAmount)}
+                      ? m.client.creditStamps(previewAmount, previewUnit)
+                      : m.client.creditPoints(previewAmount)}
                 </button>
                 <p className="mt-2 text-center text-[12px] leading-5 text-muted">
                   {online ? m.client.creditNoteOnline : m.client.creditNoteOffline}

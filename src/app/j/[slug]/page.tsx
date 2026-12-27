@@ -1,5 +1,16 @@
 import { eq, sql } from "drizzle-orm";
-import { ArrowDown, Check, Clock, Gift, MapPin, Smartphone, Stamp } from "lucide-react";
+import {
+  ArrowDown,
+  Cake,
+  Check,
+  Clock,
+  Gift,
+  MapPin,
+  Medal,
+  Smartphone,
+  Sparkles,
+  Stamp,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
@@ -9,9 +20,10 @@ import { JaizaLogo, JaizaMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FREE_CLIENT_LIMIT } from "@/lib/constants";
 import { normalizeHex, shadeHex } from "@/lib/brand";
-import { initials, unitLabel } from "@/lib/format";
+import { formatWeekdays, initials, unitLabel } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { getPublicProgramBySlug } from "@/lib/loyalty";
+import { formatMinutes, parseHappyHourDays } from "@/lib/program-rules";
 import { JoinForm } from "./join-form";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -59,6 +71,60 @@ export default async function JoinPage({ params }: Props) {
     },
     { icon: Gift, title: copy.steps.items[2].title, body: copy.steps.items[2].body(stepUnit) },
   ];
+
+  const happyHourDays = parseHappyHourDays(program.happyHourDays);
+  const ruleItems: { key: string; icon: typeof Gift; text: string }[] = [];
+  if (program.welcomeBonus > 0) {
+    ruleItems.push({
+      key: "welcome",
+      icon: Gift,
+      text: copy.rules.welcome(
+        program.welcomeBonus,
+        unitLabel(program.mode, program.welcomeBonus, locale),
+      ),
+    });
+  }
+  if (program.birthdayBonus > 0) {
+    ruleItems.push({
+      key: "birthday",
+      icon: Cake,
+      text: copy.rules.birthday(
+        program.birthdayBonus,
+        unitLabel(program.mode, program.birthdayBonus, locale),
+      ),
+    });
+  }
+  if (program.happyHourEnabled) {
+    ruleItems.push({
+      key: "happyHour",
+      icon: Clock,
+      text: copy.rules.happyHour(
+        formatWeekdays(happyHourDays, locale),
+        formatMinutes(program.happyHourStartMinute),
+        formatMinutes(program.happyHourEndMinute),
+      ),
+    });
+  }
+  ruleItems.push(
+    {
+      key: "tierSilver",
+      icon: Medal,
+      text: copy.rules.tierSilver(
+        program.tierSilverAt,
+        program.tierSilverBonus,
+        unitLabel(program.mode, program.tierSilverBonus || 1, locale),
+      ),
+    },
+    {
+      key: "tierGold",
+      icon: Sparkles,
+      text: copy.rules.tierGold(
+        program.tierGoldAt,
+        program.tierGoldBonus,
+        unitLabel(program.mode, program.tierGoldBonus || 1, locale),
+      ),
+    },
+  );
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -183,6 +249,30 @@ export default async function JoinPage({ params }: Props) {
                 </div>
               ) : null}
             </section>
+
+            {/* Programme perks */}
+            {ruleItems.length > 0 ? (
+              <section className="card p-6 sm:p-7">
+                <p className="eyebrow">{copy.rules.eyebrow}</p>
+                <h2 className="mt-2 font-display text-2xl leading-tight font-semibold text-ink">
+                  {copy.rules.title}
+                </h2>
+                <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                  {ruleItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <li
+                        key={item.key}
+                        className="flex items-start gap-2.5 rounded-2xl bg-ivory px-3.5 py-3 text-[13px] leading-5 text-ink ring-1 ring-line"
+                      >
+                        <Icon size={16} className="mt-0.5 shrink-0 text-saffron-strong" aria-hidden />
+                        <span>{item.text}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
 
             {/* Steps */}
             <section className="card p-6 sm:p-7">

@@ -125,6 +125,7 @@ export const cashier = {
       offline: "Hors ligne",
       visitStamps: (amount: number, unit: string) => `1 visite = +${amount} ${unit}`,
       visitPoints: (amount: number) => `1 visite = +${amount} points`,
+      happyHour: "Heure heureuse ×2",
       queued: (count: number) => `${count} en attente de synchronisation`,
     },
     scanner: {

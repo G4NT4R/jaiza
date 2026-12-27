@@ -52,6 +52,24 @@ export const card: CardMessages = {
       noApp: "No app to install",
       memberSince: (date) => `Member since ${date}`,
       visits: (count) => `${count} ${count === 1 ? "visit counted" : "visits counted"}`,
+      tierProgress: (current, next, remaining) =>
+        `${current} tier · ${remaining} more ${remaining > 1 ? "visits" : "visit"} to ${next}.`,
+      tierTop: (current) => `${current} tier reached: enjoy your bonus on every visit.`,
+    },
+    rules: {
+      eyebrow: "Your perks",
+      title: "Programme rules",
+      welcome: (amount, unit) => `Welcome bonus: +${amount} ${unit} on sign-up`,
+      birthday: (amount, unit) => `Birthday: +${amount} ${unit} on the day, once a year`,
+      happyHour: (days, start, end) => `Happy hour: ×2 ${days}, from ${start} to ${end}`,
+      tierSilver: (visits, bonus, unit) =>
+        bonus > 0
+          ? `Silver from ${visits} visits: +${bonus} ${unit} per visit`
+          : `Silver from ${visits} visits`,
+      tierGold: (visits, bonus, unit) =>
+        bonus > 0
+          ? `Gold from ${visits} visits: +${bonus} ${unit} per visit`
+          : `Gold from ${visits} visits`,
     },
     qr: {
       eyebrow: "Show at the counter",

@@ -24,6 +24,41 @@ export const merchantProgram: MerchantProgramMessages = {
     none: "None",
     viewCard: "View the customer card",
   },
+  rules: {
+    eyebrow: "Your rules",
+    title: "The rules shown to customers",
+    description:
+      "A clear summary of what your programme offers today: bonuses, happy hour and tiers.",
+    active: "Active",
+    inactive: "Off",
+    welcome: {
+      title: "Welcome bonus",
+      body: (amount, unit) => `+${amount} ${unit} offered when the card is created.`,
+      off: "No sign-up bonus.",
+    },
+    birthday: {
+      title: "Birthday stamp",
+      body: (amount, unit) => `+${amount} ${unit} once a year on the customer's birthday.`,
+      off: "Birthday bonus is off.",
+    },
+    happyHour: {
+      title: "Happy hour ×2",
+      body: (days, start, end) => `×2 on visits (${days}, from ${start} to ${end}).`,
+      off: "Happy hour is off.",
+    },
+    tiers: {
+      title: "Loyalty tiers",
+      bronze: "Bronze: from the first visit.",
+      silver: (visits, bonus, unit) =>
+        bonus > 0
+          ? `Silver: from ${visits} visits, +${bonus} ${unit} per visit.`
+          : `Silver: from ${visits} visits.`,
+      gold: (visits, bonus, unit) =>
+        bonus > 0
+          ? `Gold: from ${visits} visits, +${bonus} ${unit} per visit.`
+          : `Gold: from ${visits} visits.`,
+    },
+  },
   tips: {
     title: "Good to know",
     rewards:
@@ -65,6 +100,39 @@ export const merchantProgram: MerchantProgramMessages = {
       minPurchaseLabel: "Minimum purchase amount",
       minPurchaseHint:
         "Shown at the counter for guidance only (0 = no minimum). Staff remain the judge of whether to apply it.",
+    },
+    bonuses: {
+      title: "Welcome and birthday bonuses",
+      description:
+        "Two simple touches to bring customers back: a gift on sign-up and a bonus on their birthday.",
+      welcomeLabel: "Welcome bonus",
+      welcomeHint: "Added when the card is created (0 = off).",
+      birthdayLabel: "Birthday stamp",
+      birthdayHint: "Added once a year on the customer's birthday (0 = off).",
+      hint: "Customers can enter the day and month of their birthday on the join page.",
+    },
+    happyHour: {
+      title: "Happy hour ×2",
+      description: "During the selected time window, every visit counts double.",
+      toggle: "Turn on happy hour ×2",
+      daysLabel: "Days",
+      startLabel: "Start time",
+      endLabel: "End time",
+      hint: "Times use the location's timezone. A window crossing midnight is supported.",
+      daysError: "Choose at least one day.",
+      timeError: "Choose different start and end times.",
+    },
+    tiers: {
+      title: "Bronze, Silver and Gold tiers",
+      description:
+        "Each customer progresses with their total visits. Once a tier is reached, its bonus is added automatically to every following visit.",
+      silverAt: "Visits for Silver",
+      goldAt: "Visits for Gold",
+      silverBonus: "Silver bonus per visit",
+      goldBonus: "Gold bonus per visit",
+      unitSuffix: (unit) => `${unit} / visit`,
+      hint: "The tier is based on counted visits; the bonus applies from the next visit.",
+      orderError: "The Gold threshold must be higher than the Silver threshold.",
     },
     optional: "(optional)",
     email: {

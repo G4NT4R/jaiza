@@ -63,6 +63,12 @@ export const merchantClients = {
     rewardsGivenLabel: "Récompenses remises",
     joinedLabel: "Inscrit le",
     lastVisitLabel: "Dernière visite",
+    tierLabel: "Palier de fidélité",
+    birthdayLabel: "Anniversaire",
+    birthdayNone: "Non renseigné",
+    tierNext: (tierName: string, remaining: number) =>
+      `Encore ${remaining} visite${remaining > 1 ? "s" : ""} avant ${tierName}`,
+    tierTop: "Palier maximal atteint",
     never: "Jamais encore",
     rewardReadyLabel: "Récompense prête :",
     rewardReadyBody: (title: string, cost: number, unit: string) =>

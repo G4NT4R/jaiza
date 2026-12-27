@@ -53,6 +53,28 @@ export const card = {
       noApp: "Sans application à installer",
       memberSince: (date: string) => `Membre depuis le ${date}`,
       visits: (count: number) => `${count} ${count > 1 ? "visites comptées" : "visite comptée"}`,
+      tierProgress: (current: string, next: string, remaining: number) =>
+        `Palier ${current} · encore ${remaining} visite${remaining > 1 ? "s" : ""} avant ${next}.`,
+      tierTop: (current: string) =>
+        `Palier ${current} atteint : profitez de votre bonus à chaque visite.`,
+    },
+    rules: {
+      eyebrow: "Vos avantages",
+      title: "Les règles du programme",
+      welcome: (amount: number, unit: string) =>
+        `Bonus de bienvenue : +${amount} ${unit} à l'inscription`,
+      birthday: (amount: number, unit: string) =>
+        `Anniversaire : +${amount} ${unit} le jour J, une fois par an`,
+      happyHour: (days: string, start: string, end: string) =>
+        `Heure heureuse : ×2 ${days}, de ${start} à ${end}`,
+      tierSilver: (visits: number, bonus: number, unit: string) =>
+        bonus > 0
+          ? `Argent dès ${visits} visites : +${bonus} ${unit} par visite`
+          : `Argent dès ${visits} visites`,
+      tierGold: (visits: number, bonus: number, unit: string) =>
+        bonus > 0
+          ? `Or dès ${visits} visites : +${bonus} ${unit} par visite`
+          : `Or dès ${visits} visites`,
     },
     qr: {
       eyebrow: "À présenter au comptoir",

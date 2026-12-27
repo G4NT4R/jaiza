@@ -1,13 +1,14 @@
-import { Gift, Info, Sparkles } from "lucide-react";
+import { Cake, Clock, Gift, Info, Medal, Sparkles } from "lucide-react";
 import { eq, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/db";
 import { clients } from "@/db/schema";
 import { PageHeader } from "@/components/page-header";
 import { requireMerchant } from "@/lib/auth";
-import { formatNumber, unitLabel } from "@/lib/format";
+import { formatNumber, formatWeekdays, unitLabel } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { listActiveRewards } from "@/lib/loyalty";
+import { formatMinutes, parseHappyHourDays } from "@/lib/program-rules";
 import { ProgramForm } from "./program-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,6 +21,7 @@ export default async function ProgramPage() {
   const { locale, t } = await getI18n();
   const copy = t.merchantProgram;
   const live = copy.live;
+  const rules = copy.rules;
   const [countRows, activeRewards] = await Promise.all([
     db.select({ value: sql<number>`count(*)` }).from(clients).where(eq(clients.locationId, ctx.location.id)),
     listActiveRewards(ctx.location.id),
@@ -28,6 +30,49 @@ export default async function ProgramPage() {
   const mode = ctx.program.mode;
   const cheapest = activeRewards[0] ?? null;
   const visitsForCheapest = cheapest ? Math.ceil(cheapest.cost / ctx.program.creditAmount) : null;
+
+  const happyHourDays = parseHappyHourDays(ctx.program.happyHourDays);
+  const happyHourStart = formatMinutes(ctx.program.happyHourStartMinute);
+  const happyHourEnd = formatMinutes(ctx.program.happyHourEndMinute);
+  const silverUnit = unitLabel(mode, ctx.program.tierSilverBonus || 1, locale);
+  const goldUnit = unitLabel(mode, ctx.program.tierGoldBonus || 1, locale);
+  const welcomeUnit = unitLabel(mode, ctx.program.welcomeBonus, locale);
+  const birthdayUnit = unitLabel(mode, ctx.program.birthdayBonus, locale);
+
+  const ruleCards = [
+    {
+      key: "welcome",
+      icon: Gift,
+      tint: "bg-saffron-soft text-saffron-strong",
+      active: ctx.program.welcomeBonus > 0,
+      title: rules.welcome.title,
+      body:
+        ctx.program.welcomeBonus > 0
+          ? rules.welcome.body(ctx.program.welcomeBonus, welcomeUnit)
+          : rules.welcome.off,
+    },
+    {
+      key: "birthday",
+      icon: Cake,
+      tint: "bg-plum-soft text-plum-ink",
+      active: ctx.program.birthdayBonus > 0,
+      title: rules.birthday.title,
+      body:
+        ctx.program.birthdayBonus > 0
+          ? rules.birthday.body(ctx.program.birthdayBonus, birthdayUnit)
+          : rules.birthday.off,
+    },
+    {
+      key: "happyHour",
+      icon: Clock,
+      tint: "bg-mint-soft text-accent",
+      active: ctx.program.happyHourEnabled,
+      title: rules.happyHour.title,
+      body: ctx.program.happyHourEnabled
+        ? rules.happyHour.body(formatWeekdays(happyHourDays, locale), happyHourStart, happyHourEnd)
+        : rules.happyHour.off,
+    },
+  ];
 
   return (
     <div>
@@ -41,6 +86,16 @@ export default async function ProgramPage() {
             stampGoal: ctx.program.stampGoal,
             minPurchaseCents: ctx.program.minPurchaseCents,
             collectEmail: ctx.program.collectEmail,
+            welcomeBonus: ctx.program.welcomeBonus,
+            birthdayBonus: ctx.program.birthdayBonus,
+            happyHourEnabled: ctx.program.happyHourEnabled,
+            happyHourDays,
+            happyHourStart,
+            happyHourEnd,
+            tierSilverAt: ctx.program.tierSilverAt,
+            tierGoldAt: ctx.program.tierGoldAt,
+            tierSilverBonus: ctx.program.tierSilverBonus,
+            tierGoldBonus: ctx.program.tierGoldBonus,
           }}
           clientsCount={clientsCount}
         />
@@ -117,6 +172,68 @@ export default async function ProgramPage() {
           </section>
         </aside>
       </div>
+
+      {/* Rules recap shown to customers */}
+      <section className="card mt-6 p-5 sm:p-6" aria-labelledby="rules-summary-title">
+        <p className="eyebrow">{rules.eyebrow}</p>
+        <h2
+          id="rules-summary-title"
+          className="mt-1 font-display text-xl leading-tight font-semibold text-ink"
+        >
+          {rules.title}
+        </h2>
+        <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">{rules.description}</p>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {ruleCards.map((item) => {
+            const Icon = item.icon;
+            return (
+              <article
+                key={item.key}
+                className="flex items-start gap-3.5 rounded-2xl border border-line bg-ivory/60 p-4"
+              >
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${item.tint}`}>
+                  <Icon size={18} aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-ink">{item.title}</h3>
+                    <span className={`badge ${item.active ? "badge-success" : "badge-neutral"}`}>
+                      {item.active ? rules.active : rules.inactive}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[13px] leading-6 text-muted">{item.body}</p>
+                </div>
+              </article>
+            );
+          })}
+
+          <article className="flex items-start gap-3.5 rounded-2xl border border-line bg-ivory/60 p-4 sm:col-span-2">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-soft text-accent">
+              <Medal size={18} aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-ink">{rules.tiers.title}</h3>
+                <span className="badge badge-success">{rules.active}</span>
+              </div>
+              <ul className="mt-2 grid gap-1.5 text-[13px] leading-6 text-muted sm:grid-cols-3">
+                <li>{rules.tiers.bronze}</li>
+                <li>
+                  {rules.tiers.silver(
+                    ctx.program.tierSilverAt,
+                    ctx.program.tierSilverBonus,
+                    silverUnit,
+                  )}
+                </li>
+                <li>
+                  {rules.tiers.gold(ctx.program.tierGoldAt, ctx.program.tierGoldBonus, goldUnit)}
+                </li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </section>
     </div>
   );
 }

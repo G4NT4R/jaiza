@@ -58,6 +58,24 @@ export const join = {
     meta: (cost: number, unit: string, visits: number) =>
       `${cost} ${unit} · soit ~${visits} ${visits > 1 ? "visites" : "visite"}`,
   },
+  rules: {
+    eyebrow: "Les avantages",
+    title: "Vos petits plus.",
+    welcome: (amount: number, unit: string) =>
+      `+${amount} ${unit} offert${amount > 1 ? "s" : ""} dès l'inscription`,
+    birthday: (amount: number, unit: string) =>
+      `+${amount} ${unit} le jour de votre anniversaire`,
+    happyHour: (days: string, start: string, end: string) =>
+      `×2 ${days}, de ${start} à ${end}`,
+    tierSilver: (visits: number, bonus: number, unit: string) =>
+      bonus > 0
+        ? `Palier Argent dès ${visits} visites : +${bonus} ${unit} par visite`
+        : `Palier Argent dès ${visits} visites`,
+    tierGold: (visits: number, bonus: number, unit: string) =>
+      bonus > 0
+        ? `Palier Or dès ${visits} visites : +${bonus} ${unit} par visite`
+        : `Palier Or dès ${visits} visites`,
+  },
   aside: {
     note: "Moins de 30 secondes · aucun mot de passe à retenir",
   },
@@ -78,6 +96,13 @@ export const join = {
     emailPlaceholder: "vous@exemple.ma",
     emailHint:
       "Pour retrouver votre carte sur un autre téléphone. Votre e-mail est chiffré et n'est jamais affiché au commerce.",
+    birthdayLabel: "Anniversaire",
+    birthdayHint:
+      "Pour recevoir un petit bonus le jour de votre anniversaire. Le jour et le mois suffisent.",
+    birthdayMonthLabel: "Mois",
+    birthdayDayLabel: "Jour",
+    birthdayMonthPlaceholder: "Mois",
+    birthdayDayPlaceholder: "Jour",
     consentsLegend: "Consentements",
     termsBefore: "J'accepte les ",
     termsLink: "conditions d'utilisation",

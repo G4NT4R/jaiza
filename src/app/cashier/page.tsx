@@ -137,6 +137,8 @@ export default async function CashierPage() {
           creditAmount={cashier.program.creditAmount}
           stampGoal={cashier.program.stampGoal}
           rewards={rewards.map((r) => ({ id: r.id, title: r.title, cost: r.cost }))}
+          timeZone={cashier.location.timezone}
+          rules={cashier.program}
         />
 
         <p className="mt-6 text-center text-[12px] leading-5 text-muted">

@@ -64,6 +64,21 @@ export const join: JoinMessages = {
       return `${cost} ${unit} · أي نحو ${visitsWord}`;
     },
   },
+  rules: {
+    eyebrow: "المزايا",
+    title: "لمسات إضافية.",
+    welcome: (amount, unit) => `+${amount} ${unit} عند التسجيل`,
+    birthday: (amount, unit) => `+${amount} ${unit} يوم عيد ميلادك`,
+    happyHour: (days, start, end) => `×2 ${days}، من ${start} إلى ${end}`,
+    tierSilver: (visits, bonus, unit) =>
+      bonus > 0
+        ? `المستوى الفضي من ${visits} زيارة: +${bonus} ${unit} لكل زيارة`
+        : `المستوى الفضي من ${visits} زيارة`,
+    tierGold: (visits, bonus, unit) =>
+      bonus > 0
+        ? `المستوى الذهبي من ${visits} زيارة: +${bonus} ${unit} لكل زيارة`
+        : `المستوى الذهبي من ${visits} زيارة`,
+  },
   aside: {
     note: "أقل من 30 ثانية · دون كلمة مرور تُحفظ",
   },
@@ -84,6 +99,12 @@ export const join: JoinMessages = {
     emailPlaceholder: "you@example.ma",
     emailHint:
       "للعثور على بطاقتك على هاتف آخر. بريدك الإلكتروني مشفّر ولا يظهر أبداً للمتجر.",
+    birthdayLabel: "عيد الميلاد",
+    birthdayHint: "لتحصل على مكافأة صغيرة يوم عيد ميلادك. اليوم والشهر يكفيان.",
+    birthdayMonthLabel: "الشهر",
+    birthdayDayLabel: "اليوم",
+    birthdayMonthPlaceholder: "الشهر",
+    birthdayDayPlaceholder: "اليوم",
     consentsLegend: "الموافقات",
     termsBefore: "أوافق على ",
     termsLink: "شروط الاستخدام",

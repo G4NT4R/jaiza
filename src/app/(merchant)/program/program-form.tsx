@@ -1,14 +1,15 @@
 "use client";
 
-import { Coins, Lock, Save, Stamp } from "lucide-react";
+import { Cake, Clock, Coins, Gift, Lock, Medal, Save, Stamp } from "lucide-react";
 import { useActionState, useState } from "react";
 import { updateProgramAction } from "@/actions/program";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { emptyFormState, fieldError } from "@/lib/action-state";
 import { STAMP_GOAL_MAX, STAMP_GOAL_MIN } from "@/lib/constants";
-import { unitLabel } from "@/lib/format";
+import { unitLabel, weekdayShort } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
+import { WEEKDAYS } from "@/lib/program-rules";
 
 export function ProgramForm({
   initial,
@@ -20,6 +21,16 @@ export function ProgramForm({
     stampGoal: number;
     minPurchaseCents: number;
     collectEmail: boolean;
+    welcomeBonus: number;
+    birthdayBonus: number;
+    happyHourEnabled: boolean;
+    happyHourDays: number[];
+    happyHourStart: string;
+    happyHourEnd: string;
+    tierSilverAt: number;
+    tierGoldAt: number;
+    tierSilverBonus: number;
+    tierGoldBonus: number;
   };
   clientsCount: number;
 }) {
@@ -34,8 +45,24 @@ export function ProgramForm({
     initial.minPurchaseCents > 0 ? String(initial.minPurchaseCents / 100).replace(".", ",") : "0",
   );
   const [collectEmail, setCollectEmail] = useState(initial.collectEmail);
+  const [welcomeBonus, setWelcomeBonus] = useState(String(initial.welcomeBonus));
+  const [birthdayBonus, setBirthdayBonus] = useState(String(initial.birthdayBonus));
+  const [happyHourEnabled, setHappyHourEnabled] = useState(initial.happyHourEnabled);
+  const [happyHourDays, setHappyHourDays] = useState<number[]>(initial.happyHourDays);
+  const [happyHourStart, setHappyHourStart] = useState(initial.happyHourStart);
+  const [happyHourEnd, setHappyHourEnd] = useState(initial.happyHourEnd);
+  const [tierSilverAt, setTierSilverAt] = useState(String(initial.tierSilverAt));
+  const [tierGoldAt, setTierGoldAt] = useState(String(initial.tierGoldAt));
+  const [tierSilverBonus, setTierSilverBonus] = useState(String(initial.tierSilverBonus));
+  const [tierGoldBonus, setTierGoldBonus] = useState(String(initial.tierGoldBonus));
 
   const isStamps = mode === "stamps";
+
+  const toggleDay = (day: number) => {
+    setHappyHourDays((days) =>
+      days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b),
+    );
+  };
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
@@ -205,6 +232,295 @@ export function ProgramForm({
             <p className="hint">{form.rhythm.minPurchaseHint}</p>
           )}
         </div>
+      </section>
+
+      {/* Welcome & birthday bonuses */}
+      <section className="card p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-saffron-soft text-saffron-strong">
+            <Gift size={18} aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold text-ink">{form.bonuses.title}</h2>
+            <p className="mt-1 text-[13px] leading-6 text-muted">{form.bonuses.description}</p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="program-welcome">
+              {form.bonuses.welcomeLabel}
+            </label>
+            <div className="relative">
+              <input
+                id="program-welcome"
+                name="welcomeBonus"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={1000}
+                step={1}
+                value={welcomeBonus}
+                onChange={(e) => setWelcomeBonus(e.target.value)}
+                aria-invalid={fieldError(state, "welcomeBonus") ? true : undefined}
+                className={`input pe-24 ${fieldError(state, "welcomeBonus") ? "input-error" : ""}`}
+              />
+              <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[13px] text-muted">
+                {unitLabel(mode, Number(welcomeBonus) || 0, locale)}
+              </span>
+            </div>
+            {fieldError(state, "welcomeBonus") ? (
+              <p className="field-error">{fieldError(state, "welcomeBonus")}</p>
+            ) : (
+              <p className="hint">{form.bonuses.welcomeHint}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="label" htmlFor="program-birthday">
+              <Cake size={14} className="inline text-saffron-strong" aria-hidden />{" "}
+              {form.bonuses.birthdayLabel}
+            </label>
+            <div className="relative">
+              <input
+                id="program-birthday"
+                name="birthdayBonus"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={1000}
+                step={1}
+                value={birthdayBonus}
+                onChange={(e) => setBirthdayBonus(e.target.value)}
+                aria-invalid={fieldError(state, "birthdayBonus") ? true : undefined}
+                className={`input pe-24 ${fieldError(state, "birthdayBonus") ? "input-error" : ""}`}
+              />
+              <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[13px] text-muted">
+                {unitLabel(mode, Number(birthdayBonus) || 0, locale)}
+              </span>
+            </div>
+            {fieldError(state, "birthdayBonus") ? (
+              <p className="field-error">{fieldError(state, "birthdayBonus")}</p>
+            ) : (
+              <p className="hint">{form.bonuses.birthdayHint}</p>
+            )}
+          </div>
+        </div>
+        <p className="mt-3 text-[12px] leading-5 text-muted">{form.bonuses.hint}</p>
+      </section>
+
+      {/* Happy hour */}
+      <section className="card p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-soft text-accent">
+              <Clock size={18} aria-hidden />
+            </span>
+            <div>
+              <h2 className="text-lg font-semibold text-ink">{form.happyHour.title}</h2>
+              <p className="mt-1 text-[13px] leading-6 text-muted">{form.happyHour.description}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={happyHourEnabled}
+            aria-label={form.happyHour.toggle}
+            onClick={() => setHappyHourEnabled((v) => !v)}
+            className={`relative mt-1 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition ${
+              happyHourEnabled ? "bg-mint" : "bg-line-strong/40"
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                happyHourEnabled
+                  ? "translate-x-[22px] rtl:-translate-x-[22px]"
+                  : "translate-x-0.5 rtl:-translate-x-0.5"
+              }`}
+            />
+          </button>
+        </div>
+        <input type="hidden" name="happyHourEnabled" value={happyHourEnabled ? "on" : "off"} />
+
+        <div className="mt-5">
+          <p className="label">{form.happyHour.daysLabel}</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={form.happyHour.daysLabel}>
+            {WEEKDAYS.map((day) => {
+              const checked = happyHourDays.includes(day);
+              return (
+                <label
+                  key={day}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-medium transition ${
+                    checked
+                      ? "border-accent bg-mint-mist text-accent-strong"
+                      : "border-line bg-surface text-muted hover:border-line-strong/50"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    id={`program-happy-day-${day}`}
+                    name="happyHourDays"
+                    value={day}
+                    checked={checked}
+                    onChange={() => toggleDay(day)}
+                    className="accent-accent"
+                  />
+                  {weekdayShort(day, locale)}
+                </label>
+              );
+            })}
+          </div>
+          {fieldError(state, "happyHourDays") ? (
+            <p className="field-error">{fieldError(state, "happyHourDays")}</p>
+          ) : null}
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="program-happy-start">
+              {form.happyHour.startLabel}
+            </label>
+            <input
+              id="program-happy-start"
+              name="happyHourStart"
+              type="time"
+              value={happyHourStart}
+              onChange={(e) => setHappyHourStart(e.target.value)}
+              aria-invalid={fieldError(state, "happyHourStart") ? true : undefined}
+              className={`input ${fieldError(state, "happyHourStart") ? "input-error" : ""}`}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="program-happy-end">
+              {form.happyHour.endLabel}
+            </label>
+            <input
+              id="program-happy-end"
+              name="happyHourEnd"
+              type="time"
+              value={happyHourEnd}
+              onChange={(e) => setHappyHourEnd(e.target.value)}
+              aria-invalid={fieldError(state, "happyHourEnd") ? true : undefined}
+              className={`input ${fieldError(state, "happyHourEnd") ? "input-error" : ""}`}
+            />
+          </div>
+        </div>
+        {fieldError(state, "happyHourStart") ? (
+          <p className="field-error">{fieldError(state, "happyHourStart")}</p>
+        ) : (
+          <p className="hint mt-3">{form.happyHour.hint}</p>
+        )}
+      </section>
+
+      {/* Tiers */}
+      <section className="card p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-plum-soft text-plum-ink">
+            <Medal size={18} aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold text-ink">{form.tiers.title}</h2>
+            <p className="mt-1 text-[13px] leading-6 text-muted">{form.tiers.description}</p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="program-tier-silver-at">
+              {form.tiers.silverAt}
+            </label>
+            <input
+              id="program-tier-silver-at"
+              name="tierSilverAt"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={100000}
+              step={1}
+              value={tierSilverAt}
+              onChange={(e) => setTierSilverAt(e.target.value)}
+              aria-invalid={fieldError(state, "tierSilverAt") ? true : undefined}
+              className={`input ${fieldError(state, "tierSilverAt") ? "input-error" : ""}`}
+            />
+            {fieldError(state, "tierSilverAt") ? (
+              <p className="field-error">{fieldError(state, "tierSilverAt")}</p>
+            ) : null}
+          </div>
+          <div>
+            <label className="label" htmlFor="program-tier-gold-at">
+              {form.tiers.goldAt}
+            </label>
+            <input
+              id="program-tier-gold-at"
+              name="tierGoldAt"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={100000}
+              step={1}
+              value={tierGoldAt}
+              onChange={(e) => setTierGoldAt(e.target.value)}
+              aria-invalid={fieldError(state, "tierGoldAt") ? true : undefined}
+              className={`input ${fieldError(state, "tierGoldAt") ? "input-error" : ""}`}
+            />
+            {fieldError(state, "tierGoldAt") ? (
+              <p className="field-error">{fieldError(state, "tierGoldAt")}</p>
+            ) : null}
+          </div>
+          <div>
+            <label className="label" htmlFor="program-tier-silver-bonus">
+              {form.tiers.silverBonus}
+            </label>
+            <div className="relative">
+              <input
+                id="program-tier-silver-bonus"
+                name="tierSilverBonus"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100}
+                step={1}
+                value={tierSilverBonus}
+                onChange={(e) => setTierSilverBonus(e.target.value)}
+                aria-invalid={fieldError(state, "tierSilverBonus") ? true : undefined}
+                className={`input pe-28 ${fieldError(state, "tierSilverBonus") ? "input-error" : ""}`}
+              />
+              <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[12px] text-muted">
+                {form.tiers.unitSuffix(unitLabel(mode, 1, locale))}
+              </span>
+            </div>
+            {fieldError(state, "tierSilverBonus") ? (
+              <p className="field-error">{fieldError(state, "tierSilverBonus")}</p>
+            ) : null}
+          </div>
+          <div>
+            <label className="label" htmlFor="program-tier-gold-bonus">
+              {form.tiers.goldBonus}
+            </label>
+            <div className="relative">
+              <input
+                id="program-tier-gold-bonus"
+                name="tierGoldBonus"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100}
+                step={1}
+                value={tierGoldBonus}
+                onChange={(e) => setTierGoldBonus(e.target.value)}
+                aria-invalid={fieldError(state, "tierGoldBonus") ? true : undefined}
+                className={`input pe-28 ${fieldError(state, "tierGoldBonus") ? "input-error" : ""}`}
+              />
+              <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[12px] text-muted">
+                {form.tiers.unitSuffix(unitLabel(mode, 1, locale))}
+              </span>
+            </div>
+            {fieldError(state, "tierGoldBonus") ? (
+              <p className="field-error">{fieldError(state, "tierGoldBonus")}</p>
+            ) : null}
+          </div>
+        </div>
+        <p className="hint mt-3">{form.tiers.hint}</p>
       </section>
 
       {/* Email collection */}

@@ -1,8 +1,10 @@
 import {
   ArrowLeft,
+  Cake,
   CalendarDays,
   Clock,
   Gift,
+  Medal,
   PlusCircle,
   ScanLine,
   ShieldCheck,
@@ -17,7 +19,7 @@ import { LoyaltyCard } from "@/components/loyalty-card";
 import { PageHeader } from "@/components/page-header";
 import { requireMerchant } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
-import { formatDateLong, formatDateTime, formatRelative, unitLabel } from "@/lib/format";
+import { formatDateLong, formatDateTime, formatRelative, monthName, unitLabel } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { nowMs } from "@/lib/time";
 import { getClientDetail } from "@/lib/loyalty";
@@ -107,6 +109,7 @@ export default async function ClientDetailPage({ params }: Props) {
               summary={snapshot.summary}
               memberSince={snapshot.createdAt}
               eyebrow={copy.cardViewEyebrow}
+              tier={snapshot.tier}
             />
           </div>
 
@@ -133,6 +136,34 @@ export default async function ClientDetailPage({ params }: Props) {
               <div>
                 <dt className="text-[12px] text-muted">{copy.rewardsGivenLabel}</dt>
                 <dd className="mt-0.5 font-semibold text-ink">{redeemed}</dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-1.5 text-[12px] text-muted">
+                  <Medal size={12} aria-hidden />
+                  {copy.tierLabel}
+                </dt>
+                <dd className="mt-0.5 font-semibold text-ink">
+                  {t.common.tiers[snapshot.tier]}
+                  <span className="block text-[12px] font-normal text-muted">
+                    {snapshot.nextTier
+                      ? copy.tierNext(
+                          t.common.tiers[snapshot.nextTier.tier],
+                          snapshot.nextTier.remaining,
+                        )
+                      : copy.tierTop}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-1.5 text-[12px] text-muted">
+                  <Cake size={12} aria-hidden />
+                  {copy.birthdayLabel}
+                </dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {snapshot.birthdayMonth && snapshot.birthdayDay
+                    ? `${snapshot.birthdayDay} ${monthName(snapshot.birthdayMonth, locale)}`
+                    : copy.birthdayNone}
+                </dd>
               </div>
               <div>
                 <dt className="flex items-center gap-1.5 text-[12px] text-muted">
