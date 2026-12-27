@@ -1,0 +1,81 @@
+/** Loyalty card component (shared) and public web card page. */
+export const card = {
+  loyaltyCard: {
+    defaultSubtitle: "Carte de fidélité",
+    mode: {
+      stamps: "Tampons",
+      points: "Points",
+    },
+    progressLabel: "Votre progression",
+    balanceLabel: "Votre solde",
+    visitStamps: (amount: number, unit: string) => `1 visite = ${amount} ${unit}`,
+    casesLine: (filled: number, goal: number, overflow: number) =>
+      `${filled} / ${goal} cases${overflow > 0 ? ` · +${overflow}` : ""}`,
+    visitPoints: (amount: number) => `1 visite = +${amount} points`,
+    progressAria: "Progression vers la prochaine récompense",
+    pointsShort: "pts",
+    rewardReadyPrefix: "Récompense prête :",
+    rewardReadyBody: (title: string) => `${title}. Elle vous attend au comptoir.`,
+    remainingBefore: "Plus que ",
+    remainingAfter: (title: string) => ` avant « ${title} ».`,
+    noRewards: "Les récompenses de ce programme arrivent bientôt.",
+    codeLabel: "Code client",
+    memberSince: (date: string) => `Membre depuis le ${date}`,
+    presentAtCounter: "Présentez cette carte au comptoir",
+    stampGridAria: (count: number, unit: string, cells: number) => `${count} ${unit} sur ${cells}`,
+  },
+  page: {
+    meta: {
+      notFound: "Carte introuvable",
+      title: (merchantName: string) => `Ma carte · ${merchantName}`,
+      description: (merchantName: string, balance: number, unit: string) =>
+        `Votre carte de fidélité ${merchantName} : ${balance} ${unit}.`,
+    },
+    newBanner: {
+      title: "Bienvenue ! Votre carte est prête.",
+      body: "Gardez cette page en favori (ou ajoutez-la à votre écran d'accueil) : elle vous suit à chaque visite.",
+    },
+    returningBanner: {
+      title: "Nous avons retrouvé votre carte.",
+      body: "Votre solde et votre historique sont intacts. À très vite au comptoir.",
+    },
+    eyebrow: "Votre carte de fidélité",
+    how: {
+      eyebrow: "À chaque visite",
+      stamps: (amount: number, unit: string) =>
+        `Le personnel scanne votre QR et ajoute ${amount} ${unit}.`,
+      points: (amount: number) => `Le personnel scanne votre QR et ajoute ${amount} points.`,
+      ready: (title: string) =>
+        `Vous avez assez pour « ${title} » : demandez-le au comptoir, il sera retiré de votre carte.`,
+      remaining: (remaining: number, unit: string, title: string) =>
+        `Encore ${remaining} ${unit} avant « ${title} ».`,
+      noRewards: "Les récompenses de ce programme arrivent bientôt.",
+      noApp: "Sans application à installer",
+      memberSince: (date: string) => `Membre depuis le ${date}`,
+      visits: (count: number) => `${count} ${count > 1 ? "visites comptées" : "visite comptée"}`,
+    },
+    qr: {
+      eyebrow: "À présenter au comptoir",
+      aria: (code: string) => `QR code de votre carte ${code}`,
+      hint: "Scannez ce QR ou dictez ce code au personnel. C'est votre carte.",
+      personal: "Code personnel — ne partagez pas cette page.",
+    },
+    rewards: {
+      eyebrow: "Vos récompenses",
+      title: "Ce que vous pouvez débloquer",
+      empty: "Les récompenses arrivent bientôt. Votre solde reste bien compté.",
+      ready: "Prête",
+      multi: "Vous avez plusieurs récompenses disponibles : le comptoir peut en retirer plusieurs à la suite.",
+    },
+    privacy:
+      "Cette page est votre accès personnel : elle contient un jeton secret. Si vous changez de téléphone, rescanez le QR du comptoir avec le même e-mail pour la retrouver.",
+    footer: {
+      conditions: "Conditions",
+      privacy: "Confidentialité",
+      question: (merchantName: string) =>
+        `Une question ? Adressez-vous directement à ${merchantName}.`,
+    },
+  },
+};
+
+export type CardMessages = typeof card;

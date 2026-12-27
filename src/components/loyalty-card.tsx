@@ -3,6 +3,8 @@ import { clsx } from "clsx";
 import { Check, Sparkles } from "lucide-react";
 import { normalizeHex, shadeHex } from "@/lib/brand";
 import { formatDateShort, initials, progressPercent, unitLabel, type ProgramMode } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/config";
+import { getMessages } from "@/lib/i18n/messages";
 import { summarizeRewards, type RewardSummary, type RewardView } from "@/lib/reward-summary";
 
 export type StampGridTone = "on-brand" | "on-light";
@@ -14,19 +16,22 @@ export function StampGrid({
   tone = "on-brand",
   animate = false,
   compact = false,
+  locale = "fr",
 }: {
   goal: number;
   filled: number;
   tone?: StampGridTone;
   animate?: boolean;
   compact?: boolean;
+  locale?: Locale;
 }) {
+  const labels = getMessages(locale).card.loyaltyCard;
   const cells = Math.max(1, Math.min(24, goal));
   const count = Math.max(0, Math.min(cells, filled));
   return (
     <div
       className={clsx("grid", compact ? "grid-cols-4 gap-1.5" : "grid-cols-4 gap-2.5")}
-      aria-label={`${count} ${unitLabel("stamps", count)} sur ${cells}`}
+      aria-label={labels.stampGridAria(count, unitLabel("stamps", count, locale), cells)}
     >
       {Array.from({ length: cells }, (_, i) => {
         const isFilled = i < count;
@@ -79,6 +84,8 @@ export type LoyaltyCardProps = {
   animate?: boolean;
   /** Small caption above the card. */
   eyebrow?: string;
+  /** Interface language for labels and numbers. */
+  locale?: Locale;
 };
 
 /**
@@ -102,7 +109,9 @@ export function LoyaltyCard({
   className,
   animate = false,
   eyebrow,
+  locale = "fr",
 }: LoyaltyCardProps) {
+  const labels = getMessages(locale).card.loyaltyCard;
   const color = normalizeHex(brandColor || "#0D5C4B");
   const dark = shadeHex(color, 0.72);
   const progress = summary ?? summarizeRewards(balance, rewards ?? []);
@@ -122,7 +131,7 @@ export function LoyaltyCard({
     >
       <div className="card-sheen pointer-events-none absolute inset-0 -z-10" aria-hidden />
       <div
-        className="pointer-events-none absolute -top-24 -left-16 -z-10 h-56 w-56 rounded-full bg-white/5 blur-2xl"
+        className="pointer-events-none absolute -top-24 -start-16 -z-10 h-56 w-56 rounded-full bg-white/5 blur-2xl"
         aria-hidden
       />
 
@@ -146,12 +155,12 @@ export function LoyaltyCard({
           <div className="min-w-0">
             <p className="truncate text-[17px] leading-tight font-semibold">{merchantName}</p>
             <p className="mt-0.5 truncate text-xs text-white/80">
-              {tagline || city || (isStamps ? "Carte de fidélité" : "Carte de fidélité")}
+              {tagline || city || labels.defaultSubtitle}
             </p>
           </div>
         </div>
         <span className="shrink-0 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase">
-          {isStamps ? "Tampons" : "Points"}
+          {isStamps ? labels.mode.stamps : labels.mode.points}
         </span>
       </div>
 
@@ -161,40 +170,39 @@ export function LoyaltyCard({
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[10px] font-semibold tracking-[0.18em] text-white/75 uppercase">
-                  Votre progression
+                  {labels.progressLabel}
                 </p>
                 <p className="mt-1 font-display text-[28px] leading-none font-semibold">
                   {balance}
-                  <span className="ml-1.5 font-sans text-sm font-medium text-white/85">
-                    {unitLabel("stamps", balance)}
+                  <span className="ms-1.5 font-sans text-sm font-medium text-white/85">
+                    {unitLabel("stamps", balance, locale)}
                   </span>
                 </p>
               </div>
-              <p className="pb-0.5 text-right text-xs leading-5 text-white/85">
-                1 visite = {creditAmount} {unitLabel("stamps", creditAmount)}
+              <p className="pb-0.5 text-end text-xs leading-5 text-white/85">
+                {labels.visitStamps(creditAmount, unitLabel("stamps", creditAmount, locale))}
                 <br />
-                {Math.min(balance, stampGoal)} / {stampGoal} cases
-                {overflow > 0 ? ` · +${overflow}` : ""}
+                {labels.casesLine(Math.min(balance, stampGoal), stampGoal, overflow)}
               </p>
             </div>
             <div className="mt-4">
-              <StampGrid goal={stampGoal} filled={gridFilled} animate={animate} />
+              <StampGrid goal={stampGoal} filled={gridFilled} animate={animate} locale={locale} />
             </div>
           </>
         ) : (
           <>
             <p className="text-[10px] font-semibold tracking-[0.18em] text-white/75 uppercase">
-              Votre solde
+              {labels.balanceLabel}
             </p>
             <div className="mt-1 flex items-end justify-between gap-3">
               <p className="font-display text-[46px] leading-none font-semibold tracking-tight">
                 {balance}
-                <span className="ml-2 font-sans text-sm font-medium tracking-normal text-white/85">
-                  {unitLabel("points", balance)}
+                <span className="ms-2 font-sans text-sm font-medium tracking-normal text-white/85">
+                  {unitLabel("points", balance, locale)}
                 </span>
               </p>
-              <p className="pb-1.5 text-right text-xs leading-5 text-white/85">
-                1 visite = +{creditAmount} points
+              <p className="pb-1.5 text-end text-xs leading-5 text-white/85">
+                {labels.visitPoints(creditAmount)}
               </p>
             </div>
             <div className="mt-5">
@@ -204,7 +212,7 @@ export function LoyaltyCard({
                 aria-valuenow={percent}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label="Progression vers la prochaine récompense"
+                aria-label={labels.progressAria}
               >
                 <div
                   className={clsx(
@@ -215,8 +223,10 @@ export function LoyaltyCard({
                 />
               </div>
               <div className="mt-2 flex items-center justify-between text-xs text-white/80">
-                <span>{balance} pts</span>
-                <span>{progress.featured ? `${progress.featured.cost} pts` : "—"}</span>
+                <span>
+                  {balance} {labels.pointsShort}
+                </span>
+                <span>{progress.featured ? `${progress.featured.cost} ${labels.pointsShort}` : "—"}</span>
               </div>
             </div>
           </>
@@ -228,34 +238,34 @@ export function LoyaltyCard({
           <>
             <Sparkles size={17} className="mt-0.5 shrink-0 text-saffron" aria-hidden />
             <p>
-              <span className="font-semibold">Récompense prête :</span> {progress.featured.title}. Elle vous
-              attend au comptoir.
+              <span className="font-semibold">{labels.rewardReadyPrefix}</span>{" "}
+              {labels.rewardReadyBody(progress.featured.title)}
             </p>
           </>
         ) : progress.featured ? (
           <p>
-            Plus que{" "}
+            {labels.remainingBefore}
             <span className="font-semibold">
-              {progress.remaining} {unitLabel(mode, progress.remaining)}
-            </span>{" "}
-            avant « {progress.featured.title} ».
+              {progress.remaining} {unitLabel(mode, progress.remaining, locale)}
+            </span>
+            {labels.remainingAfter(progress.featured.title)}
           </p>
         ) : (
-          <p>Les récompenses de ce programme arrivent bientôt.</p>
+          <p>{labels.noRewards}</p>
         )}
       </div>
 
       <div className="mt-5 flex items-end justify-between gap-3 border-t border-white/15 pt-4">
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-white/70 uppercase">Code client</p>
+          <p className="text-[10px] font-semibold tracking-[0.18em] text-white/70 uppercase">{labels.codeLabel}</p>
           <p className="mono mt-1 text-[22px] leading-none font-semibold tracking-[0.14em]">
             {code ?? "C-••••••"}
           </p>
         </div>
-        <p className="pb-0.5 text-right text-[11px] leading-4 text-white/75">
+        <p className="pb-0.5 text-end text-[11px] leading-4 text-white/75">
           {memberSince
-            ? `Membre depuis le ${formatDateShort(memberSince)}`
-            : "Présentez cette carte au comptoir"}
+            ? labels.memberSince(formatDateShort(memberSince, undefined, locale))
+            : labels.presentAtCounter}
         </p>
       </div>
     </div>

@@ -7,15 +7,21 @@ import { JaizaLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { normalizeHex } from "@/lib/brand";
 import { getAuthContext, getCashierContext } from "@/lib/auth";
+import { getI18n } from "@/lib/i18n/server";
 import { listActiveRewards } from "@/lib/loyalty";
 import { CashierLogoutButton } from "./logout-button";
 
-export const metadata: Metadata = {
-  title: "Espace caissier",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: t.cashier.meta.title,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function CashierPage() {
+  const { t } = await getI18n();
+  const copy = t.cashier;
   const cashier = await getCashierContext();
 
   /* ---------- No valid device on this browser ---------- */
@@ -26,7 +32,7 @@ export default async function CashierPage() {
         <header className="glass-header mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-5xl items-center justify-between gap-3 rounded-full px-3.5 sm:px-4">
           <JaizaLogo href="/" size={30} />
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <span className="badge badge-neutral">Espace caissier</span>
+            <span className="badge badge-neutral">{copy.denied.badge}</span>
             <LanguageToggle />
             <ThemeToggle />
           </div>
@@ -37,32 +43,30 @@ export default async function CashierPage() {
               <Smartphone size={28} aria-hidden />
             </span>
             <h1 className="mt-5 font-display text-[1.9rem] leading-tight font-semibold text-ink">
-              Cet appareil n&apos;est pas connecté.
+              {copy.denied.title}
             </h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">
-              {owner
-                ? "Cet appareil n'est pas activé comme caissier. En tant que responsable, vous pouvez scanner depuis votre propre espace."
-                : "Pour utiliser cet appareil au comptoir, ouvrez le lien d'accès à usage unique fourni par le responsable du commerce. Il se trouve dans son espace « Caissiers »."}
+              {owner ? copy.denied.ownerBody : copy.denied.guestBody}
             </p>
             <div className="mt-6 flex flex-col gap-2">
               {owner ? (
                 <>
                   <Link href="/scan" className="btn btn-primary">
                     <ShieldAlert size={16} aria-hidden />
-                    Scanner depuis mon espace responsable
+                    {copy.denied.ownerScan}
                   </Link>
                   <Link href="/cashiers" className="btn btn-secondary">
-                    Gérer les caissiers
+                    {copy.denied.ownerManage}
                   </Link>
                 </>
               ) : (
                 <>
                   <Link href="/login" className="btn btn-primary">
                     <LockKeyhole size={16} aria-hidden />
-                    Je suis le responsable du commerce
+                    {copy.denied.ownerLogin}
                   </Link>
                   <Link href="/" className="btn btn-ghost">
-                    Découvrir Jaiza
+                    {copy.denied.discover}
                   </Link>
                 </>
               )}
@@ -80,7 +84,7 @@ export default async function CashierPage() {
   return (
     <div className="min-h-screen bg-ivory">
       <header className="glass-header sticky top-3 z-30 mx-auto mt-3 flex min-h-14 w-[calc(100%-1.5rem)] max-w-5xl items-center justify-between gap-3 rounded-full px-3 py-1.5 sm:px-4">
-        <div className="flex min-w-0 items-center gap-3 pl-1">
+        <div className="flex min-w-0 items-center gap-3 ps-1">
           <JaizaLogo href={null} size={28} />
           <span className="hidden h-6 w-px bg-line sm:block" aria-hidden />
           <div className="hidden min-w-0 sm:block">
@@ -97,7 +101,9 @@ export default async function CashierPage() {
             <Smartphone size={15} />
           </span>
           <div className="hidden min-w-0 leading-tight sm:block">
-            <p className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">Caissier</p>
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+              {copy.page.roleLabel}
+            </p>
             <p className="truncate text-[13px] font-semibold text-ink">{cashier.device.name}</p>
           </div>
           <LanguageToggle />
@@ -112,18 +118,15 @@ export default async function CashierPage() {
             {cashier.merchant.name}
           </p>
           <h1 className="mt-0.5 font-display text-2xl leading-tight font-semibold text-ink">
-            Comptoir · {cashier.device.name}
+            {copy.page.mobileTitle(cashier.device.name)}
           </h1>
         </div>
         <div className="mb-5 hidden sm:block">
-          <p className="eyebrow">Comptoir</p>
+          <p className="eyebrow">{copy.page.eyebrow}</p>
           <h1 className="mt-1 font-display text-[2rem] leading-tight font-semibold tracking-[-0.015em] text-ink">
-            Enregistrer une visite
+            {copy.page.title}
           </h1>
-          <p className="mt-1.5 max-w-2xl text-[15px] leading-7 text-muted">
-            Scannez la carte du client ou saisissez son code, puis ajoutez sa visite ou remettez sa
-            récompense. Tout le reste de Jaiza reste hors de portée de cet appareil.
-          </p>
+          <p className="mt-1.5 max-w-2xl text-[15px] leading-7 text-muted">{copy.page.body}</p>
         </div>
 
         <CashierTerminal
@@ -137,7 +140,9 @@ export default async function CashierPage() {
         />
 
         <p className="mt-6 text-center text-[12px] leading-5 text-muted">
-          Accès caissier limité · {cashier.merchant.name} · Propulsé par{" "}
+          {copy.page.footerBefore}
+          {cashier.merchant.name}
+          {copy.page.footerAfter}
           <span className="font-semibold text-ink">
             jaiza<span className="text-saffron-strong">.</span>
           </span>

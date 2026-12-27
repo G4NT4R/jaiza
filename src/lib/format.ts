@@ -9,6 +9,11 @@ const INTL_LOCALE: Record<Locale, string> = {
   en: "en-GB",
 };
 
+/** BCP-47 locale tag for Intl formatters. */
+export function intlLocale(locale: Locale = "fr"): string {
+  return INTL_LOCALE[locale];
+}
+
 /** Singular/plural unit for the current program and language ("tampon(s)", "point(s)"…). */
 export function unitLabel(mode: ProgramMode | string, count?: number, locale: Locale = "fr"): string {
   if (locale === "en") {

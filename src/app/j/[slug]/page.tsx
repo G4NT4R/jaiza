@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { FREE_CLIENT_LIMIT } from "@/lib/constants";
 import { normalizeHex, shadeHex } from "@/lib/brand";
 import { initials, unitLabel } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 import { getPublicProgramBySlug } from "@/lib/loyalty";
 import { JoinForm } from "./join-form";
 
@@ -17,18 +18,20 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const { t } = await getI18n();
   const context = await getPublicProgramBySlug(slug);
-  if (!context) return { title: "Programme introuvable" };
+  if (!context) return { title: t.join.meta.notFound };
   return {
-    title: `Carte de fidélité · ${context.merchant.name}`,
+    title: t.join.meta.title(context.merchant.name),
     description:
-      context.merchant.tagline ??
-      `Rejoignez le programme de fidélité de ${context.merchant.name} : chaque visite a sa récompense.`,
+      context.merchant.tagline ?? t.join.meta.descriptionFallback(context.merchant.name),
   };
 }
 
 export default async function JoinPage({ params }: Props) {
   const { slug } = await params;
+  const { locale, t } = await getI18n();
+  const copy = t.join;
   const context = await getPublicProgramBySlug(slug);
   if (!context) notFound();
 
@@ -46,13 +49,25 @@ export default async function JoinPage({ params }: Props) {
   const cheapest = rewards[0] ?? null;
   const goal = cheapest?.cost ?? program.stampGoal;
 
+  const stepUnit = unitLabel(program.mode, program.creditAmount, locale);
+  const steps = [
+    { icon: Smartphone, title: copy.steps.items[0].title, body: copy.steps.items[0].body(stepUnit) },
+    {
+      icon: Stamp,
+      title: copy.steps.items[1].title,
+      body: copy.steps.items[1].body(stepUnit),
+    },
+    { icon: Gift, title: copy.steps.items[2].title, body: copy.steps.items[2].body(stepUnit) },
+  ];
+
   return (
     <div className="min-h-screen bg-ivory">
       <header className="glass-header sticky top-3 z-40 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-6xl items-center justify-between gap-3 rounded-full px-3 sm:px-4">
-        <span className="inline-flex items-center gap-2 pl-1 text-[13px] font-medium text-ink">
+        <span className="inline-flex items-center gap-2 ps-1 text-[13px] font-medium text-ink">
           <JaizaMark size={24} />
           <span>
-            Propulsé par <span className="font-semibold">Jaiza</span>
+            {copy.header.poweredByBefore}
+            <span className="font-semibold">{copy.header.poweredByBrand}</span>
           </span>
         </span>
         <div className="flex items-center gap-1.5 sm:gap-2">
@@ -87,7 +102,7 @@ export default async function JoinPage({ params }: Props) {
             )}
             <div className="min-w-0">
               <p className="text-[11px] font-semibold tracking-[0.2em] text-white/75 uppercase">
-                Programme de fidélité
+                {copy.hero.eyebrow}
               </p>
               <h1 className="mt-1 truncate font-display text-3xl leading-tight font-semibold tracking-[-0.01em] sm:text-5xl">
                 {merchant.name}
@@ -95,17 +110,21 @@ export default async function JoinPage({ params }: Props) {
             </div>
           </div>
           <p className="mt-6 max-w-2xl font-display text-2xl leading-snug font-medium text-white/95 italic sm:text-[2rem]">
-            {merchant.tagline ?? "Chaque visite a sa récompense."}
+            {merchant.tagline ?? copy.hero.defaultTagline}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a href="#rejoindre" className="btn btn-saffron btn-lg">
-              Obtenir ma carte
+              {copy.hero.cta}
               <ArrowDown size={18} aria-hidden />
             </a>
             <span className="rounded-full bg-white/10 px-3.5 py-2 text-[13px] font-medium text-white/85 ring-1 ring-white/15">
               {isStamps
-                ? `${program.creditAmount} ${unitLabel("stamps", program.creditAmount)} par visite · ${program.stampGoal} cases`
-                : `${program.creditAmount} points par visite`}
+                ? copy.hero.stampsSummary(
+                    program.creditAmount,
+                    unitLabel("stamps", program.creditAmount, locale),
+                    program.stampGoal,
+                  )
+                : copy.hero.pointsSummary(program.creditAmount)}
             </span>
           </div>
         </div>
@@ -117,25 +136,29 @@ export default async function JoinPage({ params }: Props) {
           <div className="space-y-6">
             {/* Stamps preview */}
             <section className="card p-6 sm:p-7">
-              <p className="eyebrow">Votre carte</p>
+              <p className="eyebrow">{copy.card.eyebrow}</p>
               <h2 className="mt-2 font-display text-2xl leading-tight font-semibold text-ink sm:text-[1.8rem]">
-                {isStamps ? "Un tampon à chaque passage." : "Des points à chaque passage."}
+                {isStamps ? copy.card.stampsTitle : copy.card.pointsTitle}
               </h2>
               <p className="mt-2 max-w-lg text-[15px] leading-7 text-muted">
                 {isStamps
-                  ? `À chaque visite, votre carte gagne ${program.creditAmount} ${unitLabel("stamps", program.creditAmount)}. Une fois les cases pleines, votre récompense vous attend au comptoir.`
-                  : `À chaque visite, votre carte gagne ${program.creditAmount} points. Dès que vous avez assez de points, échangez-les contre une récompense au comptoir.`}
+                  ? copy.card.stampsBody(
+                      program.creditAmount,
+                      unitLabel("stamps", program.creditAmount, locale),
+                    )
+                  : copy.card.pointsBody(program.creditAmount)}
               </p>
 
               {isStamps ? (
                 <div className="mt-6 rounded-3xl bg-ivory p-5 ring-1 ring-line">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-ink">
-                      {goal} {unitLabel("stamps", goal)} → {cheapest ? cheapest.title : "votre récompense"}
+                      {goal} {unitLabel("stamps", goal, locale)} →{" "}
+                      {cheapest ? cheapest.title : copy.card.rewardFallback}
                     </p>
                     <span className="badge badge-mint">
                       <Stamp size={12} aria-hidden />
-                      {program.stampGoal} cases
+                      {copy.card.cases(program.stampGoal)}
                     </span>
                   </div>
                   <div className="mt-4 grid grid-cols-4 gap-2.5 sm:grid-cols-6">
@@ -156,32 +179,16 @@ export default async function JoinPage({ params }: Props) {
                       </div>
                     ))}
                   </div>
-                  <p className="mt-3 text-[12px] text-muted">Exemple de progression : 3 visites sur {Math.min(12, goal)}.</p>
+                  <p className="mt-3 text-[12px] text-muted">{copy.card.sample(Math.min(12, goal))}</p>
                 </div>
               ) : null}
             </section>
 
             {/* Steps */}
             <section className="card p-6 sm:p-7">
-              <p className="eyebrow">Comment ça marche</p>
+              <p className="eyebrow">{copy.steps.eyebrow}</p>
               <ol className="mt-5 space-y-5">
-                {[
-                  {
-                    icon: Smartphone,
-                    title: "1. Créez votre carte ici",
-                    body: "Elle reste dans ce téléphone, accessible par un simple lien. Pas d'application à installer.",
-                  },
-                  {
-                    icon: Stamp,
-                    title: "2. Présentez votre QR au comptoir",
-                    body: `Le personnel le scanne en une seconde et ajoute ${unitLabel(program.mode, program.creditAmount)} à votre carte.`,
-                  },
-                  {
-                    icon: Gift,
-                    title: "3. Profitez de votre récompense",
-                    body: "Dès que votre solde atteint le palier, la récompense se débloque et se retire au comptoir.",
-                  },
-                ].map((step) => {
+                {steps.map((step) => {
                   const Icon = step.icon;
                   return (
                     <li key={step.title} className="flex gap-4">
@@ -200,14 +207,12 @@ export default async function JoinPage({ params }: Props) {
 
             {/* Rewards */}
             <section className="card p-6 sm:p-7">
-              <p className="eyebrow">Les récompenses</p>
+              <p className="eyebrow">{copy.rewards.eyebrow}</p>
               <h2 className="mt-2 font-display text-2xl leading-tight font-semibold text-ink">
-                Ce qui vous attend.
+                {copy.rewards.title}
               </h2>
               {rewards.length === 0 ? (
-                <p className="mt-3 text-sm leading-6 text-muted">
-                  Les premières récompenses arrivent bientôt. Votre carte est déjà valable.
-                </p>
+                <p className="mt-3 text-sm leading-6 text-muted">{copy.rewards.empty}</p>
               ) : (
                 <ul className="mt-5 divide-y divide-line">
                   {rewards.map((reward, i) => (
@@ -218,15 +223,17 @@ export default async function JoinPage({ params }: Props) {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-[15px] font-semibold text-ink">{reward.title}</p>
-                          {i === 0 ? <span className="badge badge-saffron">Le plus accessible</span> : null}
+                          {i === 0 ? <span className="badge badge-saffron">{copy.rewards.firstBadge}</span> : null}
                         </div>
                         {reward.description ? (
                           <p className="mt-0.5 text-sm leading-6 text-muted">{reward.description}</p>
                         ) : null}
                         <p className="mt-1 text-[12px] text-muted">
-                          {reward.cost} {unitLabel(program.mode, reward.cost)} · soit ~
-                          {Math.ceil(reward.cost / program.creditAmount)}{" "}
-                          {Math.ceil(reward.cost / program.creditAmount) > 1 ? "visites" : "visite"}
+                          {copy.rewards.meta(
+                            reward.cost,
+                            unitLabel(program.mode, reward.cost, locale),
+                            Math.ceil(reward.cost / program.creditAmount),
+                          )}
                         </p>
                       </div>
                     </li>
@@ -245,11 +252,11 @@ export default async function JoinPage({ params }: Props) {
               mode={program.mode}
               creditAmount={program.creditAmount}
               merchantName={merchant.name}
-              primaryLabel={full ? "Programme complet" : "Obtenir ma carte"}
+              primaryLabel={full ? copy.form.primaryFull : copy.form.primary}
             />
             <p className="mt-4 flex items-center justify-center gap-2 text-center text-[12px] text-muted">
               <Clock size={13} aria-hidden />
-              Moins de 30 secondes · aucun mot de passe à retenir
+              {copy.aside.note}
             </p>
           </div>
         </div>
@@ -258,15 +265,15 @@ export default async function JoinPage({ params }: Props) {
       <footer className="border-t border-line bg-surface/60">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-7 text-[12px] leading-5 text-muted sm:flex-row">
           <JaizaLogo href="/" size={24} className="scale-90" />
-          <p className="text-center sm:text-right">
+          <p className="text-center sm:text-end">
             <a href="/conditions" className="hover:text-ink">
-              Conditions
+              {copy.footer.conditions}
             </a>{" "}
             ·{" "}
             <a href="/confidentialite" className="hover:text-ink">
-              Confidentialité
+              {copy.footer.privacy}
             </a>{" "}
-            · Vos e-mails sont chiffrés et ne s&apos;affichent jamais côté commerce.
+            · {copy.footer.note}
           </p>
         </div>
       </footer>

@@ -4,19 +4,24 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getAuthContext, getSessionUser } from "@/lib/auth";
+import { getI18n } from "@/lib/i18n/server";
 import { nowMs } from "@/lib/time";
 import { OnboardingForm } from "./onboarding-form";
 
-export const metadata: Metadata = {
-  title: "Configurer mon programme",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: t.onboarding.meta.title,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function OnboardingPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/onboarding");
   const existing = await getAuthContext();
   if (existing) redirect("/dashboard");
+  const { t } = await getI18n();
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -24,7 +29,8 @@ export default async function OnboardingPage() {
         <JaizaLogo href="/" size={30} />
         <div className="flex items-center gap-2 sm:gap-3">
           <span className="hidden text-[13px] text-muted sm:block">
-            Connecté en tant que <span className="font-medium text-ink">{user.email}</span>
+            {t.onboarding.page.signedInAs}{" "}
+            <span className="font-medium text-ink">{user.email}</span>
           </span>
           <LanguageToggle />
           <ThemeToggle />

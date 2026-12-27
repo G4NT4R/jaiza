@@ -1,0 +1,103 @@
+import type { AuthMessages } from "../fr/auth";
+
+export const auth: AuthMessages = {
+  meta: {
+    login: {
+      title: "تسجيل الدخول",
+      description: "سجّل الدخول إلى مساحة التاجر في جايزة.",
+    },
+    signup: {
+      title: "أنشئ برنامجي",
+      description: "أنشئ برنامج الوفاء الخاص بك في جايزة خلال خمس دقائق. مجاني حتى 30 عميلاً.",
+    },
+    forgot: {
+      title: "نسيت كلمة المرور",
+      description: "احصل على رابط لإعادة تعيين كلمة مرور جايزة.",
+    },
+    reset: {
+      title: "كلمة مرور جديدة",
+      description: "اختر كلمة مرور جديدة لحسابك في جايزة.",
+    },
+  },
+  layout: {
+    brandTitleBefore: "كل زيارة لها ",
+    brandTitleHighlight: "مكافأتها.",
+    brandBody:
+      "بطاقة الوفاء الخاصة بك تتسع في هاتف عميلك. رمز QR عند المنضدة، وطابع عن كل زيارة، ومكافأة تدفعه إلى العودة.",
+    card: {
+      initials: "CZ",
+      merchant: "مقهى زليج",
+      meta: "الدار البيضاء · 8 طوابع",
+      progress: "5 طوابع من 8 — بقي 3 قبل القهوة المجانية.",
+    },
+    note: "مشروع أعمال محفظة · عرض توضيحي. المدفوعات والبريد الإلكتروني محاكاة.",
+    backHome: "العودة إلى الرئيسية",
+    footer: {
+      conditions: "الشروط",
+      privacy: "الخصوصية",
+      notice: "المعلومات القانونية",
+    },
+  },
+  password: {
+    label: "كلمة المرور",
+    show: "إظهار كلمة المرور",
+    hide: "إخفاء كلمة المرور",
+  },
+  login: {
+    eyebrow: "مساحة التاجر",
+    title: "يسعدنا أن نراك مجدداً.",
+    body: "سجّل الدخول لتجد عملاءك ومكافآتك والماسح الضوئي.",
+    demoMissingBefore: "حساب العرض التجريبي غير مهيّأ بعد. شغّل ",
+    demoMissingAfter: " ثم أعد المحاولة.",
+    demo: "جرّب العرض التجريبي دون حساب",
+    demoPending: "جارٍ فتح العرض التجريبي…",
+    divider: "أو ببريدك الإلكتروني",
+    emailLabel: "البريد الإلكتروني",
+    emailPlaceholder: "you@your-business.ma",
+    forgot: "نسيت كلمة المرور؟",
+    submit: "تسجيل الدخول",
+    pending: "جارٍ تسجيل الدخول…",
+    noProgram: "ليس لديك برنامج بعد؟",
+    createProgram: "أنشئ برنامجي",
+    demoBoxPrefix: "تجريبي: ",
+  },
+  signup: {
+    eyebrow: "برنامج جديد",
+    title: "افتح منضدتك للوفاء.",
+    body:
+      "مجاني حتى 30 عميلاً. بلا بطاقة بنكية وبلا التزام. ستُعدّ كل شيء في الخطوة التالية.",
+    nameLabel: "اسمك",
+    namePlaceholder: "ياسين العمراني",
+    emailLabel: "البريد الإلكتروني المهني",
+    emailPlaceholder: "you@your-business.ma",
+    passwordHint: "8 أحرف على الأقل، مع حرف واحد ورقم واحد على الأقل.",
+    submit: "أنشئ حسابي",
+    pending: "جارٍ إنشاء الحساب…",
+    legalBefore: "بإنشائك حساباً فإنك توافق على ",
+    legalTerms: "شروط الاستخدام",
+    legalMiddle: " و",
+    legalPrivacy: "سياسة الخصوصية",
+    legalAfter: ".",
+    already: "لديك حساب بالفعل؟",
+    login: "تسجيل الدخول",
+  },
+  forgot: {
+    title: "نسيت كلمة المرور؟",
+    body: "أدخل بريدك الإلكتروني: سنرسل لك رابطاً لاختيار كلمة مرور جديدة.",
+    openReset: "افتح رابط إعادة التعيين",
+    emailLabel: "البريد الإلكتروني",
+    emailPlaceholder: "you@your-business.ma",
+    submit: "أرسل الرابط",
+    pending: "جارٍ الإرسال…",
+    back: "العودة إلى تسجيل الدخول",
+  },
+  reset: {
+    title: "كلمة مرور جديدة",
+    body: "اختر كلمة مرور قوية. ستُفصل أجهزتك الأخرى.",
+    passwordHint: "8 أحرف على الأقل، مع حرف واحد ورقم واحد على الأقل.",
+    confirmLabel: "تأكيد كلمة المرور",
+    submit: "غيّر كلمة مروري",
+    pending: "جارٍ الحفظ…",
+    requestNew: "اطلب رابطاً جديداً",
+  },
+};

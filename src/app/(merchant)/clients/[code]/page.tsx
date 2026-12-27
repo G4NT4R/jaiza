@@ -93,6 +93,7 @@ export default async function ClientDetailPage({ params }: Props) {
         <div className="space-y-5">
           <div className="mx-auto w-full max-w-[460px]">
             <LoyaltyCard
+              locale={locale}
               merchantName={ctx.merchant.name}
               logoUrl={ctx.merchant.logoUrl}
               brandColor={ctx.merchant.brandColor}

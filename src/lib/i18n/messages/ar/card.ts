@@ -1,0 +1,87 @@
+import type { CardMessages } from "../fr/card";
+
+export const card: CardMessages = {
+  loyaltyCard: {
+    defaultSubtitle: "بطاقة الوفاء",
+    mode: {
+      stamps: "طوابع",
+      points: "نقاط",
+    },
+    progressLabel: "تقدّمك",
+    balanceLabel: "رصيدك",
+    visitStamps: (amount, unit) => `زيارة واحدة = ${amount} ${unit}`,
+    casesLine: (filled, goal, overflow) =>
+      `${filled} / ${goal} خانات${overflow > 0 ? ` · +${overflow}` : ""}`,
+    visitPoints: (amount) => `زيارة واحدة = +${amount} نقطة`,
+    progressAria: "التقدّم نحو المكافأة التالية",
+    pointsShort: "نقطة",
+    rewardReadyPrefix: "المكافأة جاهزة:",
+    rewardReadyBody: (title) => `${title}. بانتظارك عند المنضدة.`,
+    remainingBefore: "بقي ",
+    remainingAfter: (title) => ` قبل «${title}».`,
+    noRewards: "مكافآت هذا البرنامج قادمة قريباً.",
+    codeLabel: "رمز العميل",
+    memberSince: (date) => `عضو منذ ${date}`,
+    presentAtCounter: "اعرض هذه البطاقة عند المنضدة",
+    stampGridAria: (count, unit, cells) => `${count} ${unit} من ${cells}`,
+  },
+  page: {
+    meta: {
+      notFound: "البطاقة غير موجودة",
+      title: (merchantName) => `بطاقتي · ${merchantName}`,
+      description: (merchantName, balance, unit) =>
+        `بطاقة الولاء الخاصة بك لدى ${merchantName}: ${balance} ${unit}.`,
+    },
+    newBanner: {
+      title: "مرحباً! بطاقتك جاهزة.",
+      body: "احفظ هذه الصفحة في مفضلتك (أو أضفها إلى شاشتك الرئيسية): سترافقك في كل زيارة.",
+    },
+    returningBanner: {
+      title: "لقد وجدنا بطاقتك مجدداً.",
+      body: "رصيدك وسجلك كما هما. إلى لقاء قريب عند المنضدة.",
+    },
+    eyebrow: "بطاقة الوفاء الخاصة بك",
+    how: {
+      eyebrow: "في كل زيارة",
+      stamps: (amount, unit) => `يمسح الموظفون رمز QR الخاص بك ويضيفون ${amount} ${unit}.`,
+      points: (amount) => `يمسح الموظفون رمز QR الخاص بك ويضيفون ${amount} نقطة.`,
+      ready: (title) =>
+        `لديك ما يكفي لـ «${title}»: اطلبها عند المنضدة وستُخصم من بطاقتك.`,
+      remaining: (remaining, unit, title) => `بقي ${remaining} ${unit} قبل «${title}».`,
+      noRewards: "مكافآت هذا البرنامج قادمة قريباً.",
+      noApp: "دون تطبيق يُثبَّت",
+      memberSince: (date) => `عضو منذ ${date}`,
+      visits: (count) => {
+        const noun =
+          count === 1
+            ? "زيارة واحدة محتسبة"
+            : count === 2
+              ? "زيارتان محتسبتان"
+              : count >= 3 && count <= 10
+                ? `${count} زيارات محتسبة`
+                : `${count} زيارة محتسبة`;
+        return noun;
+      },
+    },
+    qr: {
+      eyebrow: "اعرضها عند المنضدة",
+      aria: (code) => `رمز QR لبطاقتك ${code}`,
+      hint: "امسح رمز QR هذا أو أملِ الرمز على الموظفين. هذه هي بطاقتك.",
+      personal: "رمز شخصي — لا تشارك هذه الصفحة.",
+    },
+    rewards: {
+      eyebrow: "مكافآتك",
+      title: "ما يمكنك فتحه",
+      empty: "المكافآت قادمة قريباً. رصيدك يبقى محتسباً.",
+      ready: "جاهزة",
+      multi: "لديك عدة مكافآت متاحة: يمكن للمنضدة منح عدة مكافآت متتالية.",
+    },
+    privacy:
+      "هذه الصفحة هي وصولك الشخصي: تحتوي على رمز سري. إذا غيّرت هاتفك، فامسح رمز QR الموجود عند المنضدة بالبريد الإلكتروني نفسه لتجد بطاقتك.",
+    footer: {
+      conditions: "الشروط",
+      privacy: "الخصوصية",
+      question: (merchantName) => `لديك سؤال؟ تواصل مباشرة مع ${merchantName}.`,
+    },
+  },
+};

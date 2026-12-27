@@ -1,5 +1,10 @@
+import { auth } from "./auth";
+import { card } from "./card";
+import { cashier } from "./cashier";
 import { common } from "./common";
+import { join } from "./join";
 import { landing } from "./landing";
+import { legal } from "./legal";
 import { merchant } from "./merchant";
 import { merchantBranding } from "./merchant-branding";
 import { merchantCashiers } from "./merchant-cashiers";
@@ -11,10 +16,17 @@ import { merchantRewards } from "./merchant-rewards";
 import { merchantScan } from "./merchant-scan";
 import { merchantSettings } from "./merchant-settings";
 import { merchantSubscription } from "./merchant-subscription";
+import { onboarding } from "./onboarding";
 
 export const ar = {
   common,
   landing,
+  join,
+  card,
+  legal,
+  auth,
+  onboarding,
+  cashier,
   merchant,
   merchantDashboard,
   merchantClients,

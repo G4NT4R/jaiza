@@ -11,6 +11,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Alert } from "@/components/ui/alert";
 import { normalizeHex } from "@/lib/brand";
 import { formatDateLong, initials, progressPercent, unitLabel } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 import { getPublicCardByToken } from "@/lib/loyalty";
 
 type Props = {
@@ -20,11 +21,17 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { token } = await params;
+  const { locale, t } = await getI18n();
+  const copy = t.card.page;
   const card = await getPublicCardByToken(token);
-  if (!card) return { title: "Carte introuvable", robots: { index: false, follow: false } };
+  if (!card) return { title: copy.meta.notFound, robots: { index: false, follow: false } };
   return {
-    title: `Ma carte · ${card.merchant.name}`,
-    description: `Votre carte de fidélité ${card.merchant.name} : ${card.balance} ${unitLabel(card.program.mode, card.balance)}.`,
+    title: copy.meta.title(card.merchant.name),
+    description: copy.meta.description(
+      card.merchant.name,
+      card.balance,
+      unitLabel(card.program.mode, card.balance, locale),
+    ),
     robots: { index: false, follow: false, nocache: true },
   };
 }
@@ -32,6 +39,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CardPage({ params, searchParams }: Props) {
   const { token } = await params;
   const sp = await searchParams;
+  const { locale, t } = await getI18n();
+  const copy = t.card.page;
   const card = await getPublicCardByToken(token);
   if (!card) notFound();
 
@@ -54,7 +63,7 @@ export default async function CardPage({ params, searchParams }: Props) {
     <div className="min-h-screen bg-ivory">
       {/* Top bar */}
       <header className="glass-header sticky top-3 z-30 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-5xl items-center justify-between gap-3 rounded-full px-3.5">
-        <span className="flex min-w-0 items-center gap-2.5 pl-1">
+        <span className="flex min-w-0 items-center gap-2.5 ps-1">
           {merchant.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={merchant.logoUrl} alt="" className="h-7 w-7 shrink-0 rounded-lg object-cover" />
@@ -80,18 +89,15 @@ export default async function CardPage({ params, searchParams }: Props) {
         {isNew ? (
           <div className="mb-6 animate-fade-up">
             <Alert tone="success">
-              <p className="font-semibold">Bienvenue ! Votre carte est prête.</p>
-              <p className="mt-0.5">
-                Gardez cette page en favori (ou ajoutez-la à votre écran d&apos;accueil) : elle vous
-                suit à chaque visite.
-              </p>
+              <p className="font-semibold">{copy.newBanner.title}</p>
+              <p className="mt-0.5">{copy.newBanner.body}</p>
             </Alert>
           </div>
         ) : isReturning ? (
           <div className="mb-6 animate-fade-up">
             <Alert tone="info">
-              <p className="font-semibold">Nous avons retrouvé votre carte.</p>
-              <p className="mt-0.5">Votre solde et votre historique sont intacts. À très vite au comptoir.</p>
+              <p className="font-semibold">{copy.returningBanner.title}</p>
+              <p className="mt-0.5">{copy.returningBanner.body}</p>
             </Alert>
           </div>
         ) : null}
@@ -101,6 +107,7 @@ export default async function CardPage({ params, searchParams }: Props) {
           <div className="space-y-6">
             <div className="animate-fade-up">
               <LoyaltyCard
+                locale={locale}
                 merchantName={merchant.name}
                 logoUrl={merchant.logoUrl}
                 brandColor={color}
@@ -113,14 +120,14 @@ export default async function CardPage({ params, searchParams }: Props) {
                 code={code}
                 summary={rewards}
                 memberSince={card.createdAt}
-                eyebrow="Votre carte de fidélité"
+                eyebrow={copy.eyebrow}
                 animate
               />
             </div>
 
             {/* How to earn */}
             <section className="card p-5 sm:p-6">
-              <p className="eyebrow">À chaque visite</p>
+              <p className="eyebrow">{copy.how.eyebrow}</p>
               <div className="mt-4 flex items-start gap-4">
                 <span
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white"
@@ -131,30 +138,34 @@ export default async function CardPage({ params, searchParams }: Props) {
                 <div>
                   <p className="text-[15px] font-semibold text-ink">
                     {isStamps
-                      ? `Le personnel scanne votre QR et ajoute ${program.creditAmount} ${unitLabel("stamps", program.creditAmount)}.`
-                      : `Le personnel scanne votre QR et ajoute ${program.creditAmount} points.`}
+                      ? copy.how.stamps(program.creditAmount, unitLabel("stamps", program.creditAmount, locale))
+                      : copy.how.points(program.creditAmount)}
                   </p>
                   <p className="mt-1 text-sm leading-6 text-muted">
                     {rewards.ready && rewards.featured
-                      ? `Vous avez assez pour « ${rewards.featured.title} » : demandez-le au comptoir, il sera retiré de votre carte.`
+                      ? copy.how.ready(rewards.featured.title)
                       : rewards.featured
-                        ? `Encore ${rewards.remaining} ${unitLabel(program.mode, rewards.remaining)} avant « ${rewards.featured.title} ».`
-                        : "Les récompenses de ce programme arrivent bientôt."}
+                        ? copy.how.remaining(
+                            rewards.remaining,
+                            unitLabel(program.mode, rewards.remaining, locale),
+                            rewards.featured.title,
+                          )
+                        : copy.how.noRewards}
                   </p>
                 </div>
               </div>
               <div className="mt-5 grid gap-2.5 border-t border-line pt-4 text-[13px] leading-5 text-muted sm:grid-cols-3">
                 <p className="flex items-center gap-2">
                   <Check size={14} className="text-accent" strokeWidth={3} aria-hidden />
-                  Sans application à installer
+                  {copy.how.noApp}
                 </p>
                 <p className="flex items-center gap-2">
                   <Check size={14} className="text-accent" strokeWidth={3} aria-hidden />
-                  Membre depuis le {formatDateLong(card.createdAt)}
+                  {copy.how.memberSince(formatDateLong(card.createdAt, undefined, locale))}
                 </p>
                 <p className="flex items-center gap-2">
                   <Check size={14} className="text-accent" strokeWidth={3} aria-hidden />
-                  {card.visitsCount} {card.visitsCount > 1 ? "visites comptées" : "visite comptée"}
+                  {copy.how.visits(card.visitsCount)}
                 </p>
               </div>
             </section>
@@ -163,40 +174,36 @@ export default async function CardPage({ params, searchParams }: Props) {
           {/* Right: QR + rewards */}
           <div className="space-y-6">
             <section className="card p-5 text-center sm:p-6">
-              <p className="eyebrow">À présenter au comptoir</p>
+              <p className="eyebrow">{copy.qr.eyebrow}</p>
               <div className="mx-auto mt-4 w-fit rounded-3xl bg-white p-3 shadow-sm ring-1 ring-line">
                 <div
                   className="[&>svg]:block [&>svg]:h-[196px] [&>svg]:w-[196px]"
-                  aria-label={`QR code de votre carte ${code}`}
+                  aria-label={copy.qr.aria(code)}
                   role="img"
                   dangerouslySetInnerHTML={{ __html: qrSvg }}
                 />
               </div>
               <p className="mono mt-4 text-[22px] leading-none font-semibold tracking-[0.14em] text-ink">{code}</p>
-              <p className="mt-2 text-[13px] leading-5 text-muted">
-                Scannez ce QR ou dictez ce code au personnel. C&apos;est votre carte.
-              </p>
+              <p className="mt-2 text-[13px] leading-5 text-muted">{copy.qr.hint}</p>
               <div className="mt-4 flex items-center justify-center gap-1.5 text-[12px] text-muted">
                 <QrCode size={14} aria-hidden />
-                Code personnel — ne partagez pas cette page.
+                {copy.qr.personal}
               </div>
             </section>
 
             <section className="card p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="eyebrow">Vos récompenses</p>
+                  <p className="eyebrow">{copy.rewards.eyebrow}</p>
                   <h2 className="mt-1 font-display text-xl leading-tight font-semibold text-ink">
-                    Ce que vous pouvez débloquer
+                    {copy.rewards.title}
                   </h2>
                 </div>
                 <Gift size={20} className="shrink-0 text-saffron-strong" aria-hidden />
               </div>
 
               {rewards.active.length === 0 ? (
-                <p className="mt-4 text-sm leading-6 text-muted">
-                  Les récompenses arrivent bientôt. Votre solde reste bien compté.
-                </p>
+                <p className="mt-4 text-sm leading-6 text-muted">{copy.rewards.empty}</p>
               ) : (
                 <ul className="mt-5 space-y-5">
                   {rewards.active.map((reward) => {
@@ -213,7 +220,7 @@ export default async function CardPage({ params, searchParams }: Props) {
                             ) : null}
                           </div>
                           <span className={`badge shrink-0 ${ready ? "badge-success" : "badge-neutral"}`}>
-                            {ready ? "Prête" : `${missing} ${unitLabel(program.mode, missing)}`}
+                            {ready ? copy.rewards.ready : `${missing} ${unitLabel(program.mode, missing, locale)}`}
                           </span>
                         </div>
                         <div className="mt-2.5 flex items-center gap-3">
@@ -223,7 +230,7 @@ export default async function CardPage({ params, searchParams }: Props) {
                               style={{ width: `${percent}%` }}
                             />
                           </div>
-                          <span className="mono w-[72px] shrink-0 text-right text-[12px] text-muted">
+                          <span className="mono w-[72px] shrink-0 text-end text-[12px] text-muted">
                             {Math.min(balance, reward.cost)} / {reward.cost}
                           </span>
                         </div>
@@ -235,34 +242,31 @@ export default async function CardPage({ params, searchParams }: Props) {
 
               {balance > goal && rewards.ready ? (
                 <p className="mt-5 rounded-2xl bg-saffron-soft px-4 py-3 text-[13px] leading-5 text-saffron-strong">
-                  Vous avez plusieurs récompenses disponibles : le comptoir peut en retirer plusieurs à la suite.
+                  {copy.rewards.multi}
                 </p>
               ) : null}
             </section>
 
             <div className="flex items-start gap-2.5 rounded-2xl bg-mint-mist px-4 py-3.5 text-[12px] leading-5 text-accent-strong ring-1 ring-accent/10">
               <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden />
-              <p>
-                Cette page est votre accès personnel : elle contient un jeton secret. Si vous changez de
-                téléphone, rescanez le QR du comptoir avec le même e-mail pour la retrouver.
-              </p>
+              <p>{copy.privacy}</p>
             </div>
           </div>
         </div>
       </main>
 
       <footer className="border-t border-line bg-surface/60">
-        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-5 py-7 text-center text-[12px] leading-5 text-muted sm:flex-row sm:text-left">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-5 py-7 text-center text-[12px] leading-5 text-muted sm:flex-row sm:text-start">
           <JaizaLogo href="/" size={24} className="scale-90" />
           <p>
             <Link href="/conditions" className="hover:text-ink">
-              Conditions
+              {copy.footer.conditions}
             </Link>{" "}
             ·{" "}
             <Link href="/confidentialite" className="hover:text-ink">
-              Confidentialité
+              {copy.footer.privacy}
             </Link>{" "}
-            · Une question ? Adressez-vous directement à {merchant.name}.
+            · {copy.footer.question(merchant.name)}
           </p>
         </div>
       </footer>

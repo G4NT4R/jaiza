@@ -23,20 +23,18 @@ import { JaizaLogo } from "@/components/logo";
 import { SubmitButton } from "@/components/submit-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { BRAND_PRESETS } from "@/lib/brand";
+import type { Locale } from "@/lib/i18n/config";
+import type { LandingMessages } from "@/lib/i18n/messages/fr/landing";
 import { getI18n } from "@/lib/i18n/server";
 import type { RewardView } from "@/lib/reward-summary";
 
-export const metadata: Metadata = {
-  title: "Jaiza — Chaque visite a sa récompense",
-  description:
-    "La carte de fidélité de vos clients, sur leur téléphone. Un QR au comptoir, un tampon par visite, des récompenses concrètes. Gratuit jusqu'à 30 clients.",
-};
-
-const DEMO_REWARDS: RewardView[] = [
-  { id: "demo-1", title: "Café offert", description: "Un espresso ou un allongé, c'est nous.", cost: 8 },
-  { id: "demo-2", title: "Pâtisserie maison", description: "Un pain au chocolat ou une corne de gazelle.", cost: 12 },
-  { id: "demo-3", title: "Brunch du week-end", description: "Formule complète, jus pressé inclus.", cost: 20 },
-];
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: t.landing.meta.title,
+    description: t.landing.meta.description,
+  };
+}
 
 const NAV_LINKS = [
   { href: "#fonctionnalites", key: "features" },
@@ -44,6 +42,8 @@ const NAV_LINKS = [
   { href: "#tarifs", key: "pricing" },
   { href: "#faq", key: "faq" },
 ] as const;
+
+const FEATURE_ICONS = [Smartphone, Gift, ScanLine, WifiOff, BarChart3, ShieldCheck];
 
 async function DemoQr() {
   const svg = await QRCode.toString("https://jaiza.app/j/cafe-zellige", {
@@ -62,7 +62,15 @@ async function DemoQr() {
   );
 }
 
-function HeroCard() {
+function HeroCard({
+  locale,
+  card,
+  rewards,
+}: {
+  locale: Locale;
+  card: LandingMessages["hero"]["card"];
+  rewards: RewardView[];
+}) {
   return (
     <div className="relative mx-auto w-full max-w-[440px]">
       <div
@@ -70,19 +78,20 @@ function HeroCard() {
         aria-hidden
       />
       <div
-        className="absolute -right-4 -bottom-6 -z-10 h-44 w-44 rounded-full bg-saffron-soft blur-2xl"
+        className="absolute -end-4 -bottom-6 -z-10 h-44 w-44 rounded-full bg-saffron-soft blur-2xl"
         aria-hidden
       />
       <div className="relative animate-fade-up">
         <LoyaltyCard
+          locale={locale}
           merchantName="Café Zellige"
           brandColor="#5B2A56"
-          tagline="Le café qui vous connaît."
+          tagline={card.tagline}
           mode="stamps"
           creditAmount={1}
           stampGoal={8}
           balance={5}
-          rewards={DEMO_REWARDS}
+          rewards={rewards}
           code="C-7K2M9Q"
           memberSince={Date.UTC(2026, 9, 12)}
           animate
@@ -90,23 +99,23 @@ function HeroCard() {
         />
       </div>
 
-      <div className="animate-float absolute -top-5 -right-3 hidden items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-pop sm:flex">
+      <div className="animate-float absolute -top-5 -end-3 hidden items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-pop sm:flex">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-saffron text-saffron-ink">
           <Sparkles size={15} aria-hidden />
         </span>
         <div className="leading-tight">
-          <p className="text-[11px] font-semibold text-muted">Café Zellige</p>
-          <p className="text-[13px] font-semibold text-ink">Récompense prête</p>
+          <p className="text-[11px] font-semibold text-muted">{card.readyMerchant}</p>
+          <p className="text-[13px] font-semibold text-ink">{card.readyLabel}</p>
         </div>
       </div>
 
-      <div className="animate-float absolute -bottom-6 -left-2 flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-pop [animation-delay:1.4s] sm:-left-8">
+      <div className="animate-float absolute -bottom-6 -start-2 flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-pop [animation-delay:1.4s] sm:-start-8">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mint text-white">
           <Stamp size={15} aria-hidden />
         </span>
         <div className="leading-tight">
-          <p className="text-[11px] font-semibold text-muted">Au comptoir</p>
-          <p className="text-[13px] font-semibold text-ink">Visite ajoutée · +1 tampon</p>
+          <p className="text-[11px] font-semibold text-muted">{card.counterLabel}</p>
+          <p className="text-[13px] font-semibold text-ink">{card.counterDetail}</p>
         </div>
       </div>
     </div>
@@ -121,6 +130,7 @@ function MiniBrandCard({
   filled,
   goal,
   balance,
+  labels,
 }: {
   name: string;
   tagline: string;
@@ -129,6 +139,7 @@ function MiniBrandCard({
   filled?: number;
   goal?: number;
   balance?: number;
+  labels: LandingMessages["brand"]["cards"];
 }) {
   return (
     <div
@@ -138,7 +149,7 @@ function MiniBrandCard({
       <div className="flex items-center justify-between gap-2">
         <p className="truncate text-sm font-semibold">{name}</p>
         <span className="rounded-full bg-white/15 px-2 py-0.5 text-[9px] font-semibold tracking-wider uppercase">
-          {mode === "stamps" ? "Tampons" : "Points"}
+          {mode === "stamps" ? labels.mode.stamps : labels.mode.points}
         </span>
       </div>
       {mode === "stamps" ? (
@@ -159,7 +170,7 @@ function MiniBrandCard({
       ) : (
         <div>
           <p className="font-display text-3xl leading-none font-semibold">{balance ?? 120}</p>
-          <p className="mt-1 text-[11px] text-white/80">points cumulés</p>
+          <p className="mt-1 text-[11px] text-white/80">{labels.pointsSuffix}</p>
         </div>
       )}
       <p className="truncate text-[10px] text-white/80">{tagline}</p>
@@ -167,82 +178,30 @@ function MiniBrandCard({
   );
 }
 
-const FEATURES = [
-  {
-    icon: Smartphone,
-    title: "La carte qui vit sur leur téléphone",
-    body: "Pas d'app à installer, pas de carte en plastique. Le client scanne le QR du comptoir et obtient une carte web à garder en favori, avec son code C-XXXXXX et son QR à présenter à chaque visite.",
-  },
-  {
-    icon: Gift,
-    title: "Des récompenses qui se débloquent",
-    body: "Café offert à 8 tampons, pâtisserie à 12, brunch à 20 : chaque palier se débloque tout seul. Modifiez, ajoutez ou mettez en pause une récompense — la carte suit dans la seconde.",
-  },
-  {
-    icon: ScanLine,
-    title: "Un scanner qui tient dans la poche",
-    body: "Le responsable ou un caissier scanne la carte avec la caméra, ou tape le code au clavier. Un geste, et le tampon est compté. Chaque caissier reçoit son propre accès, révocable à tout instant.",
-  },
-  {
-    icon: WifiOff,
-    title: "Même quand le réseau hésite",
-    body: "Un tampon enregistré hors ligne part dans une file locale et se synchronise au retour de la connexion. Chaque opération porte une référence unique : un rejeu ne compte jamais deux fois.",
-  },
-  {
-    icon: BarChart3,
-    title: "Le tableau de bord des retours",
-    body: "Clients inscrits, taux de retour, visites des 14 derniers jours, récompenses prêtes à servir : vous voyez ce qui fait revenir les gens, et qui est prêt à repartir avec sa récompense.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Vos clients restent les vôtres",
-    body: "Quand vous collectez les e-mails, ils sont chiffrés et ne s'affichent jamais dans votre espace. Le consentement est versionné, l'export CSV ne contient aucune donnée personnelle.",
-  },
-];
-
-const FAQ_ITEMS = [
-  {
-    q: "Ai-je besoin d'une carte physique ou d'un appareil spécial ?",
-    a: "Non. Une affiche A4 avec votre QR suffit : imprimez-la depuis votre espace et posez-la au comptoir. Le téléphone du caissier (ou le vôtre) sert de scanner. Une plaque NFC pourra rejoindre le dispositif plus tard.",
-  },
-  {
-    q: "Mes clients doivent-ils installer une application ?",
-    a: "Non plus. La carte s'ouvre dans le navigateur en scannant le QR. Le client peut l'ajouter à son écran d'accueil, et retrouver sa carte sur un autre téléphone en rescannant le QR avec le même e-mail.",
-  },
-  {
-    q: "Que voit un caissier ?",
-    a: "Uniquement le scanner, le solde du client après recherche, et les boutons pour ajouter un tampon ou retirer une récompense. Ni la liste des clients, ni les réglages, ni le tableau de bord. Son accès est un lien à usage unique, révocable immédiatement.",
-  },
-  {
-    q: "Puis-je changer de mode (tampons ↔ points) plus tard ?",
-    a: "Tant qu'aucun client n'a de solde, oui. Dès que des tampons ou des points ont été comptés, le mode se verrouille pour ne pas mélanger deux unités ; vous restez libre de modifier le rythme, les récompenses et les seuils.",
-  },
-  {
-    q: "Combien ça coûte ?",
-    a: "Gratuit jusqu'à 30 clients. Au-delà, Jaiza Pro coûte 249 MAD par mois et par point de vente, ou 2 490 MAD par an (deux mois offerts). Dans cette démonstration, l'abonnement est simulé : aucune carte bancaire n'est demandée.",
-  },
-  {
-    q: "Et mes données, où sont-elles ?",
-    a: "Cette démo stocke tout dans une base SQLite/libSQL. Les e-mails clients sont chiffrés (AES-256-GCM) et recherchés via une empreinte HMAC, jamais en clair. Un déploiement réel utiliserait une base hébergée (Turso ou Supabase) et des sauvegardes — c'est un projet portfolio, pas un service commercial.",
-  },
-];
-
 export default async function LandingPage() {
-  const { t } = await getI18n();
+  const { locale, t } = await getI18n();
+  const copy = t.landing;
+  const costs = [8, 12, 20];
+  const demoRewards: RewardView[] = copy.demoRewards.map((reward, index) => ({
+    id: `demo-${index + 1}`,
+    title: reward.title,
+    description: reward.description,
+    cost: costs[index] ?? 8,
+  }));
 
   return (
     <div className="min-h-screen overflow-x-clip bg-ivory">
       {/* ---------------- Header ---------------- */}
       <header className="glass-header sticky top-3 z-40 mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-6xl items-center justify-between gap-3 rounded-full px-3 sm:px-4">
         <JaizaLogo href="/" size={30} />
-        <nav aria-label={t.landing.nav.label} className="hidden items-center gap-6 md:flex">
+        <nav aria-label={copy.nav.label} className="hidden items-center gap-6 md:flex">
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
               className="text-sm font-medium text-muted transition hover:text-ink"
             >
-              {t.landing.nav[link.key]}
+              {copy.nav[link.key]}
             </a>
           ))}
         </nav>
@@ -250,10 +209,10 @@ export default async function LandingPage() {
           <LanguageToggle />
           <ThemeToggle />
           <Link href="/login" className="btn btn-ghost btn-sm hidden sm:inline-flex">
-            {t.landing.header.login}
+            {copy.header.login}
           </Link>
           <Link href="/signup" className="btn btn-primary btn-sm">
-            {t.landing.header.signup}
+            {copy.header.signup}
           </Link>
         </div>
       </header>
@@ -266,14 +225,14 @@ export default async function LandingPage() {
             <div className="animate-fade-up">
               <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12px] font-medium text-muted shadow-card">
                 <span className="h-1.5 w-1.5 rounded-full bg-saffron" aria-hidden />
-                La fidélité des commerces de proximité, sans carte en plastique
+                {copy.hero.badge}
               </span>
               <h1 className="mt-6 font-display text-[2.65rem] leading-[1.04] font-semibold tracking-[-0.02em] text-ink sm:text-6xl lg:text-[4.15rem]">
-                Chaque visite a sa{" "}
+                {copy.hero.titleBefore}
                 <span className="relative inline-block text-accent italic">
-                  récompense.
+                  {copy.hero.titleHighlight}
                   <svg
-                    className="absolute -bottom-2 left-0 h-3 w-full text-saffron"
+                    className="absolute -bottom-2 start-0 h-3 w-full text-saffron"
                     viewBox="0 0 220 12"
                     fill="none"
                     preserveAspectRatio="none"
@@ -288,30 +247,33 @@ export default async function LandingPage() {
                   </svg>
                 </span>
               </h1>
-              <p className="mt-7 max-w-xl text-[17px] leading-8 text-muted">
-                Jaiza installe votre carte de fidélité sur le téléphone de vos clients : un QR au
-                comptoir, un tampon par visite, et une récompense qui donne envie de revenir. Vous,
-                vous voyez enfin qui revient.
-              </p>
+              <p className="mt-7 max-w-xl text-[17px] leading-8 text-muted">{copy.hero.body}</p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link href="/signup" className="btn btn-primary btn-lg">
-                  Créer mon programme
-                  <ArrowRight size={18} aria-hidden />
+                  {copy.hero.signup}
+                  <ArrowRight size={18} className="rtl:-scale-x-100" aria-hidden />
                 </Link>
                 <form action={loginDemoAction}>
-                  <SubmitButton variant="secondary" size="lg" pendingText="Ouverture de la démo…" icon={<Play size={17} aria-hidden />}>
-                    Essayer la démo
+                  <SubmitButton
+                    variant="secondary"
+                    size="lg"
+                    pendingText={copy.hero.demoPending}
+                    icon={<Play size={17} aria-hidden />}
+                  >
+                    {copy.hero.demo}
                   </SubmitButton>
                 </form>
               </div>
               <p className="mt-4 text-[13px] text-muted">
-                Démo ouverte : <span className="mono text-ink">demo@jaiza.app</span> ·{" "}
-                <span className="mono text-ink">demo1234</span> — aucune inscription nécessaire.
+                {copy.hero.demoPrefix}
+                <span className="mono text-ink">demo@jaiza.app</span> ·{" "}
+                <span className="mono text-ink">demo1234</span>
+                {copy.hero.demoSuffix}
               </p>
 
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink">
-                {["Gratuit jusqu'à 30 clients", "Prêt en 5 minutes", "Sans engagement"].map((item) => (
+                {copy.hero.bullets.map((item) => (
                   <li key={item} className="flex items-center gap-2">
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-mint-soft text-accent">
                       <Check size={12} strokeWidth={3} aria-hidden />
@@ -323,21 +285,19 @@ export default async function LandingPage() {
             </div>
 
             <div className="pb-6 lg:pb-0">
-              <HeroCard />
+              <HeroCard locale={locale} card={copy.hero.card} rewards={demoRewards} />
             </div>
           </div>
 
           <div className="border-y border-line bg-surface/60">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-4 text-[13px] text-muted">
-              <span className="font-medium text-ink">Pensé pour les comptoirs :</span>
-              {["Cafés & salons de thé", "Boulangeries", "Restaurants & snacks", "Coiffeurs & beauté", "Boutiques", "Salles de sport"].map(
-                (label, i) => (
-                  <span key={label} className="flex items-center gap-8">
-                    {i > 0 ? <span className="hidden h-1 w-1 rounded-full bg-line-strong/50 sm:block" aria-hidden /> : null}
-                    {label}
-                  </span>
-                ),
-              )}
+              <span className="font-medium text-ink">{copy.sectors.intro}</span>
+              {copy.sectors.items.map((label, i) => (
+                <span key={label} className="flex items-center gap-8">
+                  {i > 0 ? <span className="hidden h-1 w-1 rounded-full bg-line-strong/50 sm:block" aria-hidden /> : null}
+                  {label}
+                </span>
+              ))}
             </div>
           </div>
         </section>
@@ -346,14 +306,11 @@ export default async function LandingPage() {
         <section id="comment" className="scroll-mt-28 py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5">
             <div className="mx-auto max-w-2xl text-center">
-              <p className="eyebrow">Comment ça marche</p>
+              <p className="eyebrow">{copy.how.eyebrow}</p>
               <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-[-0.015em] text-ink sm:text-[2.75rem]">
-                Trois gestes au comptoir. C&apos;est tout.
+                {copy.how.title}
               </h2>
-              <p className="mt-4 text-[16px] leading-7 text-muted">
-                Pas de formation, pas de matériel. Vous créez le programme, vous affichez le QR, vous
-                tamponnez. Le client n&apos;a qu&apos;à scanner.
-              </p>
+              <p className="mt-4 text-[16px] leading-7 text-muted">{copy.how.body}</p>
             </div>
 
             <div className="mt-12 grid gap-5 md:grid-cols-3">
@@ -370,32 +327,28 @@ export default async function LandingPage() {
                   ))}
                 </div>
                 <p className="mt-6 mono text-xs font-semibold tracking-[0.18em] text-accent">01</p>
-                <h3 className="mt-2 text-lg font-semibold text-ink">Créez votre programme</h3>
-                <p className="mt-2 text-sm leading-6 text-muted">
-                  Tampons ou points, rythme, récompenses, couleur : l&apos;aperçu de la carte se met à
-                  jour en direct. Comptez cinq minutes.
-                </p>
+                <h3 className="mt-2 text-lg font-semibold text-ink">{copy.how.steps[0].title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{copy.how.steps[0].body}</p>
               </article>
 
               <article className="card p-6">
                 <div className="flex h-36 items-center justify-center gap-4 rounded-2xl bg-ivory">
                   <DemoQr />
-                  <div className="hidden text-left sm:block">
-                    <p className="text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">Affiche A4</p>
-                    <p className="mt-1 font-display text-lg leading-tight font-semibold text-ink">
-                      Scannez,
-                      <br />
-                      c&apos;est offert.
+                  <div className="hidden text-start sm:block">
+                    <p className="text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">
+                      {copy.how.poster.eyebrow}
                     </p>
-                    <p className="mt-1.5 text-[11px] text-muted">Votre QR est prêt à imprimer.</p>
+                    <p className="mt-1 font-display text-lg leading-tight font-semibold text-ink">
+                      {copy.how.poster.line1}
+                      <br />
+                      {copy.how.poster.line2}
+                    </p>
+                    <p className="mt-1.5 text-[11px] text-muted">{copy.how.poster.note}</p>
                   </div>
                 </div>
                 <p className="mt-6 mono text-xs font-semibold tracking-[0.18em] text-accent">02</p>
-                <h3 className="mt-2 text-lg font-semibold text-ink">Affichez votre QR</h3>
-                <p className="mt-2 text-sm leading-6 text-muted">
-                  Imprimez l&apos;affiche et posez-la au comptoir. Le client scanne, accepte les
-                  conditions, et sa carte apparaît en dix secondes.
-                </p>
+                <h3 className="mt-2 text-lg font-semibold text-ink">{copy.how.steps[1].title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{copy.how.steps[1].body}</p>
               </article>
 
               <article className="card p-6">
@@ -414,14 +367,11 @@ export default async function LandingPage() {
                       </span>
                     ))}
                   </div>
-                  <p className="text-xs font-medium text-muted">5 / 8 tampons</p>
+                  <p className="text-xs font-medium text-muted">{copy.how.progress}</p>
                 </div>
                 <p className="mt-6 mono text-xs font-semibold tracking-[0.18em] text-accent">03</p>
-                <h3 className="mt-2 text-lg font-semibold text-ink">Un tampon par visite</h3>
-                <p className="mt-2 text-sm leading-6 text-muted">
-                  Le caissier scanne la carte — ou tape le code C-XXXXXX. Le compteur grimpe, la
-                  récompense se débloque, et se retire en un geste.
-                </p>
+                <h3 className="mt-2 text-lg font-semibold text-ink">{copy.how.steps[2].title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{copy.how.steps[2].body}</p>
               </article>
             </div>
           </div>
@@ -431,18 +381,16 @@ export default async function LandingPage() {
         <section id="fonctionnalites" className="scroll-mt-28 bg-surface/70 py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5">
             <div className="max-w-2xl">
-              <p className="eyebrow">Dans la boîte</p>
+              <p className="eyebrow">{copy.features.eyebrow}</p>
               <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-[-0.015em] text-ink sm:text-[2.75rem]">
-                Tout ce qu&apos;il faut pour donner envie de revenir.
+                {copy.features.title}
               </h2>
-              <p className="mt-4 text-[16px] leading-7 text-muted">
-                Le parcours complet, du QR scanné à la récompense servie — sans briques inutiles.
-              </p>
+              <p className="mt-4 text-[16px] leading-7 text-muted">{copy.features.body}</p>
             </div>
 
             <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map((feature, index) => {
-                const Icon = feature.icon;
+              {copy.features.items.map((feature, index) => {
+                const Icon = FEATURE_ICONS[index] ?? Smartphone;
                 const highlight = index === 0;
                 return (
                   <article
@@ -464,13 +412,14 @@ export default async function LandingPage() {
                         </div>
                         <div className="mt-6 shrink-0 md:mt-0">
                           <LoyaltyCard
+                            locale={locale}
                             merchantName="Café Zellige"
                             brandColor="#5B2A56"
                             mode="stamps"
                             creditAmount={1}
                             stampGoal={8}
                             balance={8}
-                            rewards={DEMO_REWARDS}
+                            rewards={demoRewards}
                             code="C-7K2M9Q"
                             className="max-w-[260px] scale-[0.92] shadow-none"
                           />
@@ -496,16 +445,11 @@ export default async function LandingPage() {
         <section className="py-20 sm:py-24">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
-              <p className="eyebrow">Votre marque, signée Jaiza</p>
+              <p className="eyebrow">{copy.brand.eyebrow}</p>
               <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-[-0.015em] text-ink sm:text-[2.75rem]">
-                La carte ressemble à votre commerce, pas à un logiciel.
+                {copy.brand.title}
               </h2>
-              <p className="mt-5 text-[16px] leading-7 text-muted">
-                Choisissez votre couleur, importez votre logo, ajoutez une phrase qui vous ressemble.
-                Les tampons restent safran, le texte reste lisible, et la signature « Propulsé par
-                Jaiza » reste sur la carte, sur toutes les formules. Le client voit votre nom
-                d&apos;abord.
-              </p>
+              <p className="mt-5 text-[16px] leading-7 text-muted">{copy.brand.body}</p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 shadow-card">
                   {BRAND_PRESETS.map((preset) => (
@@ -516,11 +460,11 @@ export default async function LandingPage() {
                       style={{ background: preset.hex }}
                     />
                   ))}
-                  <span className="ml-1 text-xs font-medium text-muted">Vos couleurs</span>
+                  <span className="ms-1 text-xs font-medium text-muted">{copy.brand.yourColors}</span>
                 </div>
                 <span className="inline-flex items-center gap-2 rounded-full bg-saffron-soft px-3.5 py-2 text-xs font-semibold text-saffron-strong">
                   <Sparkles size={13} aria-hidden />
-                  Contraste vérifié
+                  {copy.brand.contrast}
                 </span>
               </div>
             </div>
@@ -529,16 +473,32 @@ export default async function LandingPage() {
               <div className="sm:pt-8">
                 <MiniBrandCard
                   name="Café Zellige"
-                  tagline="Le café qui vous connaît."
+                  tagline={copy.brand.cards.cafe.tagline}
                   color="#5B2A56"
                   mode="stamps"
                   filled={5}
                   goal={8}
+                  labels={copy.brand.cards}
                 />
               </div>
               <div className="space-y-4">
-                <MiniBrandCard name="Studio Nour" tagline="Coiffure & soin · Rabat" color="#1E3A5F" mode="points" balance={120} />
-                <MiniBrandCard name="Épicerie Lalla" tagline="Les bons produits, près de chez vous." color="#0D5C4B" mode="stamps" filled={8} goal={8} />
+                <MiniBrandCard
+                  name="Studio Nour"
+                  tagline={copy.brand.cards.studio.tagline}
+                  color="#1E3A5F"
+                  mode="points"
+                  balance={120}
+                  labels={copy.brand.cards}
+                />
+                <MiniBrandCard
+                  name="Épicerie Lalla"
+                  tagline={copy.brand.cards.grocery.tagline}
+                  color="#0D5C4B"
+                  mode="stamps"
+                  filled={8}
+                  goal={8}
+                  labels={copy.brand.cards}
+                />
               </div>
             </div>
           </div>
@@ -548,37 +508,27 @@ export default async function LandingPage() {
         <section id="tarifs" className="scroll-mt-28 bg-surface/70 py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5">
             <div className="mx-auto max-w-2xl text-center">
-              <p className="eyebrow">Tarifs</p>
+              <p className="eyebrow">{copy.pricing.eyebrow}</p>
               <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-[-0.015em] text-ink sm:text-[2.75rem]">
-                Gratuit pour commencer.
+                {copy.pricing.titleLine1}
                 <br />
-                Pro quand le comptoir est plein.
+                {copy.pricing.titleLine2}
               </h2>
-              <p className="mt-4 text-[16px] leading-7 text-muted">
-                Tant que vous avez moins de 30 clients, vous ne payez rien. Pas d&apos;essai qui
-                expire, pas de carte bancaire pour démarrer.
-              </p>
+              <p className="mt-4 text-[16px] leading-7 text-muted">{copy.pricing.body}</p>
             </div>
 
             <div className="mx-auto mt-12 grid max-w-4xl items-stretch gap-5 md:grid-cols-2">
               <article className="card flex flex-col p-7 sm:p-8">
-                <p className="text-sm font-semibold text-accent">Gratuit</p>
+                <p className="text-sm font-semibold text-accent">{copy.pricing.free.name}</p>
                 <div className="mt-4 flex items-end gap-1.5">
-                  <span className="font-display text-5xl leading-none font-semibold text-ink">0</span>
-                  <span className="pb-1 text-sm font-medium text-muted">MAD / mois</span>
+                  <span className="font-display text-5xl leading-none font-semibold text-ink">
+                    {copy.pricing.free.price}
+                  </span>
+                  <span className="pb-1 text-sm font-medium text-muted">{copy.pricing.free.period}</span>
                 </div>
-                <p className="mt-3 text-sm leading-6 text-muted">
-                  Pour lancer votre programme et voir vos clients revenir.
-                </p>
+                <p className="mt-3 text-sm leading-6 text-muted">{copy.pricing.free.body}</p>
                 <ul className="mt-6 space-y-3 text-sm text-ink">
-                  {[
-                    "Jusqu'à 30 clients actifs",
-                    "1 point de vente",
-                    "Carte web + QR à imprimer",
-                    "Tampons ou points, récompenses illimitées",
-                    "Jusqu'à 3 caissiers",
-                    "Tableau de bord et export sans e-mail",
-                  ].map((item) => (
+                  {copy.pricing.free.features.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check size={16} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.5} aria-hidden />
                       {item}
@@ -586,7 +536,7 @@ export default async function LandingPage() {
                   ))}
                 </ul>
                 <Link href="/signup" className="btn btn-secondary btn-lg mt-8 w-full">
-                  Créer mon programme
+                  {copy.pricing.free.cta}
                 </Link>
               </article>
 
@@ -594,27 +544,21 @@ export default async function LandingPage() {
                 <div className="bg-zellige pointer-events-none absolute inset-0 opacity-60" aria-hidden />
                 <div className="relative flex flex-1 flex-col">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-saffron">Jaiza Pro</p>
+                    <p className="text-sm font-semibold text-saffron">{copy.pricing.pro.name}</p>
                     <span className="rounded-full bg-saffron px-2.5 py-1 text-[11px] font-semibold text-saffron-ink">
-                      Sans limite de clients
+                      {copy.pricing.pro.badge}
                     </span>
                   </div>
                   <div className="mt-4 flex items-end gap-1.5">
-                    <span className="font-display text-5xl leading-none font-semibold">249</span>
-                    <span className="pb-1 text-sm font-medium text-white/80">MAD / mois</span>
+                    <span className="font-display text-5xl leading-none font-semibold">
+                      {copy.pricing.pro.price}
+                    </span>
+                    <span className="pb-1 text-sm font-medium text-white/80">{copy.pricing.pro.period}</span>
                   </div>
-                  <p className="mt-1.5 text-[13px] text-white/80">ou 2 490 MAD / an — deux mois offerts</p>
-                  <p className="mt-3 text-sm leading-6 text-white/85">
-                    Pour les commerces où le comptoir ne désemplit pas.
-                  </p>
+                  <p className="mt-1.5 text-[13px] text-white/80">{copy.pricing.pro.yearly}</p>
+                  <p className="mt-3 text-sm leading-6 text-white/85">{copy.pricing.pro.body}</p>
                   <ul className="mt-6 space-y-3 text-sm text-white">
-                    {[
-                      "Clients illimités",
-                      "Tout le plan Gratuit",
-                      "Caissiers illimités",
-                      "Export CSV de vos clients",
-                      "Récompenses et marque personnalisées",
-                    ].map((item) => (
+                    {copy.pricing.pro.features.map((item) => (
                       <li key={item} className="flex items-start gap-2.5">
                         <Check size={16} className="mt-0.5 shrink-0 text-saffron" strokeWidth={2.5} aria-hidden />
                         {item}
@@ -623,11 +567,9 @@ export default async function LandingPage() {
                   </ul>
                   <div className="relative mt-8">
                     <Link href="/login" className="btn btn-saffron btn-lg w-full">
-                      Passer à Pro dans la démo
+                      {copy.pricing.pro.cta}
                     </Link>
-                    <p className="mt-3 text-center text-[12px] text-white/70">
-                      Paiement simulé : aucune carte bancaire demandée dans cette démo.
-                    </p>
+                    <p className="mt-3 text-center text-[12px] text-white/70">{copy.pricing.pro.note}</p>
                   </div>
                 </div>
               </article>
@@ -639,24 +581,25 @@ export default async function LandingPage() {
         <section id="faq" className="scroll-mt-28 py-20 sm:py-24">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[0.75fr_1.25fr]">
             <div>
-              <p className="eyebrow">Questions fréquentes</p>
+              <p className="eyebrow">{copy.faq.eyebrow}</p>
               <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-[-0.015em] text-ink sm:text-[2.5rem]">
-                Ce qu&apos;on nous demande au comptoir.
+                {copy.faq.title}
               </h2>
-              <p className="mt-4 text-[15px] leading-7 text-muted">
-                Une autre question ? La démo répond en direct : créez un programme, scannez une carte,
-                regardez les chiffres bouger.
-              </p>
+              <p className="mt-4 text-[15px] leading-7 text-muted">{copy.faq.body}</p>
               <form action={loginDemoAction} className="mt-6">
-                <SubmitButton variant="secondary" pendingText="Ouverture…" icon={<QrCode size={16} aria-hidden />}>
-                  Ouvrir la démo
+                <SubmitButton
+                  variant="secondary"
+                  pendingText={copy.faq.demoPending}
+                  icon={<QrCode size={16} aria-hidden />}
+                >
+                  {copy.faq.demo}
                 </SubmitButton>
               </form>
             </div>
             <div className="divide-y divide-line rounded-3xl border border-line bg-surface px-6 shadow-card sm:px-8">
-              {FAQ_ITEMS.map((item) => (
+              {copy.faq.items.map((item) => (
                 <details key={item.q} className="group py-1">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-[16px] font-semibold text-ink">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-start text-[16px] font-semibold text-ink">
                     {item.q}
                     <Plus
                       size={18}
@@ -680,20 +623,22 @@ export default async function LandingPage() {
                   جائزة
                 </p>
                 <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-[-0.015em] sm:text-5xl">
-                  Votre prochaine récompense se prépare au comptoir.
+                  {copy.cta.title}
                 </h2>
-                <p className="mx-auto mt-5 max-w-xl text-[16px] leading-7 text-white/85">
-                  Créez votre programme en cinq minutes, ou entrez directement dans la démo et
-                  tamponnez une visite pour voir la carte réagir.
-                </p>
+                <p className="mx-auto mt-5 max-w-xl text-[16px] leading-7 text-white/85">{copy.cta.body}</p>
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                   <Link href="/signup" className="btn btn-saffron btn-lg">
-                    Créer mon programme
-                    <ArrowRight size={18} aria-hidden />
+                    {copy.cta.signup}
+                    <ArrowRight size={18} className="rtl:-scale-x-100" aria-hidden />
                   </Link>
                   <form action={loginDemoAction}>
-                    <SubmitButton variant="on-brand" size="lg" pendingText="Ouverture…" icon={<Play size={17} aria-hidden />}>
-                      Essayer la démo
+                    <SubmitButton
+                      variant="on-brand"
+                      size="lg"
+                      pendingText={copy.cta.demoPending}
+                      icon={<Play size={17} aria-hidden />}
+                    >
+                      {copy.cta.demo}
                     </SubmitButton>
                   </form>
                 </div>
@@ -708,65 +653,62 @@ export default async function LandingPage() {
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <JaizaLogo href="/" size={34} />
-            <p className="mt-4 max-w-sm text-sm leading-6 text-muted">
-              La carte de fidélité des commerces de proximité au Maroc. Chaque visite a sa
-              récompense — et votre comptoir, enfin, sait qui revient.
-            </p>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-muted">{copy.footer.about}</p>
             <p className="mt-3 font-arabic text-sm text-muted" lang="ar" dir="rtl">
               جائزة · كل زيارة عندها جائزتها
             </p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-ink">Produit</p>
+            <p className="text-sm font-semibold text-ink">{copy.footer.productTitle}</p>
             <ul className="mt-4 space-y-2.5 text-sm text-muted">
               <li>
                 <a href="#comment" className="transition hover:text-ink">
-                  Comment ça marche
+                  {copy.footer.product.how}
                 </a>
               </li>
               <li>
                 <a href="#fonctionnalites" className="transition hover:text-ink">
-                  Fonctionnalités
+                  {copy.footer.product.features}
                 </a>
               </li>
               <li>
                 <a href="#tarifs" className="transition hover:text-ink">
-                  Tarifs
+                  {copy.footer.product.pricing}
                 </a>
               </li>
               <li>
                 <Link href="/login" className="transition hover:text-ink">
-                  Espace commerçant
+                  {copy.footer.product.merchantSpace}
                 </Link>
               </li>
               <li>
                 <Link href="/signup" className="transition hover:text-ink">
-                  Créer mon programme
+                  {copy.footer.product.signup}
                 </Link>
               </li>
             </ul>
           </div>
           <div>
-            <p className="text-sm font-semibold text-ink">Informations</p>
+            <p className="text-sm font-semibold text-ink">{copy.footer.infoTitle}</p>
             <ul className="mt-4 space-y-2.5 text-sm text-muted">
               <li>
                 <Link href="/conditions" className="transition hover:text-ink">
-                  Conditions d&apos;utilisation
+                  {copy.footer.info.conditions}
                 </Link>
               </li>
               <li>
                 <Link href="/confidentialite" className="transition hover:text-ink">
-                  Confidentialité & données
+                  {copy.footer.info.privacy}
                 </Link>
               </li>
               <li>
                 <Link href="/mentions-legales" className="transition hover:text-ink">
-                  Mentions légales
+                  {copy.footer.info.notice}
                 </Link>
               </li>
               <li>
                 <Link href="/j/cafe-zellige" className="transition hover:text-ink">
-                  Exemple de page client
+                  {copy.footer.info.joinExample}
                 </Link>
               </li>
             </ul>
@@ -774,11 +716,8 @@ export default async function LandingPage() {
         </div>
         <div className="border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-5 text-[12px] leading-5 text-muted sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 Jaiza. Tous droits réservés.</p>
-            <p className="max-w-2xl sm:text-right">
-              Projet portfolio — démonstration. Paiements, e-mails et Google Wallet sont simulés ou
-              désactivés ; aucune carte bancaire n&apos;est demandée.
-            </p>
+            <p>{copy.footer.copyright}</p>
+            <p className="max-w-2xl sm:text-end">{copy.footer.disclaimer}</p>
           </div>
         </div>
       </footer>

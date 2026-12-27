@@ -9,24 +9,22 @@ import { Alert } from "@/components/ui/alert";
 import { emptyFormState, fieldError } from "@/lib/action-state";
 import { BRAND_PRESETS, isHexColor, isValidBrandColor, type BrandPreset } from "@/lib/brand";
 import { CATEGORIES, CITIES, STAMP_GOAL_MAX, STAMP_GOAL_MIN } from "@/lib/constants";
-
-const TAGLINE_SUGGESTIONS = [
-  "Le café qui vous connaît.",
-  "Votre pause préférée, à deux pas.",
-  "Les bons produits, près de chez vous.",
-];
+import { useI18n } from "@/lib/i18n/provider";
 
 export function OnboardingForm({ userName, memberSince }: { userName: string; memberSince: number }) {
   const [state, formAction] = useActionState(completeOnboardingAction, emptyFormState);
+  const { locale, t } = useI18n();
+  const copy = t.onboarding;
+  const m = copy.form;
 
   const [businessName, setBusinessName] = useState("");
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [city, setCity] = useState<string>(CITIES[0]);
-  const [locationName, setLocationName] = useState("Comptoir principal");
+  const [locationName, setLocationName] = useState(copy.defaults.locationName);
   const [mode, setMode] = useState<"stamps" | "points">("stamps");
   const [creditAmount, setCreditAmount] = useState("1");
   const [stampGoal, setStampGoal] = useState("8");
-  const [rewardTitle, setRewardTitle] = useState("Boisson offerte");
+  const [rewardTitle, setRewardTitle] = useState(copy.defaults.rewardTitle);
   const [rewardCost, setRewardCost] = useState("8");
   const [brandColor, setBrandColor] = useState("#0D5C4B");
   const [tagline, setTagline] = useState("");
@@ -45,14 +43,11 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
       {/* ---------------- Form ---------------- */}
       <form action={formAction} className="space-y-6" noValidate>
         <div>
-          <p className="eyebrow">Bienvenue {userName.split(" ")[0]}</p>
+          <p className="eyebrow">{m.eyebrow(userName.split(" ")[0])}</p>
           <h1 className="mt-3 font-display text-4xl leading-[1.08] font-semibold tracking-[-0.018em] text-ink sm:text-[2.65rem]">
-            Posons votre programme de fidélité.
+            {m.title}
           </h1>
-          <p className="mt-3 max-w-xl text-[15px] leading-7 text-muted">
-            Trois minutes suffisent. Vous pourrez tout modifier ensuite depuis votre espace : les
-            récompenses, le rythme, la couleur de la carte.
-          </p>
+          <p className="mt-3 max-w-xl text-[15px] leading-7 text-muted">{m.body}</p>
         </div>
 
         {state.error ? <Alert tone="error">{state.error}</Alert> : null}
@@ -63,13 +58,13 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint-soft text-sm font-bold text-accent">
               1
             </span>
-            <h2 className="text-lg font-semibold text-ink">Votre commerce</h2>
+            <h2 className="text-lg font-semibold text-ink">{m.store.title}</h2>
           </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="label" htmlFor="businessName">
-                Nom du commerce
+                {m.store.nameLabel}
               </label>
               <input
                 id="businessName"
@@ -79,20 +74,20 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                 maxLength={80}
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="Ex. Café Zellige"
+                placeholder={m.store.namePlaceholder}
                 aria-invalid={fieldError(state, "businessName") ? true : undefined}
                 className={`input ${fieldError(state, "businessName") ? "input-error" : ""}`}
               />
               {fieldError(state, "businessName") ? (
                 <p className="field-error">{fieldError(state, "businessName")}</p>
               ) : (
-                <p className="hint">C&apos;est le nom que verront vos clients sur leur carte.</p>
+                <p className="hint">{m.store.nameHint}</p>
               )}
             </div>
 
             <div>
               <label className="label" htmlFor="category">
-                Catégorie
+                {m.store.categoryLabel}
               </label>
               <select
                 id="category"
@@ -114,7 +109,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
 
             <div>
               <label className="label" htmlFor="city">
-                Ville
+                {m.store.cityLabel}
               </label>
               <select id="city" name="city" value={city} onChange={(e) => setCity(e.target.value)} className="input">
                 {CITIES.map((c) => (
@@ -128,7 +123,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
 
             <div className="sm:col-span-2">
               <label className="label" htmlFor="locationName">
-                Nom du point de vente
+                {m.store.locationLabel}
               </label>
               <input
                 id="locationName"
@@ -137,13 +132,13 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                 maxLength={80}
                 value={locationName}
                 onChange={(e) => setLocationName(e.target.value)}
-                placeholder="Ex. Café Zellige — Gauthier"
+                placeholder={m.store.locationPlaceholder}
                 className={`input ${fieldError(state, "locationName") ? "input-error" : ""}`}
               />
               {fieldError(state, "locationName") ? (
                 <p className="field-error">{fieldError(state, "locationName")}</p>
               ) : (
-                <p className="hint">Utile si vous avez plusieurs comptoirs. Un seul est proposé dans la démo.</p>
+                <p className="hint">{m.store.locationHint}</p>
               )}
             </div>
           </div>
@@ -155,12 +150,12 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint-soft text-sm font-bold text-accent">
               2
             </span>
-            <h2 className="text-lg font-semibold text-ink">Votre programme</h2>
+            <h2 className="text-lg font-semibold text-ink">{m.program.title}</h2>
           </div>
 
           <div className="mt-5">
-            <span className="label">Mode de fidélité</span>
-            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Mode de fidélité">
+            <span className="label">{m.program.modeLabel}</span>
+            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={m.program.modeLabel}>
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition ${
                   isStamps ? "border-accent bg-mint-mist" : "border-line bg-surface hover:border-line-strong/50"
@@ -180,10 +175,10 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                 <span>
                   <span className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <Stamp size={16} className="text-accent" aria-hidden />
-                    Tampons
+                    {m.program.stampsTitle}
                   </span>
                   <span className="mt-1 block text-[13px] leading-5 text-muted">
-                    Un tampon par visite, une carte à 8 cases. Simple et visuel.
+                    {m.program.stampsBody}
                   </span>
                 </span>
               </label>
@@ -207,10 +202,10 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                 <span>
                   <span className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <Coins size={16} className="text-accent" aria-hidden />
-                    Points
+                    {m.program.pointsTitle}
                   </span>
                   <span className="mt-1 block text-[13px] leading-5 text-muted">
-                    Un nombre de points libre par visite (ex. 10 points), des récompenses à 100, 250…
+                    {m.program.pointsBody}
                   </span>
                 </span>
               </label>
@@ -220,7 +215,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="creditAmount">
-                {isStamps ? "Tampons par visite" : "Points par visite"}
+                {isStamps ? m.program.creditStampsLabel : m.program.creditPointsLabel}
               </label>
               <input
                 id="creditAmount"
@@ -238,13 +233,15 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
               {fieldError(state, "creditAmount") ? (
                 <p className="field-error">{fieldError(state, "creditAmount")}</p>
               ) : (
-                <p className="hint">{isStamps ? "1 est le plus courant." : "Ex. 10 points par passage."}</p>
+                <p className="hint">
+                  {isStamps ? m.program.creditStampsHint : m.program.creditPointsHint}
+                </p>
               )}
             </div>
 
             <div>
               <label className="label" htmlFor="stampGoal">
-                Cases sur la carte
+                {m.program.stampGoalLabel}
               </label>
               <select
                 id="stampGoal"
@@ -258,20 +255,20 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
               >
                 {Array.from({ length: STAMP_GOAL_MAX - STAMP_GOAL_MIN + 1 }, (_, i) => STAMP_GOAL_MIN + i).map((n) => (
                   <option key={n} value={n}>
-                    {n} cases
+                    {m.program.casesOption(n)}
                   </option>
                 ))}
               </select>
               {fieldError(state, "stampGoal") ? (
                 <p className="field-error">{fieldError(state, "stampGoal")}</p>
               ) : (
-                <p className="hint">Le nombre de tampons dessinés sur la carte.</p>
+                <p className="hint">{m.program.stampGoalHint}</p>
               )}
             </div>
 
             <div>
               <label className="label" htmlFor="rewardTitle">
-                Première récompense
+                {m.program.rewardTitleLabel}
               </label>
               <input
                 id="rewardTitle"
@@ -281,7 +278,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                 maxLength={60}
                 value={rewardTitle}
                 onChange={(e) => setRewardTitle(e.target.value)}
-                placeholder="Ex. Café offert"
+                placeholder={m.program.rewardTitlePlaceholder}
                 aria-invalid={fieldError(state, "rewardTitle") ? true : undefined}
                 className={`input ${fieldError(state, "rewardTitle") ? "input-error" : ""}`}
               />
@@ -292,7 +289,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
 
             <div>
               <label className="label" htmlFor="rewardCost">
-                Coût de la récompense
+                {m.program.rewardCostLabel}
               </label>
               <div className="relative">
                 <input
@@ -306,16 +303,16 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                   value={rewardCost}
                   onChange={(e) => setRewardCost(e.target.value)}
                   aria-invalid={fieldError(state, "rewardCost") ? true : undefined}
-                  className={`input pr-20 ${fieldError(state, "rewardCost") ? "input-error" : ""}`}
+                  className={`input pe-20 ${fieldError(state, "rewardCost") ? "input-error" : ""}`}
                 />
-                <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[13px] text-muted">
-                  {isStamps ? "tampons" : "points"}
+                <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[13px] text-muted">
+                  {isStamps ? m.program.rewardCostStamps : m.program.rewardCostPoints}
                 </span>
               </div>
               {fieldError(state, "rewardCost") ? (
                 <p className="field-error">{fieldError(state, "rewardCost")}</p>
               ) : (
-                <p className="hint">Vous pourrez ajouter d&apos;autres paliers ensuite.</p>
+                <p className="hint">{m.program.rewardCostHint}</p>
               )}
             </div>
           </div>
@@ -327,11 +324,11 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint-soft text-sm font-bold text-accent">
               3
             </span>
-            <h2 className="text-lg font-semibold text-ink">Votre carte</h2>
+            <h2 className="text-lg font-semibold text-ink">{m.card.title}</h2>
           </div>
 
           <div className="mt-5">
-            <span className="label">Couleur de la carte</span>
+            <span className="label">{m.card.colorLabel}</span>
             <div className="flex flex-wrap items-center gap-2.5">
               {BRAND_PRESETS.map((preset) => {
                 const active = brandColor.toUpperCase() === preset.hex;
@@ -341,7 +338,7 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                     type="button"
                     onClick={() => pickPreset(preset)}
                     title={preset.name}
-                    aria-label={`Couleur ${preset.name}`}
+                    aria-label={m.card.presetAria(preset.name)}
                     aria-pressed={active}
                     className={`relative h-10 w-10 cursor-pointer rounded-full shadow-sm transition ${
                       active ? "ring-2 ring-ink ring-offset-2 ring-offset-surface" : "ring-1 ring-black/10 hover:scale-105"
@@ -354,13 +351,13 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
                   </button>
                 );
               })}
-              <label className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-ivory py-1.5 pr-3.5 pl-1.5 text-[13px] font-medium text-ink">
+              <label className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-ivory py-1.5 pe-3.5 ps-1.5 text-[13px] font-medium text-ink">
                 <input
                   type="color"
                   value={isHexColor(brandColor) ? brandColor : "#0D5C4B"}
                   onChange={(e) => setBrandColor(e.target.value.toUpperCase())}
                   className="h-7 w-7 cursor-pointer rounded-full border-0 bg-transparent p-0"
-                  aria-label="Couleur personnalisée"
+                  aria-label={m.card.customColorAria}
                 />
                 <span className="mono text-[12px]">{brandColor.toUpperCase()}</span>
               </label>
@@ -369,17 +366,15 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
             {fieldError(state, "brandColor") ? (
               <p className="field-error">{fieldError(state, "brandColor")}</p>
             ) : !colorValid ? (
-              <p className="field-error">
-                Cette teinte manque de contraste avec le texte blanc. Choisissez une couleur plus foncée.
-              </p>
+              <p className="field-error">{m.card.contrastError}</p>
             ) : (
-              <p className="hint">Le texte de la carte reste blanc : la couleur doit être assez foncée (contraste 4,5:1).</p>
+              <p className="hint">{m.card.colorHint}</p>
             )}
           </div>
 
           <div className="mt-5">
             <label className="label" htmlFor="tagline">
-              Phrase d&apos;accueil <span className="font-normal text-muted">(facultatif)</span>
+              {m.card.taglineLabel} <span className="font-normal text-muted">{m.card.optional}</span>
             </label>
             <input
               id="tagline"
@@ -388,11 +383,11 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
               maxLength={80}
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
-              placeholder="Le café qui vous connaît."
+              placeholder={m.card.taglinePlaceholder}
               className={`input ${fieldError(state, "tagline") ? "input-error" : ""}`}
             />
             <div className="mt-2 flex flex-wrap gap-2">
-              {TAGLINE_SUGGESTIONS.map((s) => (
+              {m.card.taglineSuggestions.map((s) => (
                 <button
                   key={s}
                   type="button"
@@ -407,12 +402,10 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
         </section>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <SubmitButton size="lg" pendingText="Création du programme…" icon={<Sparkles size={17} aria-hidden />}>
-            Créer mon programme
+          <SubmitButton size="lg" pendingText={m.submitPending} icon={<Sparkles size={17} aria-hidden />}>
+            {m.submit}
           </SubmitButton>
-          <p className="text-[13px] leading-5 text-muted">
-            Gratuit jusqu&apos;à 30 clients. Aucune carte bancaire demandée.
-          </p>
+          <p className="text-[13px] leading-5 text-muted">{m.note}</p>
         </div>
       </form>
 
@@ -422,8 +415,9 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
           <div className="absolute -inset-x-5 -top-6 bottom-6 -z-10 -rotate-3 rounded-[40px] bg-mint-soft/80" aria-hidden />
           <div className="relative">
             <LoyaltyCard
-              eyebrow="Aperçu en direct"
-              merchantName={businessName.trim() || "Votre commerce"}
+              locale={locale}
+              eyebrow={copy.preview.eyebrow}
+              merchantName={businessName.trim() || copy.preview.merchantFallback}
               brandColor={colorValid ? brandColor : "#5E574D"}
               tagline={tagline.trim() || null}
               city={city}
@@ -431,7 +425,14 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
               creditAmount={amount}
               stampGoal={goal}
               balance={previewBalance}
-              rewards={[{ id: "preview", title: rewardTitle.trim() || "Votre récompense", description: null, cost }]}
+              rewards={[
+                {
+                  id: "preview",
+                  title: rewardTitle.trim() || copy.preview.rewardFallback,
+                  description: null,
+                  cost,
+                },
+              ]}
               code="C-7K2M9Q"
               memberSince={memberSince}
             />
@@ -439,19 +440,19 @@ export function OnboardingForm({ userName, memberSince }: { userName: string; me
         </div>
 
         <div className="card mx-auto mt-8 max-w-[440px] p-5">
-          <p className="text-sm font-semibold text-ink">Ce que vos clients verront</p>
+          <p className="text-sm font-semibold text-ink">{copy.preview.listTitle}</p>
           <ul className="mt-3 space-y-2.5 text-[13px] leading-5 text-muted">
             <li className="flex gap-2.5">
               <Check size={15} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.5} aria-hidden />
-              Une carte web à leur nom, à garder en favori — sans application à installer.
+              {copy.preview.itemCard}
             </li>
             <li className="flex gap-2.5">
               <Check size={15} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.5} aria-hidden />
-              Un QR personnel à présenter au comptoir pour ajouter {isStamps ? "un tampon" : "des points"}.
+              {isStamps ? copy.preview.itemQrStamps : copy.preview.itemQrPoints}
             </li>
             <li className="flex gap-2.5">
               <Check size={15} className="mt-0.5 shrink-0 text-accent" strokeWidth={2.5} aria-hidden />
-              La progression vers « {rewardTitle.trim() || "votre récompense"} » visible à chaque visite.
+              {copy.preview.itemProgress(rewardTitle.trim() || copy.preview.rewardFallback)}
             </li>
           </ul>
         </div>

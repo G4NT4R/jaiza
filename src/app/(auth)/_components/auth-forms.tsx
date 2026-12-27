@@ -13,6 +13,7 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { SubmitButton } from "@/components/submit-button";
 import { fieldError, emptyFormState } from "@/lib/action-state";
+import { useI18n } from "@/lib/i18n/provider";
 
 const inputBase = "input";
 
@@ -33,10 +34,12 @@ function PasswordInput({
 }) {
   const [visible, setVisible] = useState(false);
   const id = useId();
+  const { t } = useI18n();
+  const copy = t.auth.password;
   return (
     <div>
       <label className="label" htmlFor={id}>
-        Mot de passe
+        {copy.label}
       </label>
       <div className="relative">
         <input
@@ -48,13 +51,13 @@ function PasswordInput({
           required
           aria-invalid={invalid || undefined}
           aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
-          className={`${inputBase} pr-11 ${invalid ? "input-error" : ""}`}
+          className={`${inputBase} pe-11 ${invalid ? "input-error" : ""}`}
         />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-          className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted transition hover:bg-ink/5 hover:text-ink"
+          aria-label={visible ? copy.hide : copy.show}
+          className="absolute top-1/2 end-2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted transition hover:bg-ink/5 hover:text-ink"
           tabIndex={-1}
         >
           {visible ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
@@ -87,22 +90,23 @@ function Divider({ children }: { children: string }) {
 
 export function LoginForm({ next, nextError }: { next?: string; nextError?: boolean }) {
   const [state, formAction] = useActionState(loginAction, emptyFormState);
+  const { t } = useI18n();
+  const copy = t.auth.login;
 
   return (
     <div>
-      <p className="eyebrow">Espace commerçant</p>
+      <p className="eyebrow">{copy.eyebrow}</p>
       <h1 className="mt-3 font-display text-[2.2rem] leading-tight font-semibold tracking-[-0.015em] text-ink">
-        Ravi de vous revoir.
+        {copy.title}
       </h1>
-      <p className="mt-2 text-[15px] leading-7 text-muted">
-        Connectez-vous pour retrouver vos clients, vos récompenses et votre scanner.
-      </p>
+      <p className="mt-2 text-[15px] leading-7 text-muted">{copy.body}</p>
 
       <div className="mt-7 space-y-4">
         {nextError ? (
           <Alert tone="warning">
-            Le compte de démonstration n&apos;est pas encore initialisé. Lancez{" "}
-            <span className="mono">npm run db:setup</span> puis réessayez.
+            {copy.demoMissingBefore}
+            <span className="mono">npm run db:setup</span>
+            {copy.demoMissingAfter}
           </Alert>
         ) : null}
         {state.error ? <Alert tone="error">{state.error}</Alert> : null}
@@ -111,25 +115,25 @@ export function LoginForm({ next, nextError }: { next?: string; nextError?: bool
           <SubmitButton
             variant="secondary"
             className="w-full"
-            pendingText="Ouverture de la démo…"
+            pendingText={copy.demoPending}
             icon={<Play size={16} aria-hidden />}
           >
-            Essayer la démo sans compte
+            {copy.demo}
           </SubmitButton>
         </form>
 
-        <Divider>ou avec votre e-mail</Divider>
+        <Divider>{copy.divider}</Divider>
 
         <form action={formAction} className="space-y-4" noValidate>
           {next ? <input type="hidden" name="next" value={next} /> : null}
           <div>
             <label className="label" htmlFor="login-email">
-              E-mail
+              {copy.emailLabel}
             </label>
             <div className="relative">
               <Mail
                 size={17}
-                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+                className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-muted"
                 aria-hidden
               />
               <input
@@ -138,8 +142,8 @@ export function LoginForm({ next, nextError }: { next?: string; nextError?: bool
                 type="email"
                 autoComplete="email"
                 required
-                placeholder="vous@votre-commerce.ma"
-                className={`${inputBase} pl-10`}
+                placeholder={copy.emailPlaceholder}
+                className={`${inputBase} ps-10`}
               />
             </div>
           </div>
@@ -148,24 +152,29 @@ export function LoginForm({ next, nextError }: { next?: string; nextError?: bool
 
           <div className="flex items-center justify-end">
             <Link href="/forgot-password" className="text-[13px] font-medium text-accent hover:underline">
-              Mot de passe oublié ?
+              {copy.forgot}
             </Link>
           </div>
 
-          <SubmitButton className="w-full" pendingText="Connexion…" icon={<ArrowRight size={17} aria-hidden />}>
-            Se connecter
+          <SubmitButton
+            className="w-full"
+            pendingText={copy.pending}
+            icon={<ArrowRight size={17} className="rtl:-scale-x-100" aria-hidden />}
+          >
+            {copy.submit}
           </SubmitButton>
         </form>
 
         <p className="text-center text-sm text-muted">
-          Pas encore de programme ?{" "}
+          {copy.noProgram}{" "}
           <Link href="/signup" className="link">
-            Créer mon programme
+            {copy.createProgram}
           </Link>
         </p>
 
         <p className="rounded-2xl bg-ivory px-4 py-3 text-center text-[13px] leading-6 text-muted ring-1 ring-line">
-          Démo : <span className="mono text-ink">demo@jaiza.app</span> ·{" "}
+          {copy.demoBoxPrefix}
+          <span className="mono text-ink">demo@jaiza.app</span> ·{" "}
           <span className="mono text-ink">demo1234</span>
         </p>
       </div>
@@ -177,32 +186,31 @@ export function LoginForm({ next, nextError }: { next?: string; nextError?: bool
 
 export function SignupForm() {
   const [state, formAction] = useActionState(signupAction, emptyFormState);
+  const { t } = useI18n();
+  const copy = t.auth.signup;
   const nameErr = fieldError(state, "name");
   const emailErr = fieldError(state, "email");
   const passwordErr = fieldError(state, "password");
 
   return (
     <div>
-      <p className="eyebrow">Nouveau programme</p>
+      <p className="eyebrow">{copy.eyebrow}</p>
       <h1 className="mt-3 font-display text-[2.2rem] leading-tight font-semibold tracking-[-0.015em] text-ink">
-        Ouvrez votre comptoir à la fidélité.
+        {copy.title}
       </h1>
-      <p className="mt-2 text-[15px] leading-7 text-muted">
-        Gratuit jusqu&apos;à 30 clients. Pas de carte bancaire, pas d&apos;engagement. Vous
-        configurez tout à l&apos;étape suivante.
-      </p>
+      <p className="mt-2 text-[15px] leading-7 text-muted">{copy.body}</p>
 
       <form action={formAction} className="mt-7 space-y-4" noValidate>
         {state.error ? <Alert tone="error">{state.error}</Alert> : null}
 
         <div>
           <label className="label" htmlFor="signup-name">
-            Votre nom
+            {copy.nameLabel}
           </label>
           <div className="relative">
             <UserRound
               size={17}
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-muted"
               aria-hidden
             />
             <input
@@ -211,9 +219,9 @@ export function SignupForm() {
               type="text"
               autoComplete="name"
               required
-              placeholder="Yassine El Amrani"
+              placeholder={copy.namePlaceholder}
               aria-invalid={nameErr ? true : undefined}
-              className={`${inputBase} pl-10 ${nameErr ? "input-error" : ""}`}
+              className={`${inputBase} ps-10 ${nameErr ? "input-error" : ""}`}
             />
           </div>
           {nameErr ? <p className="field-error">{nameErr}</p> : null}
@@ -221,12 +229,12 @@ export function SignupForm() {
 
         <div>
           <label className="label" htmlFor="signup-email">
-            E-mail professionnel
+            {copy.emailLabel}
           </label>
           <div className="relative">
             <Mail
               size={17}
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-muted"
               aria-hidden
             />
             <input
@@ -235,9 +243,9 @@ export function SignupForm() {
               type="email"
               autoComplete="email"
               required
-              placeholder="vous@votre-commerce.ma"
+              placeholder={copy.emailPlaceholder}
               aria-invalid={emailErr ? true : undefined}
-              className={`${inputBase} pl-10 ${emailErr ? "input-error" : ""}`}
+              className={`${inputBase} ps-10 ${emailErr ? "input-error" : ""}`}
             />
           </div>
           {emailErr ? <p className="field-error">{emailErr}</p> : null}
@@ -248,29 +256,33 @@ export function SignupForm() {
           autoComplete="new-password"
           invalid={Boolean(passwordErr)}
           error={passwordErr}
-          hint="8 caractères minimum, avec au moins une lettre et un chiffre."
+          hint={copy.passwordHint}
         />
 
-        <SubmitButton className="w-full" pendingText="Création du compte…" icon={<ArrowRight size={17} aria-hidden />}>
-          Créer mon compte
+        <SubmitButton
+          className="w-full"
+          pendingText={copy.pending}
+          icon={<ArrowRight size={17} className="rtl:-scale-x-100" aria-hidden />}
+        >
+          {copy.submit}
         </SubmitButton>
 
         <p className="text-center text-[12px] leading-5 text-muted">
-          En créant un compte, vous acceptez les{" "}
+          {copy.legalBefore}
           <Link href="/conditions" className="link">
-            conditions d&apos;utilisation
-          </Link>{" "}
-          et la{" "}
-          <Link href="/confidentialite" className="link">
-            politique de confidentialité
+            {copy.legalTerms}
           </Link>
-          .
+          {copy.legalMiddle}
+          <Link href="/confidentialite" className="link">
+            {copy.legalPrivacy}
+          </Link>
+          {copy.legalAfter}
         </p>
 
         <p className="text-center text-sm text-muted">
-          Déjà un compte ?{" "}
+          {copy.already}{" "}
           <Link href="/login" className="link">
-            Se connecter
+            {copy.login}
           </Link>
         </p>
       </form>
@@ -282,6 +294,8 @@ export function SignupForm() {
 
 export function ForgotForm() {
   const [state, formAction] = useActionState(requestPasswordResetAction, emptyFormState);
+  const { t } = useI18n();
+  const copy = t.auth.forgot;
   const emailErr = fieldError(state, "email");
 
   return (
@@ -290,11 +304,9 @@ export function ForgotForm() {
         <KeyRound size={22} aria-hidden />
       </span>
       <h1 className="mt-5 font-display text-[2.1rem] leading-tight font-semibold tracking-[-0.015em] text-ink">
-        Mot de passe oublié ?
+        {copy.title}
       </h1>
-      <p className="mt-2 text-[15px] leading-7 text-muted">
-        Entrez votre e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.
-      </p>
+      <p className="mt-2 text-[15px] leading-7 text-muted">{copy.body}</p>
 
       <form action={formAction} className="mt-7 space-y-4" noValidate>
         {state.ok ? (
@@ -302,7 +314,7 @@ export function ForgotForm() {
             <p>{state.message}</p>
             {state.data?.resetPath ? (
               <Link href={state.data.resetPath} className="btn btn-primary btn-sm mt-3">
-                Ouvrir le lien de réinitialisation
+                {copy.openReset}
               </Link>
             ) : null}
           </Alert>
@@ -311,12 +323,12 @@ export function ForgotForm() {
 
         <div>
           <label className="label" htmlFor="forgot-email">
-            E-mail
+            {copy.emailLabel}
           </label>
           <div className="relative">
             <Mail
               size={17}
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-muted"
               aria-hidden
             />
             <input
@@ -325,21 +337,21 @@ export function ForgotForm() {
               type="email"
               autoComplete="email"
               required
-              placeholder="vous@votre-commerce.ma"
+              placeholder={copy.emailPlaceholder}
               aria-invalid={emailErr ? true : undefined}
-              className={`${inputBase} pl-10 ${emailErr ? "input-error" : ""}`}
+              className={`${inputBase} ps-10 ${emailErr ? "input-error" : ""}`}
             />
           </div>
           {emailErr ? <p className="field-error">{emailErr}</p> : null}
         </div>
 
-        <SubmitButton className="w-full" pendingText="Envoi…">
-          Envoyer le lien
+        <SubmitButton className="w-full" pendingText={copy.pending}>
+          {copy.submit}
         </SubmitButton>
 
         <p className="text-center text-sm text-muted">
           <Link href="/login" className="link">
-            Retour à la connexion
+            {copy.back}
           </Link>
         </p>
       </form>
@@ -351,6 +363,8 @@ export function ForgotForm() {
 
 export function ResetForm({ token }: { token: string }) {
   const [state, formAction] = useActionState(resetPasswordAction, emptyFormState);
+  const { t } = useI18n();
+  const copy = t.auth.reset;
   const passwordErr = fieldError(state, "password");
   const confirmErr = fieldError(state, "confirm");
 
@@ -360,11 +374,9 @@ export function ResetForm({ token }: { token: string }) {
         <KeyRound size={22} aria-hidden />
       </span>
       <h1 className="mt-5 font-display text-[2.1rem] leading-tight font-semibold tracking-[-0.015em] text-ink">
-        Nouveau mot de passe
+        {copy.title}
       </h1>
-      <p className="mt-2 text-[15px] leading-7 text-muted">
-        Choisissez un mot de passe solide. Vos autres appareils seront déconnectés.
-      </p>
+      <p className="mt-2 text-[15px] leading-7 text-muted">{copy.body}</p>
 
       <form action={formAction} className="mt-7 space-y-4" noValidate>
         <input type="hidden" name="token" value={token} />
@@ -375,12 +387,12 @@ export function ResetForm({ token }: { token: string }) {
           autoComplete="new-password"
           invalid={Boolean(passwordErr)}
           error={passwordErr}
-          hint="8 caractères minimum, avec au moins une lettre et un chiffre."
+          hint={copy.passwordHint}
         />
 
         <div>
           <label className="label" htmlFor="reset-confirm">
-            Confirmer le mot de passe
+            {copy.confirmLabel}
           </label>
           <input
             id="reset-confirm"
@@ -395,13 +407,13 @@ export function ResetForm({ token }: { token: string }) {
           {confirmErr ? <p className="field-error">{confirmErr}</p> : null}
         </div>
 
-        <SubmitButton className="w-full" pendingText="Enregistrement…">
-          Changer mon mot de passe
+        <SubmitButton className="w-full" pendingText={copy.pending}>
+          {copy.submit}
         </SubmitButton>
 
         <p className="text-center text-sm text-muted">
           <Link href="/forgot-password" className="link">
-            Demander un nouveau lien
+            {copy.requestNew}
           </Link>
         </p>
       </form>

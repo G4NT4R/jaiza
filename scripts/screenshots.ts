@@ -204,6 +204,15 @@ async function main() {
     await cashier.getByRole("button", { name: "Rechercher" }).click();
     await cashier.getByTestId("terminal-code").waitFor();
     await capture(cashier, "12-cashier-terminal.png");
+
+    // Same device terminal in Arabic (RTL).
+    await cashierContext.addCookies([{ name: "jaiza-locale", value: "ar", url: BASE }]);
+    await open(cashier, "/cashier");
+    await cashier.getByRole("heading", { name: "تسجيل زيارة" }).waitFor();
+    await cashier.locator("#terminal-code").fill(SEEDED_CLIENT);
+    await cashier.getByRole("button", { name: "ابحث" }).click();
+    await cashier.getByTestId("terminal-code").waitFor();
+    await capture(cashier, "33-arabic-cashier.png");
     await cashierContext.close();
 
     /* ----------------------------- Join → web card --------------------------- */
@@ -220,6 +229,25 @@ async function main() {
     const cardUrl = publicPage.url();
     await capture(publicPage, "14-card.png");
     await publicContext.close();
+
+    /* --------------------------- Arabic RTL (public) ------------------------- */
+    const arabicPublicContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      locale: "fr-FR",
+      timezoneId: "Africa/Casablanca",
+    });
+    const arabicPublic = await arabicPublicContext.newPage();
+    arabicPublic.setDefaultTimeout(30_000);
+    await arabicPublicContext.addCookies([{ name: "jaiza-locale", value: "ar", url: BASE }]);
+
+    await open(arabicPublic, "/");
+    await arabicPublic.getByRole("heading", { level: 1 }).waitFor();
+    await capture(arabicPublic, "31-arabic-landing.png");
+
+    await arabicPublic.goto(cardUrl, { waitUntil: "load", timeout: 60_000 });
+    await arabicPublic.getByText("مرحباً! بطاقتك جاهزة.").waitFor();
+    await capture(arabicPublic, "32-arabic-card.png");
+    await arabicPublicContext.close();
 
     /* --------------------------------- Mobile -------------------------------- */
     const mobileContext = await browser.newContext({
@@ -255,6 +283,10 @@ async function main() {
     await open(mobile, "/dashboard");
     await mobile.getByRole("heading", { name: "جاهزون للمكافأة" }).waitFor();
     await capture(mobile, "30-mobile-arabic-dashboard.png");
+
+    await open(mobile, "/");
+    await mobile.getByRole("heading", { level: 1 }).waitFor();
+    await capture(mobile, "34-mobile-arabic-landing.png");
     await mobileContext.close();
 
     /* -------------------------------- Dark mode ------------------------------ */

@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { getI18n } from "@/lib/i18n/server";
 import { LoginForm } from "../_components/auth-forms";
 
-export const metadata: Metadata = {
-  title: "Connexion",
-  description: "Connectez-vous à votre espace commerçant Jaiza.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: t.auth.meta.login.title,
+    description: t.auth.meta.login.description,
+  };
+}
 
 function safeNext(value: string | string[] | undefined): string | undefined {
   const next = Array.isArray(value) ? value[0] : value;

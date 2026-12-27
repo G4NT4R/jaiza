@@ -4,19 +4,18 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Spinner } from "@/components/submit-button";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function CashierLogoutButton() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const { t } = useI18n();
+  const copy = t.cashier.logout;
 
   async function logout() {
     if (busy) return;
-    if (
-      !window.confirm(
-        "Se déconnecter de cet appareil ? Il faudra un nouveau lien du responsable pour le réutiliser.",
-      )
-    ) {
+    if (!window.confirm(copy.confirm)) {
       return;
     }
     setBusy(true);
@@ -46,11 +45,11 @@ export function CashierLogoutButton() {
         className="btn btn-secondary btn-sm"
       >
         {busy ? <Spinner size={14} /> : <LogOut size={14} aria-hidden />}
-        {busy ? "Déconnexion…" : "Se déconnecter"}
+        {busy ? copy.pending : copy.button}
       </button>
       {error ? (
         <p className="text-[11px] text-danger" role="alert">
-          Échec de la déconnexion. Réessayez.
+          {copy.error}
         </p>
       ) : null}
     </div>

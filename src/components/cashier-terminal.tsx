@@ -27,7 +27,8 @@ import { StampGrid } from "@/components/loyalty-card";
 import { Spinner } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { normalizeHex } from "@/lib/brand";
-import { formatRelative, unitLabel } from "@/lib/format";
+import { formatRelative, intlLocale, unitLabel } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/provider";
 import type { ClientSnapshot } from "@/lib/loyalty";
 import {
   appendOfflineOp,
@@ -105,13 +106,11 @@ export function CashierTerminal({
   stampGoal,
   rewards,
 }: TerminalProps) {
+  const { locale, t } = useI18n();
+  const m = t.cashier.terminal;
   const color = normalizeHex(brandColor);
   const isStamps = mode === "stamps";
-  const creditUnit = isStamps
-    ? creditAmount > 1
-      ? "tampons"
-      : "tampon"
-    : "points";
+  const creditUnit = unitLabel(mode, creditAmount, locale);
 
   const [codeInput, setCodeInput] = useState("");
   const [client, setClientState] = useState<ClientSnapshot | null>(null);
@@ -179,7 +178,7 @@ export function CashierTerminal({
       if (busyRef.current) return;
       const code = normalizeManual(rawCode);
       if (code.length < 4) {
-        setFlash({ tone: "error", text: "Saisissez le code inscrit sur la carte (ex. C-7K2M9Q)." });
+        setFlash({ tone: "error", text: m.lookup.shortCode });
         return;
       }
       busyRef.current = true;
@@ -200,8 +199,8 @@ export function CashierTerminal({
             tone: "error",
             text:
               response.status === 401
-                ? "Votre session a expiré. Reconnectez-vous pour continuer."
-                : apiErrorText(json, "Impossible de rechercher cette carte."),
+                ? m.lookup.sessionExpired
+                : apiErrorText(json, m.lookup.fallback),
           });
           return;
         }
@@ -210,21 +209,21 @@ export function CashierTerminal({
         setCodeInput(found.code);
         setFlash(
           source === "scan"
-            ? { tone: "success", text: `Carte ${found.code} scannée.` }
+            ? { tone: "success", text: m.lookup.scanned(found.code) }
             : null,
         );
       } catch {
         setClient(null);
         setFlash({
           tone: "error",
-          text: "Connexion requise pour rechercher une carte. Vérifiez le réseau puis réessayez.",
+          text: m.lookup.network,
         });
       } finally {
         busyRef.current = false;
         setBusy(null);
       }
     },
-    [setClient],
+    [setClient, m],
   );
 
   /* ---------------- Camera scanning ---------------- */
@@ -239,9 +238,7 @@ export function CashierTerminal({
     setFlash(null);
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setCamera("error");
-      setCameraError(
-        "Ce navigateur ne donne pas accès à la caméra (il faut HTTPS ou localhost). Saisissez le code à la main.",
-      );
+      setCameraError(m.camera.unsupported);
       return;
     }
     setCamera("starting");
@@ -289,7 +286,7 @@ export function CashierTerminal({
             invalidNoticeRef.current = now;
             setFlash({
               tone: "warning",
-              text: "Ce QR code n'est pas une carte Jaiza. Demandez au client d'ouvrir sa carte.",
+              text: m.camera.notCard,
             });
           }
         }
@@ -301,13 +298,13 @@ export function CashierTerminal({
       setCamera("error");
       setCameraError(
         name === "NotAllowedError" || name === "SecurityError"
-          ? "L'accès à la caméra a été refusé. Autorisez-le dans les réglages du navigateur, ou saisissez le code à la main."
+          ? m.camera.denied
           : name === "NotFoundError" || name === "OverconstrainedError"
-            ? "Aucune caméra détectée sur cet appareil. Saisissez le code à la main."
-            : "Impossible d'ouvrir la caméra. Saisissez le code à la main.",
+            ? m.camera.notFound
+            : m.camera.openFailed,
       );
     }
-  }, [stopCamera]);
+  }, [stopCamera, m]);
 
   /* ---------------- Online / offline queue ---------------- */
 
@@ -327,9 +324,9 @@ export function CashierTerminal({
       const json = await readJson(response);
       if (!response.ok || json.ok !== true || !Array.isArray(json.results)) {
         if (response.status === 401) {
-          setFlash({ tone: "error", text: "Session expirée : impossible de synchroniser. Reconnectez-vous." });
+          setFlash({ tone: "error", text: m.sync.expired });
         } else {
-          setFlash({ tone: "error", text: apiErrorText(json, "La synchronisation a échoué. Nouvel essai au prochain retour du réseau.") });
+          setFlash({ tone: "error", text: apiErrorText(json, m.sync.failed) });
         }
         return;
       }
@@ -360,26 +357,26 @@ export function CashierTerminal({
       if (synced > 0 && rejected.length > 0) {
         setFlash({
           tone: "warning",
-          text: `${synced} opération${synced > 1 ? "s" : ""} synchronisée${synced > 1 ? "s" : ""}. ${rejected.length} refusée${rejected.length > 1 ? "s" : ""} : ${rejected[0]?.message ?? "carte introuvable"}`,
+          text: m.sync.partial(synced, rejected.length, rejected[0]?.message ?? m.sync.unknownCard),
         });
       } else if (synced > 0) {
         setFlash({
           tone: "success",
-          text: `${synced} visite${synced > 1 ? "s" : ""} hors ligne synchronisée${synced > 1 ? "s" : ""}. Les cartes sont à jour.`,
+          text: m.sync.done(synced),
         });
       } else if (rejected.length > 0) {
-        setFlash({ tone: "error", text: rejected[0]?.message ?? "Les opérations en attente ont été refusées." });
+        setFlash({ tone: "error", text: rejected[0]?.message ?? m.sync.rejected });
       }
     } catch {
       setFlash({
         tone: "warning",
-        text: "Toujours hors ligne : les visites restent en file d'attente sur cet appareil.",
+        text: m.sync.offline,
       });
     } finally {
       syncingRef.current = false;
       setSyncing(false);
     }
-  }, [terminalId, setClient]);
+  }, [terminalId, setClient, m]);
 
   // Replay anything left from a previous offline session, and resync as soon as the network returns.
   const syncRef = useRef(syncQueue);
@@ -414,28 +411,34 @@ export function CashierTerminal({
           tone: "error",
           text:
             response.status === 401
-              ? "Votre session a expiré. Reconnectez-vous pour continuer."
-              : apiErrorText(json, "La visite n'a pas pu être enregistrée."),
+              ? m.lookup.sessionExpired
+              : apiErrorText(json, m.credit.failed),
         });
         return;
       }
       const result = json.result as { status: string; snapshot: ClientSnapshot; amount: number };
       setClient(result.snapshot);
       const balance = result.snapshot.balance;
-      const unit = unitLabel(mode, result.amount);
+      const unit = unitLabel(mode, result.amount, locale);
       setFlash({
         tone: result.status === "duplicate" ? "info" : "success",
         text:
           result.status === "duplicate"
-            ? `Cette visite avait déjà été comptée pour ${current.code}. Rien n'a été ajouté deux fois.`
-            : `+${result.amount} ${unit} pour ${current.code} · nouveau solde : ${balance} ${unitLabel(mode, balance)}.`,
+            ? m.credit.duplicate(current.code)
+            : m.credit.success(
+                result.amount,
+                unit,
+                current.code,
+                balance,
+                unitLabel(mode, balance, locale),
+              ),
       });
     } catch {
       // Network unreachable: queue the credit locally. The reference makes the replay idempotent.
       appendOfflineOp(terminalId, { reference, code: current.code, createdAt: Date.now() });
       setFlash({
         tone: "warning",
-        text: `Hors ligne : la visite de ${current.code} est mise en file d'attente. Elle sera synchronisée automatiquement, sans double comptage.`,
+        text: m.credit.offline(current.code),
       });
     } finally {
       busyRef.current = false;
@@ -449,7 +452,7 @@ export function CashierTerminal({
     if (!navigator.onLine) {
       setFlash({
         tone: "error",
-        text: "La remise d'une récompense a besoin du réseau pour vérifier le solde. Réessayez dès le retour de la connexion.",
+        text: m.redeem.offline,
       });
       return;
     }
@@ -470,8 +473,8 @@ export function CashierTerminal({
           tone: "error",
           text:
             response.status === 401
-              ? "Votre session a expiré. Reconnectez-vous pour continuer."
-              : apiErrorText(json, "La récompense n'a pas pu être remise."),
+              ? m.lookup.sessionExpired
+              : apiErrorText(json, m.redeem.failed),
         });
         return;
       }
@@ -479,12 +482,18 @@ export function CashierTerminal({
       setClient(result.snapshot);
       setFlash({
         tone: "success",
-        text: `« ${reward.title} » remise à ${current.code} (−${reward.cost} ${unitLabel(mode, reward.cost)}). Nouveau solde : ${result.snapshot.balance}.`,
+        text: m.redeem.success(
+          reward.title,
+          current.code,
+          reward.cost,
+          unitLabel(mode, reward.cost, locale),
+          result.snapshot.balance,
+        ),
       });
     } catch {
       setFlash({
         tone: "error",
-        text: "Connexion perdue pendant la remise. Vérifiez le solde du client avant de recommencer.",
+        text: m.redeem.network,
       });
     } finally {
       busyRef.current = false;
@@ -521,15 +530,17 @@ export function CashierTerminal({
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="badge badge-neutral">
           <span className={clsx("h-1.5 w-1.5 rounded-full", online ? "bg-success" : "bg-warning")} aria-hidden />
-          {online ? "En ligne" : "Hors ligne"}
+          {online ? m.status.online : m.status.offline}
         </span>
         <span className="badge badge-neutral">
-          {isStamps ? `1 visite = +${creditAmount} ${creditUnit}` : `1 visite = +${creditAmount} points`}
+          {isStamps
+            ? m.status.visitStamps(creditAmount, creditUnit)
+            : m.status.visitPoints(creditAmount)}
         </span>
         {queue.length > 0 ? (
           <span className="badge badge-saffron">
             <CloudOff size={12} aria-hidden />
-            {queue.length} en attente de synchronisation
+            {m.status.queued(queue.length)}
           </span>
         ) : null}
       </div>
@@ -544,11 +555,9 @@ export function CashierTerminal({
         {/* ---------------- Scanner card ---------------- */}
         <div className="space-y-5">
           <section className="card p-5 sm:p-6">
-            <p className="eyebrow">Comptoir</p>
-            <h2 className="mt-1 font-display text-2xl leading-tight font-semibold text-ink">Scanner ou saisir un code</h2>
-            <p className="mt-1.5 text-sm leading-6 text-muted">
-              Visez le QR affiché sur la carte du client, ou tapez le code inscrit en dessous.
-            </p>
+            <p className="eyebrow">{m.scanner.eyebrow}</p>
+            <h2 className="mt-1 font-display text-2xl leading-tight font-semibold text-ink">{m.scanner.title}</h2>
+            <p className="mt-1.5 text-sm leading-6 text-muted">{m.scanner.body}</p>
 
             {/* Camera viewport */}
             <div className="relative mt-5 aspect-[4/3] overflow-hidden rounded-3xl bg-black">
@@ -559,7 +568,7 @@ export function CashierTerminal({
                     playsInline
                     muted
                     className="h-full w-full object-cover"
-                    aria-label="Aperçu de la caméra pour scanner le QR code"
+                    aria-label={m.scanner.videoAria}
                   />
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
                     <div className="relative h-[62%] w-[62%] max-w-[260px] rounded-3xl border-2 border-white/85 shadow-[0_0_0_999px_rgba(28,27,24,0.45)]">
@@ -575,11 +584,11 @@ export function CashierTerminal({
                   {camera === "starting" ? (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 text-white">
                       <Spinner size={22} />
-                      <p className="text-sm font-medium">Ouverture de la caméra…</p>
+                      <p className="text-sm font-medium">{m.scanner.starting}</p>
                     </div>
                   ) : (
                     <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-[12px] font-medium whitespace-nowrap text-white backdrop-blur">
-                      Placez le QR dans le cadre
+                      {m.scanner.placeQr}
                     </span>
                   )}
                 </>
@@ -593,12 +602,10 @@ export function CashierTerminal({
                     )}
                   </span>
                   <p className="text-sm font-semibold">
-                    {camera === "error" ? "Caméra indisponible" : "Prêt à scanner"}
+                    {camera === "error" ? m.scanner.unavailable : m.scanner.ready}
                   </p>
                   <p className="max-w-xs text-[12px] leading-5 text-white/70">
-                    {camera === "error" && cameraError
-                      ? cameraError
-                      : "Autorisez la caméra pour lire le QR de la carte, ou utilisez le code ci-dessous."}
+                    {camera === "error" && cameraError ? cameraError : m.scanner.cameraHint}
                   </p>
                 </div>
               )}
@@ -607,24 +614,24 @@ export function CashierTerminal({
             {camera === "on" || camera === "starting" ? (
               <button type="button" onClick={stopCamera} className="btn btn-secondary mt-3 w-full">
                 <CameraOff size={16} aria-hidden />
-                Arrêter la caméra
+                {m.scanner.stopCamera}
               </button>
             ) : (
               <button type="button" onClick={() => void startCamera()} className="btn btn-primary mt-3 w-full">
                 <Camera size={16} aria-hidden />
-                {camera === "error" ? "Réessayer avec la caméra" : "Activer la caméra"}
+                {camera === "error" ? m.scanner.retryCamera : m.scanner.startCamera}
               </button>
             )}
 
             <div className="my-5 flex items-center gap-3 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
               <span className="h-px flex-1 bg-line" aria-hidden />
-              ou saisir le code
+              {m.scanner.divider}
               <span className="h-px flex-1 bg-line" aria-hidden />
             </div>
 
             <form onSubmit={onSubmitManual} className="space-y-2" noValidate>
               <label className="label" htmlFor="terminal-code">
-                Code client
+                {m.scanner.codeLabel}
               </label>
               <div className="flex gap-2">
                 <input
@@ -642,10 +649,10 @@ export function CashierTerminal({
                 />
                 <button type="submit" disabled={busy !== null} className="btn btn-primary shrink-0 px-5">
                   {busy === "lookup" ? <Spinner size={17} /> : <Search size={17} aria-hidden />}
-                  Rechercher
+                  {m.scanner.search}
                 </button>
               </div>
-              <p className="hint">Le code figure sous le QR de la carte (ex. C-7K2M9Q). Entrée pour rechercher.</p>
+              <p className="hint">{m.scanner.hint}</p>
             </form>
           </section>
 
@@ -656,11 +663,10 @@ export function CashierTerminal({
                 <div>
                   <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <WifiOff size={16} className="text-warning" aria-hidden />
-                    {queue.length} visite{queue.length > 1 ? "s" : ""} en attente
+                    {m.queue.title(queue.length)}
                   </p>
                   <p className="mt-1 text-[13px] leading-5 text-muted">
-                    Enregistrée{queue.length > 1 ? "s" : ""} hors ligne sur cet appareil. La synchronisation
-                    est sans risque : chaque opération porte une référence unique.
+                    {m.queue.body(queue.length)}
                   </p>
                 </div>
                 <button
@@ -670,7 +676,7 @@ export function CashierTerminal({
                   className="btn btn-secondary btn-sm shrink-0"
                 >
                   {syncing ? <Spinner size={15} /> : <RefreshCw size={14} aria-hidden />}
-                  {syncing ? "Synchronisation…" : online ? "Synchroniser" : "Hors ligne"}
+                  {syncing ? m.queue.syncing : online ? m.queue.sync : m.queue.offline}
                 </button>
               </div>
               <ul className="mt-3 flex flex-wrap gap-1.5">
@@ -702,11 +708,11 @@ export function CashierTerminal({
                 {ready ? (
                   <span className="badge badge-saffron animate-pop">
                     <Sparkles size={12} aria-hidden />
-                    Récompense prête
+                    {m.client.rewardReady}
                   </span>
                 ) : (
                   <span className="badge bg-white/15 text-white ring-1 ring-white/20">
-                    {client.visitsCount} visite{client.visitsCount > 1 ? "s" : ""}
+                    {m.client.visits(client.visitsCount)}
                   </span>
                 )}
               </div>
@@ -715,14 +721,16 @@ export function CashierTerminal({
                   <span key={balance} className="inline-block animate-pop">
                     {balance}
                   </span>
-                  <span className="ml-2 font-sans text-sm font-medium text-white/80">
-                    {unitLabel(mode, balance)}
+                  <span className="ms-2 font-sans text-sm font-medium text-white/80">
+                    {unitLabel(mode, balance, locale)}
                   </span>
                 </p>
-                <p className="pb-1 text-right text-[12px] leading-5 text-white/75">
+                <p className="pb-1 text-end text-[12px] leading-5 text-white/75">
                   {client.lastVisitAt
-                    ? `Dernière visite ${formatRelative(client.lastVisitAt)}`
-                    : "Première visite à venir"}
+                    ? m.client.lastVisit(
+                        formatRelative(client.lastVisitAt, undefined, undefined, locale),
+                      )
+                    : m.client.firstVisit}
                 </p>
               </div>
             </div>
@@ -732,11 +740,19 @@ export function CashierTerminal({
               <div className="rounded-2xl bg-ivory p-4 ring-1 ring-line">
                 {isStamps ? (
                   <div className="mb-4">
-                    <StampGrid goal={stampGoal} filled={Math.min(balance, stampGoal)} tone="on-light" animate />
+                    <StampGrid
+                      goal={stampGoal}
+                      filled={Math.min(balance, stampGoal)}
+                      tone="on-light"
+                      animate
+                      locale={locale}
+                    />
                     {balance > stampGoal ? (
                       <p className="mt-2 text-[12px] text-muted">
-                        +{balance - stampGoal} {unitLabel("stamps", balance - stampGoal)} au-delà de la carte : la
-                        progression continue vers les paliers suivants.
+                        {m.client.overflow(
+                          balance - stampGoal,
+                          unitLabel("stamps", balance - stampGoal, locale),
+                        )}
                       </p>
                     ) : null}
                   </div>
@@ -745,16 +761,21 @@ export function CashierTerminal({
                   {featured ? (
                     ready ? (
                       <p className="font-semibold text-success">
-                        « {featured.title} » est disponible ({featured.cost} {unitLabel(mode, featured.cost)}).
+                        {m.client.available(
+                          featured.title,
+                          featured.cost,
+                          unitLabel(mode, featured.cost, locale),
+                        )}
                       </p>
                     ) : (
                       <p className="font-medium text-ink">
-                        Encore <span className="font-semibold">{remaining}</span> {unitLabel(mode, remaining)} avant «{" "}
-                        {featured.title} ».
+                        {m.client.remainingBefore}
+                        <span className="font-semibold">{remaining}</span>
+                        {m.client.remainingAfter(unitLabel(mode, remaining, locale), featured.title)}
                       </p>
                     )
                   ) : (
-                    <p className="text-muted">Aucune récompense active pour le moment.</p>
+                    <p className="text-muted">{m.client.noRewards}</p>
                   )}
                   {featured ? (
                     <span className="mono shrink-0 text-[12px] text-muted">
@@ -776,11 +797,11 @@ export function CashierTerminal({
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                   <Gift size={16} className="text-saffron-strong" aria-hidden />
-                  Remettre une récompense
+                  {m.client.redeemTitle}
                 </h3>
                 {sortedRewards.length === 0 ? (
                   <p className="mt-2 text-[13px] leading-5 text-muted">
-                    Ajoutez une récompense depuis « Récompenses » pour pouvoir en remettre.
+                    {m.client.redeemEmpty}
                   </p>
                 ) : (
                   <ul className="mt-2.5 space-y-2">
@@ -798,10 +819,10 @@ export function CashierTerminal({
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-ink">{reward.title}</p>
                             <p className="mt-0.5 text-[12px] text-muted">
-                              {reward.cost} {unitLabel(mode, reward.cost)}
+                              {reward.cost} {unitLabel(mode, reward.cost, locale)}
                               {affordable
-                                ? " · disponible"
-                                : ` · encore ${missing} ${unitLabel(mode, missing)}`}
+                                ? m.client.rewardAvailable
+                                : m.client.rewardMissing(missing, unitLabel(mode, missing, locale))}
                             </p>
                           </div>
                           <button
@@ -811,7 +832,7 @@ export function CashierTerminal({
                             className={clsx("btn btn-sm shrink-0", affordable ? "btn-saffron" : "btn-secondary")}
                           >
                             {busy === "redeem" ? <Spinner size={14} /> : affordable ? <Check size={15} aria-hidden /> : null}
-                            Remettre
+                            {m.client.redeemButton}
                           </button>
                         </li>
                       );
@@ -830,28 +851,29 @@ export function CashierTerminal({
                 >
                   {busy === "credit" ? <Spinner size={19} /> : <Plus size={20} strokeWidth={2.5} aria-hidden />}
                   {busy === "credit"
-                    ? "Enregistrement…"
+                    ? m.client.creditPending
                     : isStamps
-                      ? `Ajouter +${creditAmount} ${creditUnit}`
-                      : `Ajouter +${creditAmount} points`}
+                      ? m.client.creditStamps(creditAmount, creditUnit)
+                      : m.client.creditPoints(creditAmount)}
                 </button>
                 <p className="mt-2 text-center text-[12px] leading-5 text-muted">
-                  {online
-                    ? "La visite est enregistrée immédiatement. Utilisez une seule fois par passage."
-                    : "Hors ligne : la visite sera mise en file d'attente puis synchronisée automatiquement."}
+                  {online ? m.client.creditNoteOnline : m.client.creditNoteOffline}
                 </p>
               </div>
 
               <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
                 <p className="text-[12px] text-muted">
-                  Inscrit le{" "}
-                  {new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(
-                    new Date(client.createdAt),
+                  {m.client.joined(
+                    new Intl.DateTimeFormat(intlLocale(locale), {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    }).format(new Date(client.createdAt)),
                   )}
                 </p>
                 <button type="button" onClick={resetClient} className="btn btn-ghost btn-sm">
                   <Search size={14} aria-hidden />
-                  Nouvelle carte
+                  {m.client.newCard}
                 </button>
               </div>
             </div>
@@ -862,20 +884,17 @@ export function CashierTerminal({
               <QrCode size={28} aria-hidden />
             </span>
             <h2 className="mt-5 font-display text-2xl leading-tight font-semibold text-ink">
-              La carte du client, en un geste.
+              {m.empty.title}
             </h2>
-            <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
-              Scannez le QR ou saisissez le code : le solde s&apos;affiche, et vous ajoutez la visite ou
-              remettez la récompense dans la foulée.
-            </p>
-            <ol className="mt-7 grid w-full max-w-md gap-2.5 text-left">
+            <p className="mt-2 max-w-sm text-sm leading-6 text-muted">{m.empty.body}</p>
+            <ol className="mt-7 grid w-full max-w-md gap-2.5 text-start">
               {[
-                "Le client ouvre sa carte sur son téléphone et vous montre son QR.",
-                "Vous scannez (ou tapez le code C-XXXXXX) et vérifiez son solde.",
+                m.empty.step1,
+                m.empty.step2,
                 isStamps
-                  ? `Vous ajoutez +${creditAmount} ${creditUnit} pour la visite.`
-                  : `Vous ajoutez +${creditAmount} points pour la visite.`,
-                "Si une récompense est prête, remettez-la : le solde se met à jour.",
+                  ? m.empty.step3Stamps(creditAmount, creditUnit)
+                  : m.empty.step3Points(creditAmount),
+                m.empty.step4,
               ].map((step, index) => (
                 <li key={step} className="flex items-start gap-3 rounded-2xl bg-ivory px-4 py-3 ring-1 ring-line">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-mint text-[12px] font-bold text-white">
@@ -885,9 +904,7 @@ export function CashierTerminal({
                 </li>
               ))}
             </ol>
-            <p className="mt-5 text-[12px] text-muted">
-              Sans réseau ? Le tampon est mis en file d&apos;attente sur cet appareil et synchronisé plus tard.
-            </p>
+            <p className="mt-5 text-[12px] text-muted">{m.empty.offlineNote}</p>
           </section>
         )}
       </div>

@@ -267,6 +267,7 @@ export function BrandingForm({
           <div className="absolute -inset-x-5 -top-6 bottom-6 -z-10 rotate-3 rounded-[40px] bg-saffron-soft/70" aria-hidden />
           <div className="relative">
             <LoyaltyCard
+              locale={locale}
               eyebrow={m.preview.eyebrow}
               merchantName={merchantName}
               logoUrl={logoUrl}

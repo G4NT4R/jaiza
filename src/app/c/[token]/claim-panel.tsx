@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Spinner } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function ClaimPanel({ token, deviceName }: { token: string; deviceName: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useI18n();
+  const copy = t.cashier.claim;
 
   async function claim() {
     if (busy) return;
@@ -30,7 +33,7 @@ export function ClaimPanel({ token, deviceName }: { token: string; deviceName: s
         payload = {};
       }
       if (!response.ok || payload.ok !== true) {
-        setError(payload.message ?? "Ce lien n'est plus valable. Demandez un nouveau lien au responsable.");
+        setError(payload.message ?? copy.fallbackExpired);
         setBusy(false);
         return;
       }
@@ -38,7 +41,7 @@ export function ClaimPanel({ token, deviceName }: { token: string; deviceName: s
       router.replace("/cashier");
       router.refresh();
     } catch {
-      setError("Connexion impossible. Vérifiez le réseau puis réessayez.");
+      setError(copy.fallbackNetwork);
       setBusy(false);
     }
   }
@@ -53,17 +56,17 @@ export function ClaimPanel({ token, deviceName }: { token: string; deviceName: s
 
       <button type="button" onClick={() => void claim()} disabled={busy} className="btn btn-primary btn-lg w-full">
         {busy ? <Spinner size={19} /> : <Smartphone size={19} aria-hidden />}
-        {busy ? "Activation…" : `Activer « ${deviceName} »`}
+        {busy ? copy.activating : copy.activate(deviceName)}
       </button>
 
       <ul className="mt-4 space-y-2 text-[12px] leading-5 text-muted">
         <li className="flex gap-2">
           <ShieldCheck size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-          Cet appareil gardera l&apos;accès au scanner jusqu&apos;à ce que le responsable le révoque.
+          {copy.noteDevice}
         </li>
         <li className="flex gap-2">
           <Check size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-          Aucun mot de passe n&apos;est nécessaire : ce lien à usage unique fait office d&apos;invitation.
+          {copy.notePassword}
         </li>
       </ul>
     </div>

@@ -9,18 +9,24 @@ import { JaizaLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { normalizeHex } from "@/lib/brand";
 import { hashToken } from "@/lib/crypto";
+import { getI18n } from "@/lib/i18n/server";
 import { nowMs } from "@/lib/time";
 import { ClaimPanel } from "./claim-panel";
 
-export const metadata: Metadata = {
-  title: "Activer un caissier",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: t.cashier.meta.claimTitle,
+    robots: { index: false, follow: false },
+  };
+}
 
 export const dynamic = "force-dynamic";
 
 export default async function ClaimPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  const { t } = await getI18n();
+  const copy = t.cashier.claim;
   const now = nowMs();
 
   const rows =
@@ -46,7 +52,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
       <header className="glass-header mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] max-w-3xl items-center justify-between gap-3 rounded-full px-3.5 sm:px-4">
         <JaizaLogo href="/" size={30} />
         <div className="flex items-center gap-2">
-          <span className="badge badge-neutral">Espace caissier</span>
+          <span className="badge badge-neutral">{copy.badge}</span>
           <LanguageToggle />
           <ThemeToggle />
         </div>
@@ -63,14 +69,15 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
                 }}
               >
                 <p className="text-[11px] font-semibold tracking-[0.16em] text-white/70 uppercase">
-                  Invitation au comptoir
+                  {copy.eyebrow}
                 </p>
                 <h1 className="mt-2 font-display text-[2rem] leading-[1.08] font-semibold tracking-[-0.015em]">
-                  Bonjour, {row.device.name}.
+                  {copy.title(row.device.name)}
                 </h1>
                 <p className="mt-2 text-sm leading-6 text-white/85">
-                  Activez cet appareil pour enregistrer les visites et remettre les récompenses des clients de{" "}
-                  <strong className="font-semibold text-white">{row.merchant.name}</strong>.
+                  {copy.bodyBefore}
+                  <strong className="font-semibold text-white">{row.merchant.name}</strong>
+                  {copy.bodyAfter}
                 </p>
               </div>
 
@@ -80,17 +87,12 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
                 <div className="mt-5 rounded-2xl bg-ivory px-4 py-3.5 text-[12px] leading-5 text-muted ring-1 ring-line">
                   <p className="flex items-start gap-2">
                     <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-                    <span>
-                      Accès limité au comptoir : chercher une carte, ajouter une visite, remettre une
-                      récompense. Ni statistiques, ni liste de clients, ni réglages.
-                    </span>
+                    <span>{copy.permission}</span>
                   </p>
                 </div>
               </div>
             </div>
-            <p className="mt-5 text-center text-[12px] leading-5 text-muted">
-              Ce lien est valable 15 minutes et ne fonctionne qu&apos;une seule fois.
-            </p>
+            <p className="mt-5 text-center text-[12px] leading-5 text-muted">{copy.validity}</p>
           </section>
         ) : (
           <section className="w-full max-w-md animate-fade-up rounded-[28px] bg-surface p-8 text-center shadow-pop ring-1 ring-line">
@@ -98,25 +100,23 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
               <Link2Off size={28} aria-hidden />
             </span>
             <h1 className="mt-5 font-display text-[1.9rem] leading-tight font-semibold text-ink">
-              Ce lien n&apos;est plus valable.
+              {copy.invalidTitle}
             </h1>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">
-              Il a expiré, a déjà été utilisé, ou l&apos;appareil a été révoqué. Demandez au responsable du
-              commerce de générer un nouveau lien depuis son espace « Caissiers ».
-            </p>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">{copy.invalidBody}</p>
             <Link href="/" className="btn btn-secondary mt-6">
-              Retour à l&apos;accueil
+              {copy.backHome}
             </Link>
           </section>
         )}
       </div>
 
       <footer className="px-5 pb-6 text-center text-[11px] text-muted">
-        Propulsé par{" "}
+        {copy.footerBefore}
         <Link href="/" className="font-semibold text-ink hover:underline">
           jaiza
         </Link>
-        <span className="text-saffron-strong">.</span> — démo portfolio, aucune donnée réelle requise.
+        <span className="text-saffron-strong">.</span>
+        {copy.footerAfter}
       </footer>
     </main>
   );
