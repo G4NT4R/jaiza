@@ -154,6 +154,26 @@ abonnement Pro actif.
 - [ ] Paiement Stripe en mode test, puis webhook signé.
 - [ ] Passes Apple Wallet / Google Wallet.
 
+### 17. Avis Google et parrainage (options commerçant)
+
+Chaque option est **activée ou désactivée indépendamment par le commerce** (désactivée par défaut,
+réglage dans l'espace commerçant, état conservé en base par commerce). Désactivée, elle est masquée
+côté client et aucune récompense n'est déclenchée.
+
+- [ ] **Avis Google** : le commerce renseigne l'URL de sa fiche Google ; une fois activée, la carte
+      du client propose « Laisser un avis sur Google » (ouverture de la fiche dans un nouvel
+      onglet, sans API ni clé Google). Anti-abus simple : une invitation par client et par période,
+      et aucun avantage conditionné à la note laissée.
+- [ ] **Parrainage** : chaque client dispose d'un code / lien de parrainage ; quand un filleul
+      s'inscrit avec ce code, le parrain et le filleul reçoivent un bonus (tampons ou points) selon
+      une règle configurable par le commerce (montant du bonus parrain / filleul, plafond éventuel).
+- [ ] **Suivi** : nombre de filleuls et bonus crédités visibles dans la fiche client et le tableau de
+      bord ; journal des crédits de parrainage.
+- [ ] **Garde-fous** : bonus crédités une seule fois par filleul, pas d'auto-parrainage, code de
+      parrainage valable tant que l'option est active.
+- [ ] **Tests** : activer / désactiver chaque option, parcours avis et parrainage de bout en bout,
+      traductions FR / EN / AR + RTL, captures.
+
 ## Cadence proposée (deux semaines)
 
 | Jour | Tâche | Portée de commit | Statut |
@@ -168,11 +188,11 @@ abonnement Pro actif.
 | 8 | Pages publiques + pages légales + tests RTL | `feat(i18n):` | ✅ |
 | 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` | ✅ |
 | 10 | Workflow CI + badges README | `ci:` | ✅ |
-| Ensuite | Récompenses 2.0 → analytique → notifications et automatisations (Pro) → multi-points de vente → caissier → studio QR | `feat:` | — |
+| Ensuite | Récompenses 2.0 → analytique → notifications et automatisations (Pro) → avis Google et parrainage (options commerçant) → multi-points de vente → caissier → studio QR | `feat:` | — |
 
 ## Idées en réserve
 
-- Parrainage client et cartes cadeaux.
+- Cartes cadeaux.
 - Séries de visites (streaks) et thèmes saisonniers.
 - Partage de la carte par WhatsApp / lien court.
 - Domaine personnalisé par commerce (si un jour hébergement multi-tenant).

@@ -497,6 +497,8 @@ simulés.
 
 - Paiements réels et facturation, e-mails transactionnels (Brevo/Resend), limite de débit par IP.
 - Passes Apple Wallet et Google Wallet, notifications et Web Push pour la PWA installée.
+- Avis Google et parrainage : options activables ou désactivables par commerce, avec bonus
+  parrain / filleul configurable et garde-fous anti-abus.
 - Multi-points de vente, rôles gérants, import de fichiers clients, campagnes et relances.
 - API publique versionnée et webhooks sortants pour les intégrations caisse.
 
