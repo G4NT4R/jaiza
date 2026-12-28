@@ -91,6 +91,9 @@ export const join: JoinMessages = {
     emailPlaceholder: "you@example.ma",
     emailHint:
       "To find your card on another phone. Your email is encrypted and never shown to the business.",
+    firstNameLabel: "First name",
+    firstNamePlaceholder: "Amina",
+    firstNameHint: "To personalise your programme messages.",
     birthdayLabel: "Birthday",
     birthdayHint:
       "To receive a little bonus on your birthday. Day and month are enough.",

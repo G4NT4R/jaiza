@@ -12,6 +12,7 @@ export async function joinAction(_prev: FormState, formData: FormData): Promise<
   }
   const slug = String(formData.get("slug") ?? "");
   const email = String(formData.get("email") ?? "");
+  const firstName = String(formData.get("firstName") ?? "");
   const termsAccepted = formData.get("termsAccepted") === "on";
   const privacyAccepted = formData.get("privacyAccepted") === "on";
   const marketingOptIn = formData.get("marketingOptIn") === "on";
@@ -26,6 +27,7 @@ export async function joinAction(_prev: FormState, formData: FormData): Promise<
     const result = await joinClient({
       slug,
       email,
+      firstName,
       termsAccepted,
       privacyAccepted,
       marketingOptIn,

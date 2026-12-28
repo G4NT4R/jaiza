@@ -183,6 +183,7 @@ function isUniqueViolation(error: unknown): boolean {
 export type JoinInput = {
   slug: string;
   email?: string | null;
+  firstName?: string | null;
   termsAccepted: boolean;
   privacyAccepted: boolean;
   marketingOptIn?: boolean;
@@ -222,6 +223,16 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
   const marketingOptIn = Boolean(input.marketingOptIn);
   const now = Date.now();
 
+  // Optional first name, only used to personalise the client's own messages.
+  let firstName: string | null = null;
+  if (input.firstName && input.firstName.trim().length > 0) {
+    const value = input.firstName.trim().replace(/\s+/g, " ");
+    if (value.length > 60) {
+      throw new AppError("invalid_input", 400, "Le prénom doit faire 60 caractères maximum.");
+    }
+    firstName = value;
+  }
+
   // Birthday is optional, but when given the day and month must form a real date.
   let birthdayMonth: number | null = null;
   let birthdayDay: number | null = null;
@@ -250,6 +261,7 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
         .update(clients)
         .set({
           cardTokenHash: hashToken(token),
+          ...(firstName ? { firstName } : {}),
           ...(birthdayMonth !== null ? { birthdayMonth, birthdayDay } : {}),
         })
         .where(eq(clients.id, existing.id));
@@ -320,6 +332,7 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
           id,
           locationId: context.location.id,
           code,
+          firstName,
           emailHash,
           emailCiphertext,
           cardTokenHash: tokenHash,

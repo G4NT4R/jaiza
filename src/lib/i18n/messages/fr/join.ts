@@ -96,6 +96,9 @@ export const join = {
     emailPlaceholder: "vous@exemple.ma",
     emailHint:
       "Pour retrouver votre carte sur un autre téléphone. Votre e-mail est chiffré et n'est jamais affiché au commerce.",
+    firstNameLabel: "Prénom",
+    firstNamePlaceholder: "Amina",
+    firstNameHint: "Pour personnaliser les messages de votre programme.",
     birthdayLabel: "Anniversaire",
     birthdayHint:
       "Pour recevoir un petit bonus le jour de votre anniversaire. Le jour et le mois suffisent.",

@@ -14,6 +14,7 @@ export const merchant: MerchantMessages = {
   nav: {
     dashboard: "Dashboard",
     analytics: "Analytics",
+    automations: "Automations",
     scan: "Scan a card",
     clients: "Clients",
     rewards: "Rewards",

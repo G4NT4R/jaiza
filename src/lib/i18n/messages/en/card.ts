@@ -84,6 +84,29 @@ export const card: CardMessages = {
       ready: "Ready",
       multi: "You have several rewards available: the counter can redeem several in a row.",
     },
+    inbox: {
+      eyebrow: "Your messages",
+      title: "Your messages",
+      empty: "No messages yet.",
+      markRead: "Mark as read",
+      openedAt: (date) => `Read on ${date}`,
+    },
+    notifications: {
+      eyebrow: "Notifications",
+      title: "How to reach you",
+      body: "Choose the channels you accept to hear from this business.",
+      web: "Web card inbox",
+      email: "Email",
+      whatsapp: "WhatsApp",
+      save: "Save my preferences",
+      saving: "Saving…",
+      saved: "Preferences saved.",
+      unsubscribe: "Unsubscribe from all notifications",
+      unsubscribedTitle: "You are unsubscribed from notifications.",
+      unsubscribedBody:
+        "You will no longer receive messages from this business. Your card and stamps stay intact.",
+      reactivate: "Reactivate notifications",
+    },
     privacy:
       "This page is your personal access: it contains a secret token. If you change phone, scan the counter QR code again with the same email to find your card.",
     footer: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Cake, Gift, Mail, ShieldCheck, Stamp } from "lucide-react";
+import { ArrowRight, Cake, Gift, Mail, ShieldCheck, Stamp, UserRound } from "lucide-react";
 import { useActionState } from "react";
 import { joinAction } from "@/actions/join";
 import { SubmitButton } from "@/components/submit-button";
@@ -63,6 +63,32 @@ export function JoinForm({
           </div>
 
           {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+
+          <div>
+            <label className="label" htmlFor="join-first-name">
+              {m.firstNameLabel} <span className="font-normal text-muted">{m.optional}</span>
+            </label>
+            <div className="relative">
+              <UserRound
+                size={17}
+                className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-muted"
+                aria-hidden
+              />
+              <input
+                id="join-first-name"
+                name="firstName"
+                type="text"
+                autoComplete="given-name"
+                maxLength={60}
+                placeholder={m.firstNamePlaceholder}
+                className="input ps-10"
+                aria-describedby="join-first-name-hint"
+              />
+            </div>
+            <p id="join-first-name-hint" className="hint">
+              {m.firstNameHint}
+            </p>
+          </div>
 
           {collectEmail ? (
             <div>

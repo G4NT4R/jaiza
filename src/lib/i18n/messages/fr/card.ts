@@ -89,6 +89,29 @@ export const card = {
       ready: "Prête",
       multi: "Vous avez plusieurs récompenses disponibles : le comptoir peut en retirer plusieurs à la suite.",
     },
+    inbox: {
+      eyebrow: "Vos messages",
+      title: "Vos messages",
+      empty: "Aucun message pour le moment.",
+      markRead: "Marquer comme lu",
+      openedAt: (date: string) => `Lu le ${date}`,
+    },
+    notifications: {
+      eyebrow: "Notifications",
+      title: "Comment vous joindre",
+      body: "Choisissez les canaux que vous acceptez pour recevoir les nouvelles de ce commerce.",
+      web: "Boîte de réception de la carte",
+      email: "E-mail",
+      whatsapp: "WhatsApp",
+      save: "Enregistrer mes préférences",
+      saving: "Enregistrement…",
+      saved: "Préférences enregistrées.",
+      unsubscribe: "Se désinscrire de toutes les notifications",
+      unsubscribedTitle: "Vous êtes désinscrit·e des notifications.",
+      unsubscribedBody:
+        "Vous ne recevrez plus de messages de ce commerce. Votre carte et vos tampons restent intacts.",
+      reactivate: "Réactiver les notifications",
+    },
     privacy:
       "Cette page est votre accès personnel : elle contient un jeton secret. Si vous changez de téléphone, rescanez le QR du comptoir avec le même e-mail pour la retrouver.",
     footer: {

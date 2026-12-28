@@ -25,8 +25,9 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
 > **EN — Summary.** Jaiza is an original, French-first loyalty-card SaaS demo for Moroccan counter
 > businesses: public join page, client web card, cashier terminal with camera scan and offline
 > queue, rewards, client book, dashboard KPIs, analytics with hand-built SVG charts, CSV export and a
-> monthly PDF report, and a 30-client free gate lifted by a simulated Pro subscription
-> (249 MAD/month or 2 490 MAD/year). Built with Next.js 16 App Router, TypeScript,
+> monthly PDF report, Pro notifications and automations (rule builder, segments, simulated web /
+> email / WhatsApp channels, client preferences and send log), and a 30-client free gate lifted by a
+> simulated Pro subscription (249 MAD/month or 2 490 MAD/year). Built with Next.js 16 App Router, TypeScript,
 > Tailwind CSS v4, Drizzle ORM and SQLite/libSQL on Turso. Payments and emails are simulated.
 > **Live demo:** https://jaiza-six.vercel.app (`demo@jaiza.app` / `demo1234`).
 
@@ -82,6 +83,25 @@ une récompense. Le rapport PDF est disponible en français ou en anglais (polic
 
 ![Écran Analytique](docs/screenshots/37-analytics.png)
 
+### Automatisations et notifications (Pro)
+
+L'écran **Automatisations** (`/automations`) permet de relancer les clients au bon moment :
+**segments prêts à l'emploi** (inactifs depuis 21 / 30 / 45 jours, proches d'une récompense,
+récompense prête ou en attente, anniversaire, meilleurs clients), **constructeur de règles**
+(déclencheur → délai → audience → canal → message), **compteur d'audience en direct**, variables
+(`{{prénom}}`, `{{tampons_restants}}`, `{{récompense}}`, `{{solde}}`, `{{commerce}}`) et aperçu du
+message. Les canaux sont **simulés** : boîte de réception de la carte web, e-mail et WhatsApp
+(lien `wa.me` prérempli). Le journal des envois garde la trace des messages, des ouvertures et des
+récompenses remises ; un index unique et un plafond mensuel (1 ou 2 messages par client) évitent
+les doublons, et les **heures calmes** (fuseau du commerce) bloquent les envois. Les clients
+choisissent leurs canaux ou se désinscrivent depuis leur carte web.
+
+La fonctionnalité est **réservée à Jaiza Pro** : les comptes Gratuit voient un aperçu verrouillé
+(sans constructeur ni exécution), et la proximité / géorepérage reste un aperçu « Bientôt » qui ne
+stocke aucune donnée de localisation.
+
+![Écran Automatisations](docs/screenshots/38-automations.png)
+
 ### Mode sombre
 
 Le thème **clair / sombre / système** se choisit depuis l'en-tête ou **Réglages → Apparence**. La
@@ -123,7 +143,8 @@ contenu principal » sur toutes les tailles d'écran.
 La base i18n repose sur des **dictionnaires par domaine** (`common`, `landing`, `join`, `card`,
 `legal`, `auth`, `onboarding`, `pwa`, `cashier`, `merchant` et un dictionnaire par écran commerçant :
 `merchantDashboard`, `merchantAnalytics`, `merchantClients`, `merchantRewards`, `merchantProgram`, `merchantCashiers`,
-`merchantBranding`, `merchantQr`, `merchantSubscription`, `merchantSettings`, `merchantScan`) dans
+`merchantBranding`, `merchantQr`, `merchantSubscription`, `merchantSettings`, `merchantScan`,
+`merchantAutomations`) dans
 `src/lib/i18n/messages/{fr,ar,en}/`. Le français est la langue par défaut et le repli si le cookie
 `jaiza-locale` est absent ou invalide. Le choix se fait dans le menu compact de chaque en-tête
 (accueil, pages publiques, espace commerçant, caissier) ou dans **Réglages → Langue** ; il est
@@ -131,7 +152,7 @@ conservé dans un cookie lu côté serveur, sans changer les URLs. Le serveur po
 `<html>` (arabe en `rtl`) dès le premier rendu.
 
 Tout est traduit en anglais et en arabe : l'espace commerçant (tableau de bord, analytique, clients et fiche
-client, récompenses, règles du programme, identité de la carte, QR et affiche, caissiers, abonnement,
+client, automatisations, récompenses, règles du programme, identité de la carte, QR et affiche, caissiers, abonnement,
 réglages et page de scan), les pages publiques (accueil, inscription `/j/[slug]`, carte web, mentions
 légales, connexion, inscription, mot de passe oublié, assistant d'onboarding) et tout le parcours
 caissier (activation de l'appareil, terminal, file hors ligne). Le formatage des nombres, montants
@@ -167,6 +188,12 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
 - **Analytique** : période 30 / 90 / 365 jours, indicateurs (visites, clients actifs, rétention,
   taux de remise), graphiques SVG visites par jour et par heure, rétention par cohorte, meilleurs
   clients, export CSV et rapport mensuel PDF (généré sans dépendance, en français ou en anglais).
+- **Automatisations (Pro)** : segments prêts à l'emploi (inactifs 21 / 30 / 45 jours, proche d'une
+  récompense, récompense prête ou en attente, anniversaire, meilleurs clients), constructeur de
+  règles avec variables et aperçu en direct, compteur d'audience, pause / reprise, canaux simulés
+  (boîte de réception de la carte web, e-mail, lien WhatsApp `wa.me`), plafond de 1 à 2 messages
+  par mois, heures calmes, anti-doublon, journal des envois et statistiques (envoyés, ouverts,
+  récompenses remises). Aperçu verrouillé sur l'offre gratuite.
 - **Programme de fidélité** : mode **tampons** (objectif de 4 à 12 cases) ou **points**, nombre de
   tampons / points par visite, achat minimum, collecte d'e-mail facultative, page publique
   d'inscription par commerce.
@@ -201,10 +228,12 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
 
 - **Page d'inscription `/j/[slug]`** : présentation du programme, des avantages (bonus, heure
   heureuse, paliers) et des récompenses, consentement explicite (conditions, confidentialité,
-  marketing facultatif), e-mail et anniversaire (jour et mois) facultatifs, champ piège anti-robots.
+  marketing facultatif), prénom, e-mail et anniversaire (jour et mois) facultatifs, champ piège anti-robots.
 - **Carte web `/card/[token]`** : carte colorée à l'identité du commerce, QR code et code unique
   (`C-XXXXXX`), grille de tampons ou solde de points, récompenses et progression, palier de fidélité
-  et règles du programme, rafraîchissement automatique. Sans e-mail, la carte reste sur le téléphone ;
+  et règles du programme, rafraîchissement automatique. **Boîte de réception** des messages du
+  commerce (marqués comme lus) et **préférences de notification** par canal (carte web, e-mail,
+  WhatsApp), avec lien de désinscription et réactivation. Sans e-mail, la carte reste sur le téléphone ;
   avec le même e-mail, on la retrouve.
 - **Carte installable (PWA)** : manifeste web, icônes 192 / 512 / maskable et icône Apple, invite
   d'installation sur les pages publiques (reportable pour la session). Un service worker met en
@@ -235,6 +264,7 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
 | Caissiers actifs | 3 | Illimités |
 | Programme, récompenses, QR, affiche, export CSV | Inclus | Inclus |
 | Identité de la carte et signature « Propulsé par Jaiza » | Incluses | Incluses |
+| Notifications et automatisations | Aperçu verrouillé | Incluses |
 
 L'identité de la carte ne change pas avec l'abonnement : la marque Jaiza reste affichée dans le pied
 de page de la carte, sur l'offre gratuite comme sur Pro, pour faire connaître le produit.
@@ -258,7 +288,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (47 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (50 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), automatisations Pro, PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -290,8 +320,10 @@ Le seed affiche et enregistre dans `data/demo-links.json` (ignoré par git) les 
 | État du service | `/api/health` | — |
 
 Compte de démonstration : **Café Zellige** (Casablanca), programme tampons (8 cases, 1 tampon par
-visite), 12 clients, 3 récompenses, 83 mouvements sur les 60 derniers jours, 1 appareil caissier en
-attente d'activation.
+visite), 12 clients, 3 récompenses, 83 mouvements sur les 60 derniers jours, 3 règles
+d'automatisation et leur journal d'envois, 1 appareil caissier en attente d'activation. Le compte
+de démo reste sur l'offre **Gratuite** : l'écran Automatisations y montre l'aperçu verrouillé ; les
+liens de carte web des clients de démo sont listés dans `data/demo-links.json` (`cardPaths`).
 
 ### Scripts npm
 
@@ -330,18 +362,19 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 
 ```
 .
-├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues (EN/AR + RTL), espace commerçant, inscription, caissier, récompenses, analytique, abonnement
+├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues (EN/AR + RTL), espace commerçant, inscription, caissier, récompenses, analytique, automatisations, abonnement
 ├── docs/screenshots/       # captures générées par npm run screenshots
 ├── drizzle/                # migration SQL versionnée
 ├── scripts/                # migrate.ts, seed.ts, reset.ts, screenshots.ts
 ├── src/
 │   ├── actions/            # Server Actions : auth, onboarding, programme, récompenses, marque,
-│   │                       #   clients, caissiers, abonnement, réglages, inscription
+│   │                       #   clients, caissiers, abonnement, réglages, inscription,
+│   │                       #   automatisations et notifications de carte
 │   ├── app/
 │   │   ├── (auth)/         # connexion, inscription, mot de passe oublié, réinitialisation
 │   │   ├── (legal)/        # conditions, confidentialité, mentions légales
-│   │   ├── (merchant)/     # espace commerçant : dashboard, analytics, clients, récompenses, programme,
-│   │   │                   #   branding, qr, cashiers, subscription, settings, scan
+│   │   ├── (merchant)/     # espace commerçant : dashboard, analytics, automations, clients, récompenses,
+│   │   │                   #   programme, branding, qr, cashiers, subscription, settings, scan
 │   │   ├── api/            # health, export CSV, analytics/{export,report}, cashier/{lookup,credit,redeem,sync,claim,logout}
 │   │   ├── c/[token]/      # activation d'un appareil caissier
 │   │   ├── card/[token]/   # carte web du client
@@ -350,13 +383,13 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 │   │   └── onboarding/     # assistant de création du programme
 │   ├── components/         # shell commerçant, carte de fidélité, terminal, sélecteurs thème/langue, UI
 │   ├── db/                 # schéma Drizzle, client libSQL, migrations
-│   └── lib/                # auth, crypto, fidélité, analytique, générateur PDF, formatage localisé, marque, thème, i18n (dictionnaires fr/ar/en), file hors ligne, validation
+│   └── lib/                # auth, crypto, fidélité, analytique, règles d'automatisation, générateur PDF, formatage localisé, marque, thème, i18n (dictionnaires fr/ar/en), file hors ligne, validation
 ├── data/                   # base SQLite locale (ignorée par git)
 ├── playwright.config.ts
 └── next.config.ts
 ```
 
-### Six points de conception
+### Sept points de conception
 
 1. **Une seule source de vérité pour les soldes.** Chaque visite, remise ou ajustement est une ligne
    dans `transactions`. Les Server Actions et routes API mettent à jour le solde et insèrent le
@@ -380,29 +413,46 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
    (`localStorage`) et expose l'état du réseau comme un *external store* React
    (`useSyncExternalStore`). Au retour du réseau, `POST /api/cashier/sync` rejoue le lot et renvoie
    un statut par opération (`credited`, `duplicate`, `rejected`).
+7. **Automatisations sans doublon ni spam.** Le journal `automation_runs` porte un index unique
+   `(rule_id, client_id, period_key)` : une règle ne peut pas envoyer deux fois au même client dans
+   le même mois. Le plafond de fréquence (1 ou 2 messages par mois) est vérifié sur tous les envois
+   du client, les heures calmes sont évaluées dans le fuseau du point de vente et la
+   désinscription globale prime sur les préférences par canal. Aucune donnée de localisation n'est
+   stockée.
 
-### Modèle de données (13 tables)
+### Modèle de données (16 tables)
 
 `users`, `sessions`, `password_resets`, `merchants`, `merchant_members`, `locations`, `programs`,
-`rewards`, `clients`, `consents`, `transactions`, `cashier_devices`, `subscriptions`.
+`rewards`, `clients`, `consents`, `transactions`, `cashier_devices`, `subscriptions`,
+`automation_rules`, `automation_runs`, `client_notification_prefs`.
 
 - `merchants`, `locations`, `programs` : un commerce, son point de vente (un seul dans la démo) et
   les règles de son programme (mode, montant par visite, objectif, achat minimum, e-mail, bonus de
   bienvenue et d'anniversaire, heure heureuse, seuils et bonus des paliers Argent / Or).
-- `clients` : code unique par point de vente, solde, compteurs de visites, jeton de carte haché,
-  anniversaire (jour / mois) et dernière année de bonus d'anniversaire, empreinte et e-mail chiffré
-  facultatifs.
+- `clients` : code unique par point de vente, prénom facultatif, solde, compteurs de visites, jeton
+  de carte haché, anniversaire (jour / mois) et dernière année de bonus d'anniversaire, empreinte et
+  e-mail chiffré facultatifs.
 - `consents` : version des conditions et de la politique acceptées, choix marketing, date.
 - `transactions` : type (`credit`, `redeem`, `adjust`), montant signé, référence unique, solde après
   opération, auteur (`owner`, `cashier`, `system`), horodatage.
 - `cashier_devices` : statut (`pending`, `active`, `revoked`), hachages du jeton d'activation et du
   jeton d'appareil, dernière activité.
 - `subscriptions` : formule (`monthly`, `annual`), statut, fin de période, résiliation programmée.
+- `automation_rules` : nom, déclencheur (`inactive`, `near_reward`, `reward_ready`,
+  `reward_expiring`, `birthday`, `top_clients`), délai, canal (`web`, `email`, `whatsapp`), message,
+  plafond mensuel, heures calmes, actif, dernier envoi.
+- `automation_runs` : journal des envois simulés (règle, client, canal, message rendu, mois
+  `YYYY-MM`, envoyé / ouvert / remis).
+- `client_notification_prefs` : préférences par canal du client, date de désinscription globale.
 
 Le schéma complet est dans `src/db/schema.ts` et les migrations SQL dans
-`drizzle/0000_black_chronomancer.sql` puis `drizzle/0001_regular_vance_astro.sql` (récompenses 2.0).
+`drizzle/0000_black_chronomancer.sql`, `drizzle/0001_regular_vance_astro.sql` (récompenses 2.0)
+puis `drizzle/0002_tense_metal_master.sql` (automatisations et notifications).
 Les règles pures (bonus, heure heureuse, paliers) sont isolées dans `src/lib/program-rules.ts`,
-partagées entre le serveur, les pages publiques et l'aperçu du terminal caissier.
+partagées entre le serveur, les pages publiques et l'aperçu du terminal caissier. Les segments,
+rendus de messages, heures calmes et compteurs d'audience sont dans `src/lib/automation-rules.ts`
+(partagé client / serveur) ; les lectures serveur et les Server Actions Pro sont dans
+`src/lib/automations.ts` et `src/actions/automations.ts`.
 
 ---
 
@@ -430,7 +480,7 @@ partagées entre le serveur, les pages publiques et l'aperçu du terminal caissi
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 47 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 50 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -442,7 +492,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 
 Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
 chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
-build de production, préparation de la base SQLite puis les 47 tests Playwright dans Chromium
+build de production, préparation de la base SQLite puis les 50 tests Playwright dans Chromium
 (rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
 actions GitHub (chaque mois).
 
@@ -456,6 +506,7 @@ actions GitHub (chaque mois).
 | `e2e/rewards.spec.ts` | Ajout, modification, mise en pause, réactivation et suppression d'une récompense |
 | `e2e/rewards-2.spec.ts` | Récompenses 2.0 : bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2 et paliers Argent / Or (validation du formulaire, récapitulatif Programme, inscription avec anniversaire, carte, terminal, fiche client), traductions EN / AR + RTL sans débordement |
 | `e2e/analytics.spec.ts` | Analytique : indicateurs, graphiques SVG jour / heure, cohortes de rétention, meilleurs clients, changement de période, export CSV (contenu et absence d'e-mail), rapport PDF (`%PDF-`, en-têtes, mois antérieur), refus anonyme, rendu EN / AR + RTL sur ordinateur et téléphone |
+| `e2e/automations.spec.ts` | Automatisations : aperçu verrouillé sur l'offre gratuite (aucun formulaire ni bouton d'exécution) et aperçu « Bientôt » proximité ; compte Pro : constructeur, compteur d'audience en direct, variables et aperçu, validation, exécution, anti-doublon, boîte de réception de la carte web (ouverture), remise, modification, pause / reprise, suppression ; préférences par canal, désinscription / réactivation, lien `wa.me`, heures calmes, plafond mensuel partagé entre règles |
 | `e2e/subscription.spec.ts` | Activation Pro mensuel, résiliation en fin de période, reprise, passage à l'annuel (sur un compte neuf) |
 | `e2e/theme.spec.ts` | Mode sombre : bascule clair / sombre / système, persistance sans flash, suivi du système, affiche QR toujours claire |
 | `e2e/header.spec.ts` | En-tête verre : barre collante arrondie avec flou, repli opaque en contraste renforcé, variante sombre, navigation mobile et pages publiques (inscription, carte) |
@@ -531,6 +582,10 @@ simulés.
   signé activeraient l'abonnement après confirmation.
 - E-mails : aucun envoi réel ; le lien de réinitialisation de mot de passe est affiché directement
   dans l'interface après la demande.
+- Notifications : les canaux des automatisations sont simulés (journal et boîte de réception de la
+  carte web ; lien WhatsApp `wa.me` à ouvrir manuellement). L'envoi réel par e-mail (Brevo/Resend)
+  et le Web Push de la PWA installée sont prévus en phase ultérieure ; la proximité /
+  géorepérage reste un aperçu « Bientôt » et aucune donnée de localisation n'est stockée.
 - Un seul point de vente par commerce (le schéma gère déjà `locations` et `merchant_members`).
 - Apple Wallet / Google Wallet non inclus (comptes développeurs payants et clés spécifiques requis).
 
@@ -543,7 +598,7 @@ simulés.
 - Passes Apple Wallet et Google Wallet, notifications et Web Push pour la PWA installée.
 - Avis Google et parrainage : options activables ou désactivables par commerce, avec bonus
   parrain / filleul configurable et garde-fous anti-abus.
-- Multi-points de vente, rôles gérants, import de fichiers clients, campagnes et relances.
+- Multi-points de vente, rôles gérants, import de fichiers clients, campagnes avancées.
 - API publique versionnée et webhooks sortants pour les intégrations caisse.
 
 ---

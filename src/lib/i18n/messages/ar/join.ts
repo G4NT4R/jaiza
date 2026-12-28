@@ -99,6 +99,9 @@ export const join: JoinMessages = {
     emailPlaceholder: "you@example.ma",
     emailHint:
       "للعثور على بطاقتك على هاتف آخر. بريدك الإلكتروني مشفّر ولا يظهر أبداً للمتجر.",
+    firstNameLabel: "الاسم الأول",
+    firstNamePlaceholder: "أمينة",
+    firstNameHint: "لتخصيص رسائل برنامجك.",
     birthdayLabel: "عيد الميلاد",
     birthdayHint: "لتحصل على مكافأة صغيرة يوم عيد ميلادك. اليوم والشهر يكفيان.",
     birthdayMonthLabel: "الشهر",

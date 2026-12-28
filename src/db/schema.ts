@@ -168,6 +168,8 @@ export const clients = sqliteTable(
       .references(() => locations.id, { onDelete: "cascade" }),
     /** Public identifier printed on the card, e.g. C-7K2M9Q. */
     code: text("code").notNull(),
+    /** Optional first name, used to personalise automation messages. */
+    firstName: text("first_name"),
     /** HMAC-SHA256(normalized email). Optional: clients can join without email. */
     emailHash: text("email_hash"),
     /** AES-256-GCM ciphertext. Never returned to merchant-facing screens. */
@@ -289,6 +291,100 @@ export const subscriptions = sqliteTable("subscriptions", {
   updatedAt: integer("updated_at").notNull(),
 });
 
+/* ------------------------------------------------------------------ */
+/* Notifications & automations (Pro)                                    */
+/* ------------------------------------------------------------------ */
+
+/** Trigger families available in the rule builder. */
+export const AUTOMATION_TRIGGER_VALUES = [
+  "inactive",
+  "near_reward",
+  "reward_ready",
+  "reward_expiring",
+  "birthday",
+  "top_clients",
+] as const;
+
+export const AUTOMATION_CHANNEL_VALUES = ["web", "email", "whatsapp"] as const;
+
+export const automationRules = sqliteTable(
+  "automation_rules",
+  {
+    id: text("id").primaryKey(),
+    locationId: text("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    trigger: text("trigger", { enum: AUTOMATION_TRIGGER_VALUES }).notNull(),
+    /**
+     * Inactive rule: the inactivity threshold in days (21, 30 or 45).
+     * Other triggers: minimum days since the last visit before sending (0 = immediate).
+     */
+    delayDays: integer("delay_days").notNull().default(0),
+    channel: text("channel", { enum: AUTOMATION_CHANNEL_VALUES }).notNull(),
+    /** Template with {{prénom}}, {{tampons_restants}}, {{récompense}}, {{solde}}, {{commerce}}. */
+    message: text("message").notNull(),
+    /** Frequency cap per client per calendar month, across all rules (1 or 2). */
+    monthlyCap: integer("monthly_cap").notNull().default(2),
+    /** Quiet hours in the location timezone (minutes since midnight). Equal = disabled. */
+    quietStartMinute: integer("quiet_start_minute").notNull().default(21 * 60),
+    quietEndMinute: integer("quiet_end_minute").notNull().default(8 * 60),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    lastRunAt: integer("last_run_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("automation_rules_location_idx").on(t.locationId)],
+);
+
+/**
+ * One simulated send per client/rule/month (the unique index is the anti-duplicate guard).
+ * The row also powers the web-card inbox and the preview statistics. No location data is stored.
+ */
+export const automationRuns = sqliteTable(
+  "automation_runs",
+  {
+    id: text("id").primaryKey(),
+    locationId: text("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    ruleId: text("rule_id")
+      .notNull()
+      .references(() => automationRules.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    channel: text("channel", { enum: AUTOMATION_CHANNEL_VALUES }).notNull(),
+    /** Rendered message (variables already replaced). */
+    message: text("message").notNull(),
+    /** Calendar month in the location timezone, YYYY-MM. */
+    periodKey: text("period_key").notNull(),
+    sentAt: integer("sent_at").notNull(),
+    openedAt: integer("opened_at"),
+    redeemedAt: integer("redeemed_at"),
+  },
+  (t) => [
+    uniqueIndex("automation_runs_dedupe").on(t.ruleId, t.clientId, t.periodKey),
+    index("automation_runs_location_idx").on(t.locationId, t.sentAt),
+    index("automation_runs_client_idx").on(t.clientId, t.sentAt),
+  ],
+);
+
+/** Client channel preferences, editable from the public web card. */
+export const clientNotificationPrefs = sqliteTable("client_notification_prefs", {
+  id: text("id").primaryKey(),
+  clientId: text("client_id")
+    .notNull()
+    .unique()
+    .references(() => clients.id, { onDelete: "cascade" }),
+  web: integer("web", { mode: "boolean" }).notNull().default(true),
+  email: integer("email", { mode: "boolean" }).notNull().default(true),
+  whatsapp: integer("whatsapp", { mode: "boolean" }).notNull().default(true),
+  /** Global opt-out: no automation can reach the client while this is set. */
+  unsubscribedAt: integer("unsubscribed_at"),
+  updatedAt: integer("updated_at").notNull(),
+});
+
 export type User = typeof users.$inferSelect;
 export type Merchant = typeof merchants.$inferSelect;
 export type Location = typeof locations.$inferSelect;
@@ -298,3 +394,6 @@ export type Client = typeof clients.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type CashierDevice = typeof cashierDevices.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
+export type AutomationRule = typeof automationRules.$inferSelect;
+export type AutomationRun = typeof automationRuns.$inferSelect;
+export type ClientNotificationPrefs = typeof clientNotificationPrefs.$inferSelect;

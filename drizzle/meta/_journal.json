@@ -15,6 +15,13 @@
       "when": 1798397684506,
       "tag": "0001_regular_vance_astro",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798483321988,
+      "tag": "0002_tense_metal_master",
+      "breakpoints": true
     }
   ]
 }

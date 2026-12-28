@@ -1,12 +1,14 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import type { NotificationPrefs } from "../src/lib/automation-rules";
 import { loadEnvFiles } from "../src/lib/env";
 
 loadEnvFiles();
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
+const SEED_TIMEZONE = "Africa/Casablanca";
 
 /** Small deterministic PRNG so the demo dataset is the same on every machine. */
 function mulberry32(seed: number) {
@@ -31,17 +33,21 @@ type SeedClient = {
   /** Redeem the given reward after this many credits (1-based). */
   redeems?: { afterCredit: number; reward: "cafe" | "patisserie" | "brunch" }[];
   marketing?: boolean;
+  /** Push every visit back so the last one is this many days ago (inactive segments). */
+  dormantDays?: number;
+  /** Birthday is today in the shop timezone (birthday automation). */
+  birthdayToday?: boolean;
 };
 
 const CLIENTS: SeedClient[] = [
   { name: "Youssef El Idrissi", code: "C-7K2M9Q", email: "youssef.elidrissi@example.ma", joinDaysAgo: 55, credits: 10, marketing: true },
-  { name: "Salma Bennani", code: "C-4T8R2N", email: "salma.bennani@example.ma", joinDaysAgo: 48, credits: 9, marketing: true },
+  { name: "Salma Bennani", code: "C-4T8R2N", email: "salma.bennani@example.ma", joinDaysAgo: 48, credits: 9, marketing: true, dormantDays: 18 },
   { name: "Fatima Zahra Kabbaj", code: "C-9D3W6H", email: "fz.kabbaj@example.ma", joinDaysAgo: 44, credits: 14, redeems: [{ afterCredit: 10, reward: "cafe" }] },
   { name: "Hamza Chraibi", code: "C-2M7X4P", joinDaysAgo: 37, credits: 11, redeems: [{ afterCredit: 9, reward: "cafe" }] },
   { name: "Khadija Mansouri", code: "C-6J5V8B", email: "khadija.mansouri@example.ma", joinDaysAgo: 33, credits: 8, redeems: [{ afterCredit: 8, reward: "cafe" }] },
-  { name: "Leila Haddad", code: "C-3Q9N7T", joinDaysAgo: 29, credits: 7 },
-  { name: "Amina Tazi", code: "C-8F2L5Z", email: "amina.tazi@example.ma", joinDaysAgo: 24, credits: 6, marketing: true },
-  { name: "Imane Bennis", code: "C-5H6C3R", joinDaysAgo: 20, credits: 5 },
+  { name: "Leila Haddad", code: "C-3Q9N7T", joinDaysAgo: 60, credits: 7, dormantDays: 25 },
+  { name: "Amina Tazi", code: "C-8F2L5Z", email: "amina.tazi@example.ma", joinDaysAgo: 65, credits: 6, marketing: true, dormantDays: 32, birthdayToday: true },
+  { name: "Imane Bennis", code: "C-5H6C3R", joinDaysAgo: 80, credits: 5, dormantDays: 50 },
   { name: "Mehdi Alaoui", code: "C-7P4Y9K", joinDaysAgo: 16, credits: 4 },
   { name: "Omar Benjelloun", code: "C-2W8G6D", joinDaysAgo: 12, credits: 3 },
   { name: "Rachid Berrada", code: "C-9B3S7M", joinDaysAgo: 8, credits: 2 },
@@ -83,6 +89,64 @@ function atLocalDay(now: number, daysAgo: number, hour: number, minute: number) 
   return Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), hour, minute, 0, 0);
 }
 
+function monthDayIn(timeZone: string, now: number): { month: number; day: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(new Date(now));
+  const month = Number(parts.find((p) => p.type === "month")?.value ?? "1");
+  const day = Number(parts.find((p) => p.type === "day")?.value ?? "1");
+  return { month, day };
+}
+
+const DEMO_RULES = [
+  {
+    id: "a1000000-0000-4000-8000-000000000001",
+    name: "Relance des habitués",
+    trigger: "inactive",
+    delayDays: 21,
+    channel: "web",
+    message:
+      "Bonjour {{prénom}}, votre carte vous attend chez {{commerce}} : « {{récompense}} » n'est plus qu'à {{tampons_restants}} tampon(s) !",
+    monthlyCap: 2,
+    quietStartMinute: 21 * 60,
+    quietEndMinute: 8 * 60,
+    active: true,
+    runAgoMs: 2 * DAY as number | null,
+    createdAt: 20 * DAY,
+  },
+  {
+    id: "a1000000-0000-4000-8000-000000000002",
+    name: "Joyeux anniversaire",
+    trigger: "birthday",
+    delayDays: 0,
+    channel: "email",
+    message:
+      "Joyeux anniversaire {{prénom}} ! Toute l'équipe de {{commerce}} vous réserve une petite attention lors de votre prochaine visite.",
+    monthlyCap: 1,
+    quietStartMinute: 21 * 60,
+    quietEndMinute: 8 * 60,
+    active: true,
+    runAgoMs: HOUR as number | null,
+    createdAt: 10 * DAY,
+  },
+  {
+    id: "a1000000-0000-4000-8000-000000000003",
+    name: "Récompense prête",
+    trigger: "reward_ready",
+    delayDays: 0,
+    channel: "whatsapp",
+    message: "Bonjour {{prénom}}, votre récompense « {{récompense}} » vous attend chez {{commerce}} !",
+    monthlyCap: 2,
+    quietStartMinute: 21 * 60,
+    quietEndMinute: 8 * 60,
+    active: false,
+    runAgoMs: null as number | null,
+    createdAt: 5 * DAY,
+  },
+] as const;
+
 export async function seedDemoData() {
   const { db, closeDb } = await import("../src/db/index");
   const schema = await import("../src/db/schema");
@@ -90,14 +154,22 @@ export async function seedDemoData() {
   const { getDemoCredentials } = await import("../src/lib/env");
   const { PRIVACY_VERSION, TERMS_VERSION } = await import("../src/lib/constants");
   const { runMigrations } = await import("../src/db/migrate");
+  const { buildAudience, channelAllowed, messageVarsFor, renderMessageTemplate } = await import(
+    "../src/lib/automation-rules"
+  );
+  const { monthKey } = await import("../src/lib/format");
 
   await runMigrations();
 
   const now = Date.now();
   const demo = getDemoCredentials();
+  const today = monthDayIn(SEED_TIMEZONE, now);
 
   console.log("• Clearing existing demo data…");
   // Children first so foreign keys stay happy even when enforcement is on.
+  await db.delete(schema.automationRuns);
+  await db.delete(schema.automationRules);
+  await db.delete(schema.clientNotificationPrefs);
   await db.delete(schema.transactions);
   await db.delete(schema.consents);
   await db.delete(schema.clients);
@@ -150,7 +222,7 @@ export async function seedDemoData() {
     merchantId,
     name: "Café Zellige — Gauthier",
     address: "12 rue Jean Jaurès, Gauthier, Casablanca",
-    timezone: "Africa/Casablanca",
+    timezone: SEED_TIMEZONE,
     createdAt: now - 60 * DAY,
   });
 
@@ -196,6 +268,22 @@ export async function seedDemoData() {
   let creditTotal = 0;
   let redeemTotal = 0;
   const pendingTx: (typeof schema.transactions.$inferInsert)[] = [];
+  const cardPaths: Record<string, string> = {};
+
+  type SeededSegment = {
+    id: string;
+    code: string;
+    firstName: string | null;
+    balance: number;
+    visitsCount: number;
+    lastVisitAt: number | null;
+    birthdayMonth: number | null;
+    birthdayDay: number | null;
+    createdAt: number;
+    hasEmail: boolean;
+    prefs: NotificationPrefs | null;
+  };
+  const seededSegments: SeededSegment[] = [];
 
   for (const [index, seed] of CLIENTS.entries()) {
     const clientId = crypto.randomUUID();
@@ -204,16 +292,23 @@ export async function seedDemoData() {
     const windowDays = Math.min(14, earliest);
 
     // Spread credits across the days since joining, with at least half of them inside the last 14 days.
+    // Dormant clients instead have all their visits pushed back so the last one is `dormantDays` ago.
     const days: number[] = [];
-    for (let c = 0; c < seed.credits; c++) {
-      const recent = Math.floor(Math.min(c, seed.credits) * (windowDays / Math.max(seed.credits, 1)));
-      const jitter = Math.floor(rand() * 2);
-      const offset = Math.min(earliest, Math.max(0, recent + (c % 2 === 0 ? jitter : 0)));
-      days.push(offset);
+    if (seed.dormantDays) {
+      for (let c = 0; c < seed.credits; c++) {
+        days.push(seed.dormantDays + (seed.credits - 1 - c));
+      }
+    } else {
+      for (let c = 0; c < seed.credits; c++) {
+        const recent = Math.floor(Math.min(c, seed.credits) * (windowDays / Math.max(seed.credits, 1)));
+        const jitter = Math.floor(rand() * 2);
+        const offset = Math.min(earliest, Math.max(0, recent + (c % 2 === 0 ? jitter : 0)));
+        days.push(offset);
+      }
+      // The last two visits stay close to today for every client so the chart has fresh movement.
+      days[seed.credits - 1] = Math.min(earliest, index % 6);
+      if (seed.credits > 1) days[seed.credits - 2] = Math.min(earliest, index % 9 + 1);
     }
-    // The last two visits stay close to today for every client so the chart has fresh movement.
-    days[seed.credits - 1] = Math.min(earliest, index % 6);
-    if (seed.credits > 1) days[seed.credits - 2] = Math.min(earliest, index % 9 + 1);
     days.sort((a, b) => b - a); // oldest first (largest days-ago first)
 
     let balance = 0;
@@ -270,17 +365,26 @@ export async function seedDemoData() {
       }
     }
 
+    const cardToken = randomToken(24);
+    cardPaths[seed.code] = `/card/${cardToken}`;
+    const firstName = seed.name.split(" ")[0] ?? null;
+    const birthdayMonth = seed.birthdayToday ? today.month : null;
+    const birthdayDay = seed.birthdayToday ? today.day : null;
+
     await db.insert(schema.clients).values({
       id: clientId,
       locationId,
       code: seed.code,
+      firstName,
       emailHash: seed.email ? hashEmail(seed.email) : null,
       emailCiphertext: seed.email ? encryptEmail(seed.email) : null,
-      cardTokenHash: hashToken(`seed-card-${seed.code}-${crypto.randomBytes(8).toString("hex")}`),
+      cardTokenHash: hashToken(cardToken),
       balance,
       visitsCount: visits,
       createdAt: joinedAt,
       lastVisitAt,
+      birthdayMonth,
+      birthdayDay,
     });
 
     await db.insert(schema.consents).values({
@@ -291,12 +395,103 @@ export async function seedDemoData() {
       marketingOptIn: Boolean(seed.marketing),
       createdAt: joinedAt,
     });
+
+    // Demo notification preferences: one client declined WhatsApp, one unsubscribed globally.
+    let prefs: NotificationPrefs | null = null;
+    if (seed.code === "C-8F2L5Z") {
+      prefs = { web: true, email: true, whatsapp: false, unsubscribedAt: null };
+    } else if (seed.code === "C-4N7T2X") {
+      prefs = { web: false, email: false, whatsapp: false, unsubscribedAt: now - 5 * DAY };
+    }
+    if (prefs) {
+      await db.insert(schema.clientNotificationPrefs).values({
+        id: crypto.randomUUID(),
+        clientId,
+        web: prefs.web,
+        email: prefs.email,
+        whatsapp: prefs.whatsapp,
+        unsubscribedAt: prefs.unsubscribedAt,
+        updatedAt: prefs.unsubscribedAt ?? now - 5 * DAY,
+      });
+    }
+
+    seededSegments.push({
+      id: clientId,
+      code: seed.code,
+      firstName,
+      balance,
+      visitsCount: visits,
+      lastVisitAt,
+      birthdayMonth,
+      birthdayDay,
+      createdAt: joinedAt,
+      hasEmail: Boolean(seed.email),
+      prefs,
+    });
   }
 
   // Insert the transaction ledger once every referenced client exists (FKs are enforced).
   pendingTx.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
   for (const row of pendingTx) {
     await db.insert(schema.transactions).values(row);
+  }
+
+  // Demo automations (Pro feature): three rules and a few simulated sends for a rich preview.
+  const rewardRefs = REWARDS.map((r) => ({ title: r.title, cost: r.cost }));
+  await db.insert(schema.automationRules).values(
+    DEMO_RULES.map((rule) => ({
+      id: rule.id,
+      locationId,
+      name: rule.name,
+      trigger: rule.trigger,
+      delayDays: rule.delayDays,
+      channel: rule.channel,
+      message: rule.message,
+      monthlyCap: rule.monthlyCap,
+      quietStartMinute: rule.quietStartMinute,
+      quietEndMinute: rule.quietEndMinute,
+      active: rule.active,
+      lastRunAt: rule.runAgoMs === null ? null : now - rule.runAgoMs,
+      createdAt: now - rule.createdAt,
+      updatedAt: now - rule.createdAt,
+    })),
+  );
+  const periodKey = monthKey(now, SEED_TIMEZONE);
+  const runRows: (typeof schema.automationRuns.$inferInsert)[] = [];
+  for (const rule of DEMO_RULES) {
+    if (rule.runAgoMs === null) continue;
+    const sentAt = now - rule.runAgoMs;
+    const audience = buildAudience(
+      seededSegments,
+      rule.trigger,
+      rule.delayDays,
+      rewardRefs,
+      now,
+      SEED_TIMEZONE,
+    ).filter((client) => channelAllowed(client.prefs, rule.channel, client.hasEmail));
+    for (const [runIndex, client] of audience.entries()) {
+      const at = sentAt + runIndex * 60 * 1000;
+      const opened = rule.trigger === "inactive" && client.code === "C-3Q9N7T";
+      runRows.push({
+        id: crypto.randomUUID(),
+        locationId,
+        ruleId: rule.id,
+        clientId: client.id,
+        channel: rule.channel,
+        message: renderMessageTemplate(
+          rule.message,
+          messageVarsFor(client, rewardRefs, "Café Zellige"),
+          "cher client",
+        ),
+        periodKey,
+        sentAt: at,
+        openedAt: opened ? at + 2 * HOUR : null,
+        redeemedAt: opened ? at + 3 * HOUR : null,
+      });
+    }
+  }
+  if (runRows.length > 0) {
+    await db.insert(schema.automationRuns).values(runRows);
   }
 
   const claimToken = randomToken(32);
@@ -326,6 +521,7 @@ export async function seedDemoData() {
         demoPassword: demo.password,
         ownerJoinPath: "/j/cafe-zellige",
         cashierClaimPath: claimPath,
+        cardPaths,
       },
       null,
       2,

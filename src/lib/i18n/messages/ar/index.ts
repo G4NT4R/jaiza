@@ -7,6 +7,7 @@ import { landing } from "./landing";
 import { legal } from "./legal";
 import { merchant } from "./merchant";
 import { merchantAnalytics } from "./merchant-analytics";
+import { merchantAutomations } from "./merchant-automations";
 import { merchantBranding } from "./merchant-branding";
 import { merchantCashiers } from "./merchant-cashiers";
 import { merchantClients } from "./merchant-clients";
@@ -33,6 +34,7 @@ export const ar = {
   merchant,
   merchantDashboard,
   merchantAnalytics,
+  merchantAutomations,
   merchantClients,
   merchantRewards,
   merchantProgram,

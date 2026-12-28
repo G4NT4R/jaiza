@@ -170,6 +170,19 @@ async function main() {
     await owner.getByRole("heading", { name: "Abonnement", exact: true }).waitFor();
     await capture(owner, "10-subscription.png");
 
+    // The demo account is Free by default: unlock Pro (simulated) to capture the
+    // automations manager with its seeded rules and send log. The seed is replayed
+    // at the end of this script, so the demo returns to the Free plan.
+    await owner.getByRole("button", { name: "Activer Pro mensuel" }).click();
+    await owner
+      .locator(".alert")
+      .filter({ hasText: "Bienvenue dans Jaiza Pro" })
+      .waitFor({ state: "visible" });
+    await open(owner, "/automations");
+    await owner.getByRole("heading", { name: "Automatisations", exact: true }).waitFor();
+    await owner.getByTestId("automation-rule-card").first().waitFor();
+    await capture(owner, "38-automations.png");
+
     await open(owner, "/settings");
     await owner.getByRole("heading", { name: "Réglages", exact: true }).waitFor();
     await capture(owner, "27-settings-language.png");

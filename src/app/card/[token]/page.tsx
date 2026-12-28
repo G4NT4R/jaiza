@@ -1,4 +1,4 @@
-import { Cake, Check, Clock, Gift, Medal, QrCode, ShieldCheck, Sparkles } from "lucide-react";
+import { BellRing, Cake, Check, Clock, Gift, Medal, QrCode, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,9 +9,12 @@ import { JaizaLogo } from "@/components/logo";
 import { LoyaltyCard } from "@/components/loyalty-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Alert } from "@/components/ui/alert";
+import { markRunOpenedAction } from "@/actions/card-notifications";
+import { getClientCardNotifications } from "@/lib/automations";
 import { normalizeHex } from "@/lib/brand";
 import {
   formatDateLong,
+  formatDateTime,
   formatWeekdays,
   initials,
   progressPercent,
@@ -20,6 +23,7 @@ import {
 import { getI18n } from "@/lib/i18n/server";
 import { getPublicCardByToken } from "@/lib/loyalty";
 import { formatMinutes, parseHappyHourDays } from "@/lib/program-rules";
+import { CardNotificationPrefs } from "./card-notification-prefs";
 
 type Props = {
   params: Promise<{ token: string }>;
@@ -48,7 +52,10 @@ export default async function CardPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const { locale, t } = await getI18n();
   const copy = t.card.page;
-  const card = await getPublicCardByToken(token);
+  const [card, notifications] = await Promise.all([
+    getPublicCardByToken(token),
+    getClientCardNotifications(token),
+  ]);
   if (!card) notFound();
 
   const { merchant, program, rewards, balance, code } = card;
@@ -232,6 +239,59 @@ export default async function CardPage({ params, searchParams }: Props) {
               </div>
             </section>
 
+            {/* Web card inbox */}
+            <section className="card p-5 sm:p-6" data-testid="card-inbox">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="eyebrow">{copy.inbox.eyebrow}</p>
+                  <h2 className="mt-1 font-display text-xl leading-tight font-semibold text-ink">
+                    {copy.inbox.title}
+                  </h2>
+                </div>
+                <BellRing size={20} className="shrink-0 text-saffron-strong" aria-hidden />
+              </div>
+              {notifications.inbox.length === 0 ? (
+                <p className="mt-4 text-sm leading-6 text-muted">{copy.inbox.empty}</p>
+              ) : (
+                <ul className="mt-4 space-y-3">
+                  {notifications.inbox.map((item) => (
+                    <li
+                      key={item.id}
+                      className="rounded-2xl bg-ivory p-4 ring-1 ring-line"
+                      data-testid="card-inbox-item"
+                    >
+                      <p className="text-[13px] leading-6 whitespace-pre-line text-ink">
+                        {item.message}
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted">
+                        <span>{formatDateTime(item.sentAt, card.location.timezone, locale)}</span>
+                        <span aria-hidden>·</span>
+                        {item.openedAt ? (
+                          <span>
+                            {copy.inbox.openedAt(
+                              formatDateTime(item.openedAt, card.location.timezone, locale),
+                            )}
+                          </span>
+                        ) : (
+                          <form action={markRunOpenedAction}>
+                            <input type="hidden" name="token" value={token} />
+                            <input type="hidden" name="runId" value={item.id} />
+                            <button
+                              type="submit"
+                              className="inline-flex cursor-pointer items-center gap-1 font-semibold text-accent hover:underline"
+                            >
+                              <Check size={13} aria-hidden />
+                              {copy.inbox.markRead}
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
             {/* Programme rules */}
             <section className="card p-5 sm:p-6">
               <p className="eyebrow">{copy.rules.eyebrow}</p>
@@ -327,6 +387,8 @@ export default async function CardPage({ params, searchParams }: Props) {
                 </p>
               ) : null}
             </section>
+
+            <CardNotificationPrefs token={token} prefs={notifications.prefs} />
 
             <div className="flex items-start gap-2.5 rounded-2xl bg-mint-mist px-4 py-3.5 text-[12px] leading-5 text-accent-strong ring-1 ring-accent/10">
               <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden />

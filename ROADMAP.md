@@ -93,17 +93,17 @@ Fonctionnalité **réservée à l'offre Pro** (activation simulée comme le rest
 les comptes Gratuit en voient un aperçu verrouillé, les règles ne sont éditables qu'avec un
 abonnement Pro actif.
 
-- [ ] Verrouillage Pro : écran « Automatisations » en aperçu pour les comptes Gratuit, règles
+- [x] Verrouillage Pro : écran « Automatisations » en aperçu pour les comptes Gratuit, règles
       éditables et exécutées uniquement avec un abonnement Pro actif.
-- [ ] Segments : inactifs depuis 21 / 30 / 45 jours, proches d'une récompense (un tampon restant),
+- [x] Segments : inactifs depuis 21 / 30 / 45 jours, proches d'une récompense (un tampon restant),
       récompense prête ou expirant bientôt, anniversaire, meilleurs clients.
-- [ ] Constructeur de règles : déclencheur → délai → audience (compteur en direct) → canal →
+- [x] Constructeur de règles : déclencheur → délai → audience (compteur en direct) → canal →
       message avec variables (`{{prénom}}`, `{{tampons_restants}}`) → aperçu, avec pause / reprise.
-- [ ] Canaux simulés en démo : boîte de réception de la carte web, e-mail et WhatsApp (lien
+- [x] Canaux simulés en démo : boîte de réception de la carte web, e-mail et WhatsApp (lien
       `wa.me` prérempli) ; statistiques d'aperçu (envoyés, ouverts, récompenses remises).
-- [ ] Préférences client par canal sur la carte web, lien de désinscription, plafond de fréquence
+- [x] Préférences client par canal sur la carte web, lien de désinscription, plafond de fréquence
       (1 à 2 messages par mois) et heures calmes.
-- [ ] Journal des envois et anti-doublon : tables `automation_rules`, `automation_runs`,
+- [x] Journal des envois et anti-doublon : tables `automation_rules`, `automation_runs`,
       `client_notification_prefs` ; aucune donnée de localisation stockée.
 - [ ] Phase ultérieure : envoi réel par e-mail (Resend/Brevo) et Web Push pour la PWA installée.
 - [ ] Proximité / géorepérage : aperçu « Bientôt » (offre Pro). Nécessite une application mobile
@@ -190,7 +190,8 @@ côté client et aucune récompense n'est déclenchée.
 | 10 | Workflow CI + badges README | `ci:` | ✅ |
 | 11 | Récompenses 2.0 : bonus, heure heureuse ×2, paliers et règles affichées | `feat(rewards):` | ✅ |
 | 12 | Analytique : graphiques SVG jour / heure, rétention, remises, top clients, export CSV et rapport mensuel PDF | `feat(analytics):` | ✅ |
-| Ensuite | Notifications et automatisations (Pro) → avis Google et parrainage (options commerçant) → multi-points de vente → caissier → studio QR | `feat:` | — |
+| 13 | Notifications et automatisations (Pro) : segments, constructeur de règles, canaux simulés, préférences client, journal et anti-doublon | `feat(automations):` | ✅ |
+| Ensuite | Avis Google et parrainage (options commerçant) → multi-points de vente → caissier → studio QR | `feat:` | — |
 
 ## Idées en réserve
 
