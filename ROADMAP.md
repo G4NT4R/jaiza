@@ -112,9 +112,9 @@ abonnement Pro actif.
 
 ### 10. Analytique
 
-- [ ] Graphiques visites par jour et par heure, rétention, taux de remise des récompenses.
-- [ ] Meilleurs clients, export CSV et rapport mensuel PDF.
-- [ ] Graphiques SVG légers, sans bibliothèque de charting.
+- [x] Graphiques visites par jour et par heure, rétention, taux de remise des récompenses.
+- [x] Meilleurs clients, export CSV et rapport mensuel PDF.
+- [x] Graphiques SVG légers, sans bibliothèque de charting.
 
 ### 11. Multi-points de vente et rôles
 
@@ -189,7 +189,8 @@ côté client et aucune récompense n'est déclenchée.
 | 9 | Manifeste PWA + coque hors ligne | `feat(pwa):` | ✅ |
 | 10 | Workflow CI + badges README | `ci:` | ✅ |
 | 11 | Récompenses 2.0 : bonus, heure heureuse ×2, paliers et règles affichées | `feat(rewards):` | ✅ |
-| Ensuite | Analytique → notifications et automatisations (Pro) → avis Google et parrainage (options commerçant) → multi-points de vente → caissier → studio QR | `feat:` | — |
+| 12 | Analytique : graphiques SVG jour / heure, rétention, remises, top clients, export CSV et rapport mensuel PDF | `feat(analytics):` | ✅ |
+| Ensuite | Notifications et automatisations (Pro) → avis Google et parrainage (options commerçant) → multi-points de vente → caissier → studio QR | `feat:` | — |
 
 ## Idées en réserve
 

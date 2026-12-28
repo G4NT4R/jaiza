@@ -31,6 +31,7 @@ test.describe("Merchant space — English and Arabic translations + RTL", () => 
     const html = page.locator("html");
     const cases: PageCase[] = [
       { path: "/dashboard", heading: "Ready to reward", level: 2, extra: ["Latest activity"] },
+      { path: "/analytics", heading: "Analytics", level: 1, extra: ["Visits per day", "Visits per hour"] },
       { path: "/clients", heading: "Clients", level: 1 },
       { path: `/clients/${SEEDED_CLIENT}`, heading: `Card ${SEEDED_CLIENT}`, level: 1 },
       { path: "/rewards", heading: "Rewards", level: 1 },
@@ -84,6 +85,7 @@ test.describe("Merchant space — English and Arabic translations + RTL", () => 
     const sidebar = page.locator('aside[aria-label="مساحة التاجر"]');
     const cases: PageCase[] = [
       { path: "/dashboard", heading: "جاهزون للمكافأة", level: 2, extra: ["آخر العمليات"] },
+      { path: "/analytics", heading: "التحليلات", level: 1, extra: ["الزيارات حسب اليوم", "الزيارات حسب الساعة"] },
       { path: "/clients", heading: "العملاء", level: 1 },
       { path: `/clients/${SEEDED_CLIENT}`, heading: `البطاقة ${SEEDED_CLIENT}`, level: 1 },
       { path: "/rewards", heading: "المكافآت", level: 1 },

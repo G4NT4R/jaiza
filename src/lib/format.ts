@@ -181,6 +181,39 @@ export function dayLabel(ts: number, timeZone = DEFAULT_TIMEZONE, locale: Locale
     .replace(".", "");
 }
 
+/** Calendar month in a given IANA timezone, as YYYY-MM. */
+export function monthKey(ts: number, timeZone = DEFAULT_TIMEZONE): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    timeZone,
+  })
+    .format(new Date(ts))
+    .slice(0, 7);
+}
+
+/** "déc. 2026" / "Dec 2026" from a YYYY-MM key. */
+export function monthKeyLabel(key: string, locale: Locale = "fr"): string {
+  const [year, month] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+    .format(new Date(Date.UTC(year, month - 1, 1)))
+    .replace(".", "");
+}
+
+/** "décembre 2026" / "December 2026" from a YYYY-MM key. */
+export function monthLongLabel(key: string, locale: Locale = "fr"): string {
+  const [year, month] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
 /** Greeting that fits the hour in the location timezone. */
 export function greeting(timeZone = DEFAULT_TIMEZONE, now: number = Date.now(), locale: Locale = "fr"): string {
   const hour = Number(

@@ -150,6 +150,11 @@ async function main() {
     await owner.getByRole("heading", { name: "Identité de la carte" }).waitFor();
     await capture(owner, "07-branding.png");
 
+    await open(owner, "/analytics");
+    await owner.getByRole("heading", { name: "Analytique", level: 1 }).waitFor();
+    await owner.getByTestId("daily-chart").waitFor();
+    await capture(owner, "37-analytics.png");
+
     await open(owner, "/qr");
     await owner.getByRole("heading", { name: "QR & affiche" }).waitFor();
     await capture(owner, "08-qr.png");

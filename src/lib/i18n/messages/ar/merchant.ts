@@ -13,6 +13,7 @@ export const merchant: MerchantMessages = {
   },
   nav: {
     dashboard: "لوحة التحكم",
+    analytics: "التحليلات",
     scan: "مسح بطاقة",
     clients: "العملاء",
     rewards: "المكافآت",

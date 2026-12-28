@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ChartColumn,
   CreditCard,
   Gift,
   LayoutDashboard,
@@ -28,6 +29,7 @@ import { useI18n } from "@/lib/i18n/provider";
 
 type NavKey =
   | "dashboard"
+  | "analytics"
   | "scan"
   | "clients"
   | "rewards"
@@ -45,6 +47,7 @@ const NAV_GROUPS: { titleKey: GroupKey; items: NavItem[] }[] = [
     titleKey: "manage",
     items: [
       { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
+      { href: "/analytics", labelKey: "analytics", icon: ChartColumn },
       { href: "/scan", labelKey: "scan", icon: ScanLine },
       { href: "/clients", labelKey: "clients", icon: Users },
     ],

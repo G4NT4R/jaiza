@@ -24,8 +24,9 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
 
 > **EN — Summary.** Jaiza is an original, French-first loyalty-card SaaS demo for Moroccan counter
 > businesses: public join page, client web card, cashier terminal with camera scan and offline
-> queue, rewards, client book, dashboard KPIs, and a 30-client free gate lifted by a simulated Pro
-> subscription (249 MAD/month or 2 490 MAD/year). Built with Next.js 16 App Router, TypeScript,
+> queue, rewards, client book, dashboard KPIs, analytics with hand-built SVG charts, CSV export and a
+> monthly PDF report, and a 30-client free gate lifted by a simulated Pro subscription
+> (249 MAD/month or 2 490 MAD/year). Built with Next.js 16 App Router, TypeScript,
 > Tailwind CSS v4, Drizzle ORM and SQLite/libSQL on Turso. Payments and emails are simulated.
 > **Live demo:** https://jaiza-six.vercel.app (`demo@jaiza.app` / `demo1234`).
 
@@ -64,6 +65,22 @@ sur leur carte web ; le terminal caissier montre le palier du client, signale l'
 prévisualise le montant de la visite.
 
 ![Règles du programme affichées aux clients](docs/screenshots/36-program-rules.png)
+
+### Analytique : visites, rétention et rapports
+
+L'écran **Analytique** (`/analytics`) résume l'activité du point de vente sur 30, 90 ou 365 jours :
+visites par jour et par heure, rétention par cohorte d'inscription, taux de remise des récompenses
+et meilleurs clients de la période. Les graphiques sont des **SVG construits à la main** (aucune
+bibliothèque de charting). Deux exports sont générés côté serveur : un **CSV** (indicateurs, séries
+par jour et par heure, meilleurs clients — sans e-mail) et un **rapport mensuel PDF** mis en page
+sans dépendance externe, prêt à imprimer.
+
+Définitions : les visites sont les crédits (`credit`) regroupés dans le fuseau du point de vente ;
+la rétention est la part des clients inscrits revenus au moins deux fois (cohortes par mois
+d'inscription) ; le taux de remise est la part des clients actifs de la période ayant remis au moins
+une récompense. Le rapport PDF est disponible en français ou en anglais (police PDF standard).
+
+![Écran Analytique](docs/screenshots/37-analytics.png)
 
 ### Mode sombre
 
@@ -105,7 +122,7 @@ contenu principal » sur toutes les tailles d'écran.
 
 La base i18n repose sur des **dictionnaires par domaine** (`common`, `landing`, `join`, `card`,
 `legal`, `auth`, `onboarding`, `pwa`, `cashier`, `merchant` et un dictionnaire par écran commerçant :
-`merchantDashboard`, `merchantClients`, `merchantRewards`, `merchantProgram`, `merchantCashiers`,
+`merchantDashboard`, `merchantAnalytics`, `merchantClients`, `merchantRewards`, `merchantProgram`, `merchantCashiers`,
 `merchantBranding`, `merchantQr`, `merchantSubscription`, `merchantSettings`, `merchantScan`) dans
 `src/lib/i18n/messages/{fr,ar,en}/`. Le français est la langue par défaut et le repli si le cookie
 `jaiza-locale` est absent ou invalide. Le choix se fait dans le menu compact de chaque en-tête
@@ -113,7 +130,7 @@ La base i18n repose sur des **dictionnaires par domaine** (`common`, `landing`, 
 conservé dans un cookie lu côté serveur, sans changer les URLs. Le serveur pose `lang` et `dir` sur
 `<html>` (arabe en `rtl`) dès le premier rendu.
 
-Tout est traduit en anglais et en arabe : l'espace commerçant (tableau de bord, clients et fiche
+Tout est traduit en anglais et en arabe : l'espace commerçant (tableau de bord, analytique, clients et fiche
 client, récompenses, règles du programme, identité de la carte, QR et affiche, caissiers, abonnement,
 réglages et page de scan), les pages publiques (accueil, inscription `/j/[slug]`, carte web, mentions
 légales, connexion, inscription, mot de passe oublié, assistant d'onboarding) et tout le parcours
@@ -147,6 +164,9 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
   (commerce, programme, carte) avec aperçu en direct.
 - **Tableau de bord** : clients inscrits, visites, taux de retour, récompenses remises, activité
   récente, clients prêts pour une récompense et jauge de l'offre gratuite.
+- **Analytique** : période 30 / 90 / 365 jours, indicateurs (visites, clients actifs, rétention,
+  taux de remise), graphiques SVG visites par jour et par heure, rétention par cohorte, meilleurs
+  clients, export CSV et rapport mensuel PDF (généré sans dépendance, en français ou en anglais).
 - **Programme de fidélité** : mode **tampons** (objectif de 4 à 12 cases) ou **points**, nombre de
   tampons / points par visite, achat minimum, collecte d'e-mail facultative, page publique
   d'inscription par commerce.
@@ -238,7 +258,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (41 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (45 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -310,7 +330,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 
 ```
 .
-├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues (EN/AR + RTL), espace commerçant, inscription, caissier, récompenses, abonnement
+├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues (EN/AR + RTL), espace commerçant, inscription, caissier, récompenses, analytique, abonnement
 ├── docs/screenshots/       # captures générées par npm run screenshots
 ├── drizzle/                # migration SQL versionnée
 ├── scripts/                # migrate.ts, seed.ts, reset.ts, screenshots.ts
@@ -320,9 +340,9 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 │   ├── app/
 │   │   ├── (auth)/         # connexion, inscription, mot de passe oublié, réinitialisation
 │   │   ├── (legal)/        # conditions, confidentialité, mentions légales
-│   │   ├── (merchant)/     # espace commerçant : dashboard, clients, récompenses, programme,
+│   │   ├── (merchant)/     # espace commerçant : dashboard, analytics, clients, récompenses, programme,
 │   │   │                   #   branding, qr, cashiers, subscription, settings, scan
-│   │   ├── api/            # health, export CSV, cashier/{lookup,credit,redeem,sync,claim,logout}
+│   │   ├── api/            # health, export CSV, analytics/{export,report}, cashier/{lookup,credit,redeem,sync,claim,logout}
 │   │   ├── c/[token]/      # activation d'un appareil caissier
 │   │   ├── card/[token]/   # carte web du client
 │   │   ├── cashier/        # terminal caissier
@@ -330,7 +350,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 │   │   └── onboarding/     # assistant de création du programme
 │   ├── components/         # shell commerçant, carte de fidélité, terminal, sélecteurs thème/langue, UI
 │   ├── db/                 # schéma Drizzle, client libSQL, migrations
-│   └── lib/                # auth, crypto, fidélité, formatage localisé, marque, thème, i18n (dictionnaires fr/ar/en), file hors ligne, validation
+│   └── lib/                # auth, crypto, fidélité, analytique, générateur PDF, formatage localisé, marque, thème, i18n (dictionnaires fr/ar/en), file hors ligne, validation
 ├── data/                   # base SQLite locale (ignorée par git)
 ├── playwright.config.ts
 └── next.config.ts
@@ -410,7 +430,7 @@ partagées entre le serveur, les pages publiques et l'aperçu du terminal caissi
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 41 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 45 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -422,7 +442,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 
 Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
 chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
-build de production, préparation de la base SQLite puis les 41 tests Playwright dans Chromium
+build de production, préparation de la base SQLite puis les 45 tests Playwright dans Chromium
 (rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
 actions GitHub (chaque mois).
 
@@ -434,6 +454,7 @@ actions GitHub (chaque mois).
 | `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier |
 | `e2e/rewards.spec.ts` | Ajout, modification, mise en pause, réactivation et suppression d'une récompense |
 | `e2e/rewards-2.spec.ts` | Récompenses 2.0 : bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2 et paliers Argent / Or (validation du formulaire, récapitulatif Programme, inscription avec anniversaire, carte, terminal, fiche client), traductions EN / AR + RTL sans débordement |
+| `e2e/analytics.spec.ts` | Analytique : indicateurs, graphiques SVG jour / heure, cohortes de rétention, meilleurs clients, changement de période, export CSV (contenu et absence d'e-mail), rapport PDF (`%PDF-`, en-têtes, mois antérieur), refus anonyme, rendu EN / AR + RTL sur ordinateur et téléphone |
 | `e2e/subscription.spec.ts` | Activation Pro mensuel, résiliation en fin de période, reprise, passage à l'annuel (sur un compte neuf) |
 | `e2e/theme.spec.ts` | Mode sombre : bascule clair / sombre / système, persistance sans flash, suivi du système, affiche QR toujours claire |
 | `e2e/header.spec.ts` | En-tête verre : barre collante arrondie avec flou, repli opaque en contraste renforcé, variante sombre, navigation mobile et pages publiques (inscription, carte) |

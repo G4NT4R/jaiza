@@ -12,6 +12,7 @@ export const merchant = {
   },
   nav: {
     dashboard: "Tableau de bord",
+    analytics: "Analytique",
     scan: "Scanner une carte",
     clients: "Clients",
     rewards: "Récompenses",
