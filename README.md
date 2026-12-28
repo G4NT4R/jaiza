@@ -258,7 +258,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (45 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (47 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -430,7 +430,7 @@ partagées entre le serveur, les pages publiques et l'aperçu du terminal caissi
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 45 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 47 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -442,7 +442,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 
 Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
 chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
-build de production, préparation de la base SQLite puis les 45 tests Playwright dans Chromium
+build de production, préparation de la base SQLite puis les 47 tests Playwright dans Chromium
 (rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
 actions GitHub (chaque mois).
 
@@ -452,6 +452,7 @@ actions GitHub (chaque mois).
 | `e2e/auth.spec.ts` | Redirection vers `/login` puis retour sur la page demandée, mauvais identifiants, inscription + onboarding d'un nouveau commerce, déconnexion |
 | `e2e/join-card.spec.ts` | Inscription client → carte web avec QR et code, retour via le même e-mail, consentements obligatoires |
 | `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier |
+| `e2e/scanner.spec.ts` | Scanner caméra : flux vidéo affiché et lu, décodage d'un vrai QR de carte (`JAIZA:C-…`) par jsQR, ouverture automatique de la fiche client et arrêt de la caméra ; refus d'autorisation caméra avec message clair et saisie manuelle toujours disponible |
 | `e2e/rewards.spec.ts` | Ajout, modification, mise en pause, réactivation et suppression d'une récompense |
 | `e2e/rewards-2.spec.ts` | Récompenses 2.0 : bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2 et paliers Argent / Or (validation du formulaire, récapitulatif Programme, inscription avec anniversaire, carte, terminal, fiche client), traductions EN / AR + RTL sans débordement |
 | `e2e/analytics.spec.ts` | Analytique : indicateurs, graphiques SVG jour / heure, cohortes de rétention, meilleurs clients, changement de période, export CSV (contenu et absence d'e-mail), rapport PDF (`%PDF-`, en-têtes, mois antérieur), refus anonyme, rendu EN / AR + RTL sur ordinateur et téléphone |

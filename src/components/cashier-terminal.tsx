@@ -151,6 +151,8 @@ export function CashierTerminal({
   const decodedRef = useRef(false);
   const invalidNoticeRef = useRef(0);
   const busyRef = useRef(false);
+  const cameraAttemptRef = useRef(0);
+  const lastDecodeRef = useRef(0);
 
   const setClient = useCallback((next: ClientSnapshot | null) => {
     clientRef.current = next;
@@ -160,6 +162,7 @@ export function CashierTerminal({
   /* ---------------- Camera lifecycle ---------------- */
 
   const stopCamera = useCallback(() => {
+    cameraAttemptRef.current += 1;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -179,11 +182,26 @@ export function CashierTerminal({
 
   useEffect(() => {
     return () => {
+      cameraAttemptRef.current += 1;
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     };
   }, []);
+
+  // The preview <video> only mounts once a camera attempt starts, so attach the
+  // stream and call play() as soon as it is available (Safari/iOS need playsInline).
+  useEffect(() => {
+    if (camera !== "on") return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    if (video.srcObject !== stream) video.srcObject = stream;
+    video.muted = true;
+    void video.play().catch(() => {
+      // Autoplay policies can reject play(); the next frame retries via the scan loop.
+    });
+  }, [camera]);
 
   /* ---------------- Lookup ---------------- */
 
@@ -257,29 +275,56 @@ export function CashierTerminal({
     }
     setCamera("starting");
     decodedRef.current = false;
+    lastDecodeRef.current = 0;
+    const attempt = cameraAttemptRef.current + 1;
+    cameraAttemptRef.current = attempt;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
+      // The user may have stopped (or the component unmounted) while the prompt was open.
+      if (attempt !== cameraAttemptRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
+      const preview = videoRef.current;
+      if (preview) {
+        preview.srcObject = stream;
+        preview.muted = true;
+        await preview.play().catch(() => {
+          // Autoplay rejection is retried by the effect below once the state flips to "on".
+        });
+      }
+      if (attempt !== cameraAttemptRef.current) return;
       setCamera("on");
 
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
       const tick = () => {
-        if (decodedRef.current) return;
+        if (decodedRef.current || attempt !== cameraAttemptRef.current) return;
         const video = videoRef.current;
         if (!video || !ctx) {
           rafRef.current = requestAnimationFrame(tick);
           return;
         }
+        // If the browser paused the preview (autoplay/tab switch), resume it before decoding.
+        if (video.paused && video.srcObject) {
+          void video.play().catch(() => {});
+        }
         if (video.readyState < 2 || video.videoWidth === 0) {
           rafRef.current = requestAnimationFrame(tick);
           return;
         }
-        const scale = Math.min(1, 640 / video.videoWidth);
+        const nowMs = performance.now();
+        if (nowMs - lastDecodeRef.current < 70) {
+          rafRef.current = requestAnimationFrame(tick);
+          return;
+        }
+        lastDecodeRef.current = nowMs;
+        const scale = Math.min(1, 800 / video.videoWidth);
         const width = Math.max(1, Math.round(video.videoWidth * scale));
         const height = Math.max(1, Math.round(video.videoHeight * scale));
         canvas.width = width;
@@ -308,6 +353,7 @@ export function CashierTerminal({
       };
       rafRef.current = requestAnimationFrame(tick);
     } catch (error) {
+      if (attempt !== cameraAttemptRef.current) return;
       const name = (error as { name?: string })?.name ?? "";
       setCamera("error");
       setCameraError(
@@ -599,6 +645,7 @@ export function CashierTerminal({
                 <>
                   <video
                     ref={videoRef}
+                    autoPlay
                     playsInline
                     muted
                     className="h-full w-full object-cover"
