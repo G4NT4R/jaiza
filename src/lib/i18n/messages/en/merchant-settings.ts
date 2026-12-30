@@ -57,6 +57,22 @@ export const merchantSettings: MerchantSettingsMessages = {
     pending: "Saving…",
     submit: "Save profile",
   },
+  googleReviews: {
+    title: "Google reviews",
+    description:
+      "Invite your clients to leave a review on your Google listing, with no API or key.",
+  },
+  googleReviewForm: {
+    enabledLabel: "Show “Leave a Google review” on client cards",
+    enabledHint:
+      "Off by default. One invitation per client per month; no reward is tied to the rating left.",
+    urlLabel: "Your Google listing URL",
+    urlHint:
+      "Paste the public link to your Google listing (https://www.google.com/maps/… or https://g.page/…).",
+    urlPlaceholder: "https://www.google.com/maps/place/…",
+    pending: "Saving…",
+    submit: "Save Google reviews",
+  },
   passwordForm: {
     currentLabel: "Current password",
     newLabel: "New password",

@@ -1,4 +1,13 @@
-import { ExternalLink, Info, KeyRound, Languages, ShieldCheck, SunMoon, UserRound } from "lucide-react";
+import {
+  ExternalLink,
+  Info,
+  KeyRound,
+  Languages,
+  ShieldCheck,
+  Star,
+  SunMoon,
+  UserRound,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LanguagePicker } from "@/components/language-toggle";
@@ -7,7 +16,7 @@ import { ThemePicker } from "@/components/theme-toggle";
 import { requireMerchant } from "@/lib/auth";
 import { formatDateLong } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
-import { PasswordForm, ProfileForm } from "./settings-forms";
+import { GoogleReviewForm, PasswordForm, ProfileForm } from "./settings-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -84,6 +93,28 @@ export default async function SettingsPage() {
                   merchantName: ctx.merchant.name,
                   category: ctx.merchant.category,
                   city: ctx.merchant.city,
+                }}
+              />
+            </div>
+          </section>
+
+          <section className="card p-5 sm:p-6" data-testid="settings-google-reviews">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-saffron-soft text-saffron-strong">
+                <Star size={18} aria-hidden />
+              </span>
+              <div>
+                <h2 className="text-lg leading-tight font-semibold text-ink">
+                  {copy.googleReviews.title}
+                </h2>
+                <p className="text-[13px] text-muted">{copy.googleReviews.description}</p>
+              </div>
+            </div>
+            <div className="mt-5">
+              <GoogleReviewForm
+                initial={{
+                  enabled: ctx.merchant.googleReviewsEnabled,
+                  url: ctx.merchant.googleReviewsUrl ?? "",
                 }}
               />
             </div>

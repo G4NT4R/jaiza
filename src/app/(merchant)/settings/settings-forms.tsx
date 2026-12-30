@@ -1,8 +1,12 @@
 "use client";
 
-import { Building2, KeyRound, Save, UserRound } from "lucide-react";
+import { Building2, KeyRound, Save, Star, UserRound } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { changePasswordAction, updateProfileAction } from "@/actions/settings";
+import {
+  changePasswordAction,
+  updateGoogleReviewsAction,
+  updateProfileAction,
+} from "@/actions/settings";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { emptyFormState, fieldError } from "@/lib/action-state";
@@ -134,6 +138,68 @@ export function ProfileForm({
       </div>
 
       <SubmitButton pendingText={copy.pending} icon={<Save size={16} aria-hidden />}>
+        {copy.submit}
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function GoogleReviewForm({
+  initial,
+}: {
+  initial: { enabled: boolean; url: string };
+}) {
+  const [state, formAction] = useActionState(updateGoogleReviewsAction, emptyFormState);
+  const { t } = useI18n();
+  const copy = t.merchantSettings.googleReviewForm;
+
+  return (
+    <form action={formAction} className="space-y-5" noValidate data-testid="google-review-form">
+      {state.ok ? <Alert tone="success">{state.message}</Alert> : null}
+      {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+
+      <div className="rounded-2xl bg-ivory p-4 ring-1 ring-line">
+        <label
+          className="flex cursor-pointer items-start gap-3"
+          htmlFor="settings-google-review-enabled"
+        >
+          <input
+            id="settings-google-review-enabled"
+            name="enabled"
+            type="checkbox"
+            defaultChecked={initial.enabled}
+            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-accent"
+          />
+          <span>
+            <span className="block text-sm font-medium text-ink">{copy.enabledLabel}</span>
+            <span className="mt-1 block text-[12px] leading-5 text-muted">{copy.enabledHint}</span>
+          </span>
+        </label>
+      </div>
+
+      <div>
+        <label className="label" htmlFor="settings-google-review-url">
+          {copy.urlLabel}
+        </label>
+        <input
+          id="settings-google-review-url"
+          name="url"
+          type="url"
+          inputMode="url"
+          maxLength={500}
+          defaultValue={initial.url}
+          placeholder={copy.urlPlaceholder}
+          aria-invalid={fieldError(state, "url") ? true : undefined}
+          className={`input ${fieldError(state, "url") ? "input-error" : ""}`}
+        />
+        {fieldError(state, "url") ? (
+          <p className="field-error">{fieldError(state, "url")}</p>
+        ) : (
+          <p className="hint">{copy.urlHint}</p>
+        )}
+      </div>
+
+      <SubmitButton pendingText={copy.pending} icon={<Star size={16} aria-hidden />}>
         {copy.submit}
       </SubmitButton>
     </form>

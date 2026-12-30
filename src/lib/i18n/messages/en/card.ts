@@ -107,6 +107,17 @@ export const card: CardMessages = {
         "You will no longer receive messages from this business. Your card and stamps stay intact.",
       reactivate: "Reactivate notifications",
     },
+    googleReview: {
+      eyebrow: "Your opinion matters",
+      title: "Your review on Google",
+      body: (merchantName) =>
+        `Share your experience at ${merchantName} on its Google listing.`,
+      cta: "Leave a Google review",
+      note: "No reward is tied to your rating: your review stays independent.",
+      invitedTitle: "Thank you for your interest!",
+      invitedBody:
+        "You have already been invited to leave a review this month. You can be invited again next month.",
+    },
     privacy:
       "This page is your personal access: it contains a secret token. If you change phone, scan the counter QR code again with the same email to find your card.",
     footer: {

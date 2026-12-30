@@ -63,6 +63,12 @@ export const merchants = sqliteTable("merchants", {
   logoUrl: text("logo_url"),
   brandColor: text("brand_color").notNull().default("#0D5C4B"),
   tagline: text("tagline"),
+  /** Per-merchant Google review option. Off by default. */
+  googleReviewsEnabled: integer("google_reviews_enabled", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  /** Public Google listing URL (https only, validated server-side). */
+  googleReviewsUrl: text("google_reviews_url"),
   createdAt: integer("created_at").notNull(),
 });
 
@@ -385,6 +391,34 @@ export const clientNotificationPrefs = sqliteTable("client_notification_prefs", 
   updatedAt: integer("updated_at").notNull(),
 });
 
+/* ------------------------------------------------------------------ */
+/* Google reviews (per-merchant option)                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One review invitation per client per calendar month (location timezone).
+ * The unique index is the anti-abuse guard; no rating or reward is stored here.
+ */
+export const googleReviewInvitations = sqliteTable(
+  "google_review_invitations",
+  {
+    id: text("id").primaryKey(),
+    locationId: text("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    /** Calendar month in the location timezone, YYYY-MM. */
+    periodKey: text("period_key").notNull(),
+    invitedAt: integer("invited_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("google_review_invitations_period_unique").on(t.clientId, t.periodKey),
+    index("google_review_invitations_location_idx").on(t.locationId, t.periodKey),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Merchant = typeof merchants.$inferSelect;
 export type Location = typeof locations.$inferSelect;
@@ -397,3 +431,4 @@ export type Subscription = typeof subscriptions.$inferSelect;
 export type AutomationRule = typeof automationRules.$inferSelect;
 export type AutomationRun = typeof automationRuns.$inferSelect;
 export type ClientNotificationPrefs = typeof clientNotificationPrefs.$inferSelect;
+export type GoogleReviewInvitation = typeof googleReviewInvitations.$inferSelect;

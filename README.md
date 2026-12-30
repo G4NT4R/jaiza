@@ -26,9 +26,11 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
 > businesses: public join page, client web card, cashier terminal with camera scan and offline
 > queue, rewards, client book, dashboard KPIs, analytics with hand-built SVG charts, CSV export and a
 > monthly PDF report, Pro notifications and automations (rule builder, segments, simulated web /
-> email / WhatsApp channels, client preferences and send log), and a 30-client free gate lifted by a
-> simulated Pro subscription (249 MAD/month or 2 490 MAD/year). Built with Next.js 16 App Router, TypeScript,
-> Tailwind CSS v4, Drizzle ORM and SQLite/libSQL on Turso. Payments and emails are simulated.
+> email / WhatsApp channels, client preferences and send log), opt-in Google review invitations
+> (per-merchant toggle, one invitation per client per month, no reward tied to the rating), and a
+> 30-client free gate lifted by a simulated Pro subscription (249 MAD/month or 2 490 MAD/year).
+> Built with Next.js 16 App Router, TypeScript, Tailwind CSS v4, Drizzle ORM and SQLite/libSQL on
+> Turso. Payments and emails are simulated.
 > **Live demo:** https://jaiza-six.vercel.app (`demo@jaiza.app` / `demo1234`).
 
 ---
@@ -101,6 +103,19 @@ La fonctionnalité est **réservée à Jaiza Pro** : les comptes Gratuit voient 
 stocke aucune donnée de localisation.
 
 ![Écran Automatisations](docs/screenshots/38-automations.png)
+
+### Avis Google (option commerçant)
+
+Dans **Réglages → Avis Google**, chaque commerce active ou désactive indépendamment l'invitation à
+laisser un avis (désactivée par défaut, état et URL conservés en base par commerce). Le commerce
+colle l'URL publique de sa fiche Google (lien `https://www.google.com/maps/…`, `https://g.page/…`
+ou équivalent, validé côté serveur) : aucune API ni clé Google n'est utilisée. Une fois l'option
+activée, la carte du client affiche « Laisser un avis sur Google » et ouvre la fiche dans un
+nouvel onglet. Une seule invitation est enregistrée par client et par mois calendaire (index unique
+en base) ; aucun avantage n'est conditionné à la note laissée. Désactivée, l'option est masquée sur
+la carte et aucune invitation n'est enregistrée. Le parrainage reste volontairement reporté.
+
+![Avis Google : invitation affichée sur la carte client](docs/screenshots/39-google-reviews.png)
 
 ### Mode sombre
 
@@ -215,8 +230,9 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
   offerts) — activation, résiliation en fin de période, reprise et changement de formule. Pro
   débloque les clients et caissiers illimités et l'export complet ; l'identité de la carte et la
   signature « Propulsé par Jaiza » restent identiques sur toutes les formules.
-- **Réglages** : profil (nom, e-mail), changement de mot de passe et apparence (thème clair, sombre
-  ou système).
+- **Réglages** : profil (nom, e-mail), changement de mot de passe, apparence (thème clair, sombre
+  ou système) et **avis Google** (activation / désactivation par commerce, URL de la fiche Google
+  validée, sans API ni clé).
 - **Navigation mobile** : barre supérieure en « verre » arrondie et menu en panneau accessible
   (piège de focus, fermeture par `Échap`, focus rendu au bouton d'ouverture), plus un lien
   d'évitement « Aller au contenu principal ».
@@ -234,7 +250,9 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
   et règles du programme, rafraîchissement automatique. **Boîte de réception** des messages du
   commerce (marqués comme lus) et **préférences de notification** par canal (carte web, e-mail,
   WhatsApp), avec lien de désinscription et réactivation. Sans e-mail, la carte reste sur le téléphone ;
-  avec le même e-mail, on la retrouve.
+  avec le même e-mail, on la retrouve. Si le commerce active les **avis Google**, la carte propose
+  « Laisser un avis sur Google » (nouvel onglet, une invitation par client et par mois, aucun
+  avantage lié à la note).
 - **Carte installable (PWA)** : manifeste web, icônes 192 / 512 / maskable et icône Apple, invite
   d'installation sur les pages publiques (reportable pour la session). Un service worker met en
   cache la page d'inscription, les pages légales et la carte du client : une carte déjà ouverte se
@@ -288,7 +306,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (50 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), automatisations Pro, PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (53 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), automatisations Pro, avis Google, PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -420,11 +438,11 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
    désinscription globale prime sur les préférences par canal. Aucune donnée de localisation n'est
    stockée.
 
-### Modèle de données (16 tables)
+### Modèle de données (17 tables)
 
 `users`, `sessions`, `password_resets`, `merchants`, `merchant_members`, `locations`, `programs`,
 `rewards`, `clients`, `consents`, `transactions`, `cashier_devices`, `subscriptions`,
-`automation_rules`, `automation_runs`, `client_notification_prefs`.
+`automation_rules`, `automation_runs`, `client_notification_prefs`, `google_review_invitations`.
 
 - `merchants`, `locations`, `programs` : un commerce, son point de vente (un seul dans la démo) et
   les règles de son programme (mode, montant par visite, objectif, achat minimum, e-mail, bonus de
@@ -444,15 +462,22 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 - `automation_runs` : journal des envois simulés (règle, client, canal, message rendu, mois
   `YYYY-MM`, envoyé / ouvert / remis).
 - `client_notification_prefs` : préférences par canal du client, date de désinscription globale.
+- `google_review_invitations` : une invitation par client et par mois `YYYY-MM` (index unique
+  `client_id, period_key`), date d'invitation ; aucune note ni récompense n'est stockée. Les champs
+  `merchants.google_reviews_enabled` (désactivé par défaut) et `merchants.google_reviews_url`
+  portent le réglage par commerce.
 
 Le schéma complet est dans `src/db/schema.ts` et les migrations SQL dans
-`drizzle/0000_black_chronomancer.sql`, `drizzle/0001_regular_vance_astro.sql` (récompenses 2.0)
-puis `drizzle/0002_tense_metal_master.sql` (automatisations et notifications).
+`drizzle/0000_black_chronomancer.sql`, `drizzle/0001_regular_vance_astro.sql` (récompenses 2.0),
+`drizzle/0002_tense_metal_master.sql` (automatisations et notifications) puis
+`drizzle/0003_dashing_malice.sql` (avis Google).
 Les règles pures (bonus, heure heureuse, paliers) sont isolées dans `src/lib/program-rules.ts`,
 partagées entre le serveur, les pages publiques et l'aperçu du terminal caissier. Les segments,
 rendus de messages, heures calmes et compteurs d'audience sont dans `src/lib/automation-rules.ts`
 (partagé client / serveur) ; les lectures serveur et les Server Actions Pro sont dans
-`src/lib/automations.ts` et `src/actions/automations.ts`.
+`src/lib/automations.ts` et `src/actions/automations.ts`. La validation d'URL de fiche Google est
+isolée dans `src/lib/google-review.ts`, partagée entre le formulaire, la carte et la route
+`/card/[token]/review`.
 
 ---
 
@@ -480,7 +505,7 @@ rendus de messages, heures calmes et compteurs d'audience sont dans `src/lib/aut
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 50 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 53 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -492,7 +517,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 
 Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
 chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
-build de production, préparation de la base SQLite puis les 50 tests Playwright dans Chromium
+build de production, préparation de la base SQLite puis les 53 tests Playwright dans Chromium
 (rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
 actions GitHub (chaque mois).
 
@@ -507,6 +532,7 @@ actions GitHub (chaque mois).
 | `e2e/rewards-2.spec.ts` | Récompenses 2.0 : bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2 et paliers Argent / Or (validation du formulaire, récapitulatif Programme, inscription avec anniversaire, carte, terminal, fiche client), traductions EN / AR + RTL sans débordement |
 | `e2e/analytics.spec.ts` | Analytique : indicateurs, graphiques SVG jour / heure, cohortes de rétention, meilleurs clients, changement de période, export CSV (contenu et absence d'e-mail), rapport PDF (`%PDF-`, en-têtes, mois antérieur), refus anonyme, rendu EN / AR + RTL sur ordinateur et téléphone |
 | `e2e/automations.spec.ts` | Automatisations : aperçu verrouillé sur l'offre gratuite (aucun formulaire ni bouton d'exécution) et aperçu « Bientôt » proximité ; compte Pro : constructeur, compteur d'audience en direct, variables et aperçu, validation, exécution, anti-doublon, boîte de réception de la carte web (ouverture), remise, modification, pause / reprise, suppression ; préférences par canal, désinscription / réactivation, lien `wa.me`, heures calmes, plafond mensuel partagé entre règles |
+| `e2e/google-reviews.spec.ts` | Avis Google : désactivé par défaut (démo et nouveau commerce), masqué sur la carte et requête refusée ; validation de l'URL de fiche Google, activation, bouton « Laisser un avis sur Google » ouvert dans un nouvel onglet, invitation unique par client et par mois (refus de doublon), aucun bonus crédité, désactivation puis réactivation ; traductions EN / AR + RTL sans débordement |
 | `e2e/subscription.spec.ts` | Activation Pro mensuel, résiliation en fin de période, reprise, passage à l'annuel (sur un compte neuf) |
 | `e2e/theme.spec.ts` | Mode sombre : bascule clair / sombre / système, persistance sans flash, suivi du système, affiche QR toujours claire |
 | `e2e/header.spec.ts` | En-tête verre : barre collante arrondie avec flou, repli opaque en contraste renforcé, variante sombre, navigation mobile et pages publiques (inscription, carte) |
@@ -596,8 +622,9 @@ simulés.
 
 - Paiements réels et facturation, e-mails transactionnels (Brevo/Resend), limite de débit par IP.
 - Passes Apple Wallet et Google Wallet, notifications et Web Push pour la PWA installée.
-- Avis Google et parrainage : options activables ou désactivables par commerce, avec bonus
-  parrain / filleul configurable et garde-fous anti-abus.
+- Parrainage (reporté après les avis Google) : code / lien par client, bonus parrain / filleul
+  configurable, suivi et garde-fous anti-abus. Les avis Google sont, eux, disponibles dans
+  Réglages (option par commerce, sans avantage lié à la note).
 - Multi-points de vente, rôles gérants, import de fichiers clients, campagnes avancées.
 - API publique versionnée et webhooks sortants pour les intégrations caisse.
 

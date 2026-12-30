@@ -57,6 +57,22 @@ export const merchantSettings: MerchantSettingsMessages = {
     pending: "جارٍ الحفظ…",
     submit: "حفظ الملف الشخصي",
   },
+  googleReviews: {
+    title: "تقييمات Google",
+    description:
+      "ادعُ عملاءك لترك تقييم على صفحتك على Google، دون واجهة برمجية أو مفتاح.",
+  },
+  googleReviewForm: {
+    enabledLabel: "إظهار «اترك تقييمًا على Google» على بطاقات العملاء",
+    enabledHint:
+      "معطّل افتراضيًا. دعوة واحدة لكل عميل شهريًا؛ ولا ترتبط أي مكافأة بالتقييم المتروك.",
+    urlLabel: "رابط صفحتك على Google",
+    urlHint:
+      "الصق الرابط العام لصفحتك على Google (https://www.google.com/maps/… أو https://g.page/…).",
+    urlPlaceholder: "https://www.google.com/maps/place/…",
+    pending: "جارٍ الحفظ…",
+    submit: "حفظ إعدادات تقييمات Google",
+  },
   passwordForm: {
     currentLabel: "كلمة المرور الحالية",
     newLabel: "كلمة المرور الجديدة",

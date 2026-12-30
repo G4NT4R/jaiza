@@ -56,6 +56,22 @@ export const merchantSettings = {
     pending: "Enregistrement…",
     submit: "Enregistrer le profil",
   },
+  googleReviews: {
+    title: "Avis Google",
+    description:
+      "Proposez à vos clients de laisser un avis sur votre fiche Google, sans API ni clé.",
+  },
+  googleReviewForm: {
+    enabledLabel: "Afficher « Laisser un avis sur Google » sur les cartes clients",
+    enabledHint:
+      "Désactivé par défaut. Une seule invitation par client et par mois ; aucun avantage n'est conditionné à la note laissée.",
+    urlLabel: "URL de votre fiche Google",
+    urlHint:
+      "Collez le lien public de votre fiche Google (https://www.google.com/maps/… ou https://g.page/…).",
+    urlPlaceholder: "https://www.google.com/maps/place/…",
+    pending: "Enregistrement…",
+    submit: "Enregistrer les avis Google",
+  },
   passwordForm: {
     currentLabel: "Mot de passe actuel",
     newLabel: "Nouveau mot de passe",

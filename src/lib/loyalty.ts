@@ -5,6 +5,7 @@ import { db } from "@/db";
 import {
   clients,
   consents,
+  googleReviewInvitations,
   locations,
   merchants,
   programs,
@@ -33,7 +34,8 @@ import {
   randomToken,
 } from "./crypto";
 import { AppError } from "./errors";
-import { dayKey, dayLabel } from "./format";
+import { dayKey, dayLabel, monthKey } from "./format";
+import { normalizeGoogleReviewUrl } from "./google-review";
 import {
   creditNote,
   evaluateCredit,
@@ -403,6 +405,8 @@ export type PublicCard = {
   location: Location;
   program: Program;
   rewards: RewardSummary;
+  /** Only exposed when the merchant enabled Google reviews with a valid listing URL. */
+  googleReview: { url: string; invitedThisPeriod: boolean } | null;
 };
 
 export async function getPublicCardByToken(token: string): Promise<PublicCard | null> {
@@ -418,6 +422,26 @@ export async function getPublicCardByToken(token: string): Promise<PublicCard | 
   const row = rows[0];
   if (!row) return null;
   const activeRewards = await listActiveRewards(row.location.id);
+
+  let googleReview: PublicCard["googleReview"] = null;
+  if (row.merchant.googleReviewsEnabled) {
+    const reviewUrl = normalizeGoogleReviewUrl(row.merchant.googleReviewsUrl ?? "");
+    if (reviewUrl) {
+      const periodKey = monthKey(Date.now(), row.location.timezone);
+      const invitations = await db
+        .select({ id: googleReviewInvitations.id })
+        .from(googleReviewInvitations)
+        .where(
+          and(
+            eq(googleReviewInvitations.clientId, row.client.id),
+            eq(googleReviewInvitations.periodKey, periodKey),
+          ),
+        )
+        .limit(1);
+      googleReview = { url: reviewUrl, invitedThisPeriod: Boolean(invitations[0]) };
+    }
+  }
+
   return {
     code: row.client.code,
     balance: row.client.balance,
@@ -430,6 +454,7 @@ export async function getPublicCardByToken(token: string): Promise<PublicCard | 
     location: row.location,
     program: row.program,
     rewards: summarizeRewards(row.client.balance, activeRewards),
+    googleReview,
   };
 }
 

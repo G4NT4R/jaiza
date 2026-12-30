@@ -187,6 +187,25 @@ async function main() {
     await owner.getByRole("heading", { name: "Réglages", exact: true }).waitFor();
     await capture(owner, "27-settings-language.png");
 
+    // Google reviews: enable the option for the demo merchant (the seed reset at the end
+    // turns it back off) and capture the client-facing prompt on a seeded card.
+    await owner.getByTestId("settings-google-reviews").scrollIntoViewIfNeeded();
+    await owner.locator("#settings-google-review-url").fill("https://www.google.com/maps/place/Cafe+Zellige");
+    await owner.locator("#settings-google-review-enabled").check();
+    await owner.getByRole("button", { name: "Enregistrer les avis Google" }).click();
+    await owner
+      .locator(".alert")
+      .filter({ hasText: "Avis Google activés." })
+      .waitFor({ state: "visible" });
+    const links = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "data", "demo-links.json"), "utf8"),
+    ) as { cardPaths: Record<string, string> };
+    const seededCardPath = links.cardPaths[SEEDED_CLIENT];
+    await owner.goto(`${BASE}${seededCardPath}`, { waitUntil: "load", timeout: 60_000 });
+    await owner.getByTestId("card-google-review").waitFor({ state: "visible" });
+    await owner.getByTestId("card-google-review").scrollIntoViewIfNeeded();
+    await capture(owner, "39-google-reviews.png");
+
     await ownerContext.close();
 
     /* ---------------------------- Arabic RTL (desktop) ------------------------ */

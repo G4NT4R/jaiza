@@ -8,6 +8,7 @@ import type { FormState } from "@/lib/action-state";
 import { createSession, requireMerchant } from "@/lib/auth";
 import { CATEGORIES, CITIES } from "@/lib/constants";
 import { hashPassword, verifyPassword } from "@/lib/crypto";
+import { GOOGLE_REVIEW_URL_MAX, normalizeGoogleReviewUrl } from "@/lib/google-review";
 
 export async function updateProfileAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireMerchant();
@@ -32,6 +33,45 @@ export async function updateProfileAction(_prev: FormState, formData: FormData):
   });
   revalidatePath("/", "layout");
   return { ok: true, message: "Profil mis à jour." };
+}
+
+export async function updateGoogleReviewsAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const ctx = await requireMerchant();
+  const enabled = formData.get("enabled") === "on";
+  const rawUrl = String(formData.get("url") ?? "").trim();
+
+  const fieldErrors: Record<string, string> = {};
+  let url: string | null = null;
+  if (rawUrl.length > 0) {
+    if (rawUrl.length > GOOGLE_REVIEW_URL_MAX) {
+      fieldErrors.url = `L'URL ne doit pas dépasser ${GOOGLE_REVIEW_URL_MAX} caractères.`;
+    } else {
+      url = normalizeGoogleReviewUrl(rawUrl);
+      if (!url) {
+        fieldErrors.url =
+          "Saisissez une URL de fiche Google valide (https://www.google.com/maps/… ou https://g.page/…).";
+      }
+    }
+  } else if (enabled) {
+    fieldErrors.url = "Renseignez l'URL de votre fiche Google pour activer les avis.";
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return { error: "Vérifiez les champs signalés.", fieldErrors };
+  }
+
+  await db
+    .update(merchants)
+    .set({ googleReviewsEnabled: enabled, googleReviewsUrl: url })
+    .where(eq(merchants.id, ctx.merchant.id));
+  revalidatePath("/settings");
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    message: enabled ? "Avis Google activés." : "Avis Google désactivés.",
+  };
 }
 
 export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {

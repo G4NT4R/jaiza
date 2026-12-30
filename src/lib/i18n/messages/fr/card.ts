@@ -112,6 +112,17 @@ export const card = {
         "Vous ne recevrez plus de messages de ce commerce. Votre carte et vos tampons restent intacts.",
       reactivate: "Réactiver les notifications",
     },
+    googleReview: {
+      eyebrow: "Votre avis compte",
+      title: "Votre avis sur Google",
+      body: (merchantName: string) =>
+        `Partagez votre expérience chez ${merchantName} sur sa fiche Google.`,
+      cta: "Laisser un avis sur Google",
+      note: "Aucun avantage n'est lié à votre note : votre avis reste libre.",
+      invitedTitle: "Merci pour votre intérêt !",
+      invitedBody:
+        "Vous avez déjà été invité·e à laisser un avis ce mois-ci. Vous pourrez à nouveau être invité·e le mois prochain.",
+    },
     privacy:
       "Cette page est votre accès personnel : elle contient un jeton secret. Si vous changez de téléphone, rescanez le QR du comptoir avec le même e-mail pour la retrouver.",
     footer: {

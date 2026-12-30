@@ -1,4 +1,16 @@
-import { BellRing, Cake, Check, Clock, Gift, Medal, QrCode, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  BellRing,
+  Cake,
+  Check,
+  Clock,
+  ExternalLink,
+  Gift,
+  Medal,
+  QrCode,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -387,6 +399,47 @@ export default async function CardPage({ params, searchParams }: Props) {
                 </p>
               ) : null}
             </section>
+
+            {card.googleReview ? (
+              <section className="card p-5 sm:p-6" data-testid="card-google-review">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="eyebrow">{copy.googleReview.eyebrow}</p>
+                    <h2 className="mt-1 font-display text-xl leading-tight font-semibold text-ink">
+                      {copy.googleReview.title}
+                    </h2>
+                  </div>
+                  <Star size={20} className="shrink-0 text-saffron-strong" aria-hidden />
+                </div>
+
+                {card.googleReview.invitedThisPeriod ? (
+                  <div className="mt-4" data-testid="card-google-review-invited">
+                    <p className="text-sm font-semibold text-ink">{copy.googleReview.invitedTitle}</p>
+                    <p className="mt-1 text-[13px] leading-5 text-muted">
+                      {copy.googleReview.invitedBody}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="mt-3 text-sm leading-6 text-muted">
+                      {copy.googleReview.body(merchant.name)}
+                    </p>
+                    <form
+                      action={`/card/${token}/review`}
+                      method="post"
+                      target="_blank"
+                      className="mt-4"
+                    >
+                      <button type="submit" className="btn btn-primary w-full sm:w-auto">
+                        <ExternalLink size={15} className="rtl:-scale-x-100" aria-hidden />
+                        {copy.googleReview.cta}
+                      </button>
+                    </form>
+                    <p className="mt-3 text-[12px] leading-5 text-muted">{copy.googleReview.note}</p>
+                  </>
+                )}
+              </section>
+            ) : null}
 
             <CardNotificationPrefs token={token} prefs={notifications.prefs} />
 

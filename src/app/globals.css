@@ -186,17 +186,6 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Arabic is cursive: use Cairo and never letter-space it. */
-  html[lang="ar"] body,
-  html[lang="ar"] .font-display,
-  html[lang="ar"] .font-sans,
-  html[lang="ar"] .mono {
-    font-family: var(--font-arabic);
-  }
-  html[lang="ar"] * {
-    letter-spacing: 0 !important;
-  }
-
   ::selection {
     background: var(--jaiza-saffron);
     color: var(--jaiza-saffron-ink);
@@ -232,6 +221,20 @@
       transition-duration: 0.001ms !important;
     }
   }
+}
+
+/*
+ * Arabic is cursive: use Cairo and never letter-space it.
+ * Kept outside @layer base so it also overrides the .font-display / .font-sans utilities.
+ */
+html[lang="ar"] body,
+html[lang="ar"] .font-display,
+html[lang="ar"] .font-sans,
+html[lang="ar"] .mono {
+  font-family: var(--font-arabic);
+}
+html[lang="ar"] * {
+  letter-spacing: 0 !important;
 }
 
 @layer components {
