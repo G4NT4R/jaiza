@@ -125,12 +125,17 @@ configure le bonus du **parrain**, le bonus du **filleul** (tampons ou points, a
 supérieur à 0) et un **plafond** optionnel de filleuls récompensés par parrain (0 = illimité).
 
 Chaque carte client expose un lien de parrainage (`/j/<slug>?ref=C-XXXXXX`), copiable ou partageable
-sur WhatsApp, ainsi que le nombre de filleuls et les bonus déjà gagnés. Quand un nouveau client crée
-sa carte avec ce lien, le parrain et le filleul reçoivent leur bonus en une seule transaction et
-l'opération est inscrite au **journal des crédits de parrainage** (visible dans le tableau de bord
-et dans la fiche client). Garde-fous : un seul bonus par filleul (index unique en base), aucun
-auto-parrainage (le retour via un e-mail existant restaure la carte sans bonus), plafond respecté et
-code ignoré dès que l'option est désactivée (section masquée sur la carte, aucun bonus attribué).
+sur WhatsApp, ainsi que le nombre de filleuls venus, ceux en attente et les bonus déjà gagnés. Quand
+un nouveau client crée sa carte avec ce lien, seul un **parrainage en attente** est enregistré :
+aucun bonus n'est crédité à l'inscription. Les bonus du **parrain** et du **filleul** sont versés à la
+**première visite du filleul validée au comptoir** (scan caissier), en plus de la visite normale, et
+l'opération est inscrite au **journal des crédits de parrainage** (visible dans le tableau de bord et
+dans la fiche client). Le tableau de bord affiche le suivi V1 : filleuls inscrits, filleuls venus et
+taux de conversion, visites générées par les filleuls, bonus distribués. Garde-fous : un seul bonus
+par filleul (index unique en base), crédit idempotent même en cas de reprise de synchronisation hors
+ligne, aucun auto-parrainage (le retour via un e-mail existant restaure la carte sans bonus), plafond
+calculé uniquement sur les filleuls venus, et aucun bonus si l'option est désactivée avant la
+première visite (section masquée sur la carte, code ignoré).
 
 ![Parrainage : lien de partage affiché sur la carte client](docs/screenshots/40-referral.png)
 
@@ -485,15 +490,18 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
   `client_id, period_key`), date d'invitation ; aucune note ni récompense n'est stockée. Les champs
   `merchants.google_reviews_enabled` (désactivé par défaut) et `merchants.google_reviews_url`
   portent le réglage par commerce.
-- `referrals` : journal des crédits de parrainage — un point de vente, le parrain, le filleul (index
-  unique `referee_client_id` : un seul bonus par filleul), les montants crédités à chacun et la date.
-  Les colonnes `programs.referral_enabled` (désactivé par défaut), `referral_referrer_bonus`,
-  `referral_referee_bonus` et `referral_cap` portent le réglage par commerce.
+- `referrals` : journal de parrainage — un point de vente, le parrain, le filleul (index unique
+  `referee_client_id` : un seul parrainage par filleul), les montants du parrain et du filleul, le
+  statut (`pending` à l'inscription puis `validated` à la première visite créditée), la date de
+  validation et la date d'inscription. Les colonnes `programs.referral_enabled` (désactivé par
+  défaut), `referral_referrer_bonus`, `referral_referee_bonus` et `referral_cap` portent le réglage
+  par commerce.
 
 Le schéma complet est dans `src/db/schema.ts` et les migrations SQL dans
 `drizzle/0000_black_chronomancer.sql`, `drizzle/0001_regular_vance_astro.sql` (récompenses 2.0),
 `drizzle/0002_tense_metal_master.sql` (automatisations et notifications),
-`drizzle/0003_dashing_malice.sql` (avis Google) puis `drizzle/0004_referral.sql` (parrainage).
+`drizzle/0003_dashing_malice.sql` (avis Google), `drizzle/0004_referral.sql` (parrainage) puis
+`drizzle/0005_referral_validation.sql` (validation des bonus à la première visite).
 Les règles pures (bonus, heure heureuse, paliers) sont isolées dans `src/lib/program-rules.ts`,
 partagées entre le serveur, les pages publiques et l'aperçu du terminal caissier. Les segments,
 rendus de messages, heures calmes et compteurs d'audience sont dans `src/lib/automation-rules.ts`
@@ -556,7 +564,7 @@ actions GitHub (chaque mois).
 | `e2e/analytics.spec.ts` | Analytique : indicateurs, graphiques SVG jour / heure, cohortes de rétention, meilleurs clients, changement de période, export CSV (contenu et absence d'e-mail), rapport PDF (`%PDF-`, en-têtes, mois antérieur), refus anonyme, rendu EN / AR + RTL sur ordinateur et téléphone |
 | `e2e/automations.spec.ts` | Automatisations : aperçu verrouillé sur l'offre gratuite (aucun formulaire ni bouton d'exécution) et aperçu « Bientôt » proximité ; compte Pro : constructeur, compteur d'audience en direct, variables et aperçu, validation, exécution, anti-doublon, boîte de réception de la carte web (ouverture), remise, modification, pause / reprise, suppression ; préférences par canal, désinscription / réactivation, lien `wa.me`, heures calmes, plafond mensuel partagé entre règles |
 | `e2e/google-reviews.spec.ts` | Avis Google : désactivé par défaut (démo et nouveau commerce), masqué sur la carte et requête refusée ; validation de l'URL de fiche Google, activation, bouton « Laisser un avis sur Google » ouvert dans un nouvel onglet, invitation unique par client et par mois (refus de doublon), aucun bonus crédité, désactivation puis réactivation ; traductions EN / AR + RTL sans débordement |
-| `e2e/referral.spec.ts` | Parrainage : désactivé par défaut et masqué sur la carte, lien ignoré quand l'option est coupée ; validation des bonus, activation, inscription d'un filleul via `?ref=`, bonus parrain et filleul crédités, journal et suivi dans la fiche client / le tableau de bord, un seul bonus par filleul (restauration par e-mail), aucun auto-parrainage, plafond, désactivation ; traductions EN / AR + RTL sans débordement (y compris carte mobile) |
+| `e2e/referral.spec.ts` | Parrainage : désactivé par défaut et masqué sur la carte, lien ignoré quand l'option est coupée ; inscription d'un filleul via `?ref=` en attente sans bonus, crédit des bonus parrain et filleul à la première visite caissier (avec visite normale), visites suivantes, suivi V1 (filleuls inscrits / venus, conversion, visites générées, bonus distribués), journal et fiches client, un seul bonus par filleul (restauration par e-mail), aucun auto-parrainage, plafond calculé sur les filleuls validés, désactivation avant la première visite ; traductions EN / AR + RTL sans débordement (y compris carte et tableau de bord mobiles) |
 | `e2e/subscription.spec.ts` | Activation Pro mensuel, résiliation en fin de période, reprise, passage à l'annuel (sur un compte neuf) |
 | `e2e/theme.spec.ts` | Mode sombre : bascule clair / sombre / système, persistance sans flash, suivi du système, affiche QR toujours claire |
 | `e2e/header.spec.ts` | En-tête verre : barre collante arrondie avec flou, repli opaque en contraste renforcé, variante sombre, navigation mobile et pages publiques (inscription, carte) |

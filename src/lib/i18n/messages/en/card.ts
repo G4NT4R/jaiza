@@ -72,10 +72,10 @@ export const card: CardMessages = {
           : `Gold from ${visits} visits`,
       referral: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
         if (referrerBonus > 0 && refereeBonus > 0) {
-          return `Referral: +${referrerBonus} ${referrerUnit} for the referrer, +${refereeBonus} ${refereeUnit} for the friend`;
+          return `Referral: +${referrerBonus} ${referrerUnit} for the referrer, +${refereeBonus} ${refereeUnit} for the friend on the friend's first visit`;
         }
-        if (referrerBonus > 0) return `Referral: +${referrerBonus} ${referrerUnit} for the referrer`;
-        return `Referral: +${refereeBonus} ${refereeUnit} for the friend`;
+        if (referrerBonus > 0) return `Referral: +${referrerBonus} ${referrerUnit} for the referrer on the friend's first visit`;
+        return `Referral: +${refereeBonus} ${refereeUnit} for the friend on their first visit`;
       },
     },
     qr: {
@@ -130,12 +130,12 @@ export const card: CardMessages = {
       title: "Invite your friends",
       body: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
         if (referrerBonus > 0 && refereeBonus > 0) {
-          return `Share your link: your friend gets +${refereeBonus} ${refereeUnit} and you get +${referrerBonus} ${referrerUnit} as soon as they sign up.`;
+          return `Share your link: your friend gets +${refereeBonus} ${refereeUnit} and you get +${referrerBonus} ${referrerUnit} after their first visit at the counter.`;
         }
         if (referrerBonus > 0) {
-          return `Share your link: you get +${referrerBonus} ${referrerUnit} as soon as a friend signs up with it.`;
+          return `Share your link: you get +${referrerBonus} ${referrerUnit} after your friend's first visit.`;
         }
-        return `Share your link: your friend gets +${refereeBonus} ${refereeUnit} when they sign up.`;
+        return `Share your link: your friend gets +${refereeBonus} ${refereeUnit} on their first visit at the counter.`;
       },
       linkLabel: "Your referral link",
       copy: "Copy link",
@@ -143,12 +143,19 @@ export const card: CardMessages = {
       whatsapp: "Share on WhatsApp",
       shareText: (merchantName, link) =>
         `Join ${merchantName}'s loyalty programme with my link: ${link}`,
-      stats: (count, bonus, unit) =>
-        count > 0
-          ? `${count} ${count > 1 ? "friends" : "friend"} · +${bonus} ${unit} earned`
-          : "No referred friends yet",
+      stats: (count, pendingCount, bonus, unit) => {
+        const suffix = `+${bonus} ${unit} earned`;
+        if (count > 0 && pendingCount > 0) {
+          return `${count} ${count > 1 ? "friends" : "friend"} came · ${pendingCount} pending · ${suffix}`;
+        }
+        if (count > 0) return `${count} ${count > 1 ? "friends" : "friend"} · ${suffix}`;
+        if (pendingCount > 0) {
+          return `${pendingCount} ${pendingCount > 1 ? "friends" : "friend"} waiting for their first visit`;
+        }
+        return "No referred friends yet";
+      },
       referredBy: (code) => `You were referred by ${code}.`,
-      note: "Your code works as long as referrals are enabled.",
+      note: "The bonus is credited on each friend's first visit; your code works as long as referrals are enabled.",
     },
     privacy:
       "This page is your personal access: it contains a secret token. If you change phone, scan the counter QR code again with the same email to find your card.",

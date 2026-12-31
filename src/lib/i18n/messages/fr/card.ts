@@ -77,10 +77,12 @@ export const card = {
           : `Or dès ${visits} visites`,
       referral: (referrerBonus: number, referrerUnit: string, refereeBonus: number, refereeUnit: string) => {
         if (referrerBonus > 0 && refereeBonus > 0) {
-          return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain, +${refereeBonus} ${refereeUnit} au filleul`;
+          return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain, +${refereeBonus} ${refereeUnit} au filleul à la première visite du filleul`;
         }
-        if (referrerBonus > 0) return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain`;
-        return `Parrainage : +${refereeBonus} ${refereeUnit} au filleul`;
+        if (referrerBonus > 0) {
+          return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain à la première visite du filleul`;
+        }
+        return `Parrainage : +${refereeBonus} ${refereeUnit} au filleul à sa première visite`;
       },
     },
     qr: {
@@ -135,12 +137,12 @@ export const card = {
       title: "Parrainez vos proches",
       body: (referrerBonus: number, referrerUnit: string, refereeBonus: number, refereeUnit: string) => {
         if (referrerBonus > 0 && refereeBonus > 0) {
-          return `Partagez votre lien : votre proche reçoit +${refereeBonus} ${refereeUnit} et vous recevez +${referrerBonus} ${referrerUnit} dès son inscription.`;
+          return `Partagez votre lien : votre proche reçoit +${refereeBonus} ${refereeUnit} et vous recevez +${referrerBonus} ${referrerUnit} après sa première visite au comptoir.`;
         }
         if (referrerBonus > 0) {
-          return `Partagez votre lien : vous recevez +${referrerBonus} ${referrerUnit} dès qu'un proche s'inscrit avec.`;
+          return `Partagez votre lien : vous recevez +${referrerBonus} ${referrerUnit} après la première visite de votre proche.`;
         }
-        return `Partagez votre lien : votre proche reçoit +${refereeBonus} ${refereeUnit} dès son inscription.`;
+        return `Partagez votre lien : votre proche reçoit +${refereeBonus} ${refereeUnit} à sa première visite au comptoir.`;
       },
       linkLabel: "Votre lien de parrainage",
       copy: "Copier le lien",
@@ -148,12 +150,19 @@ export const card = {
       whatsapp: "Partager sur WhatsApp",
       shareText: (merchantName: string, link: string) =>
         `Rejoins le programme de fidélité de ${merchantName} avec mon lien : ${link}`,
-      stats: (count: number, bonus: number, unit: string) =>
-        count > 0
-          ? `${count} filleul${count > 1 ? "s" : ""} · +${bonus} ${unit} gagné${bonus > 1 ? "s" : ""}`
-          : "Aucun filleul pour l'instant",
+      stats: (count: number, pendingCount: number, bonus: number, unit: string) => {
+        const suffix = `+${bonus} ${unit} gagné${bonus > 1 ? "s" : ""}`;
+        if (count > 0 && pendingCount > 0) {
+          return `${count} filleul${count > 1 ? "s" : ""} venu${count > 1 ? "s" : ""} · ${pendingCount} en attente · ${suffix}`;
+        }
+        if (count > 0) return `${count} filleul${count > 1 ? "s" : ""} · ${suffix}`;
+        if (pendingCount > 0) {
+          return `${pendingCount} filleul${pendingCount > 1 ? "s" : ""} en attente de première visite`;
+        }
+        return "Aucun filleul pour l'instant";
+      },
       referredBy: (code: string) => `Vous avez été parrainé·e par ${code}.`,
-      note: "Votre code est valable tant que le parrainage est actif.",
+      note: "Le bonus est crédité à la première visite de chaque filleul ; votre code reste valable tant que le parrainage est actif.",
     },
     privacy:
       "Cette page est votre accès personnel : elle contient un jeton secret. Si vous changez de téléphone, rescanez le QR du comptoir avec le même e-mail pour la retrouver.",

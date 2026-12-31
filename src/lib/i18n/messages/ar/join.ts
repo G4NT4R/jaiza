@@ -80,10 +80,10 @@ export const join: JoinMessages = {
         : `المستوى الذهبي من ${visits} زيارة`,
     referral: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
       if (referrerBonus > 0 && refereeBonus > 0) {
-        return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل، +${refereeBonus} ${refereeUnit} للمُحال`;
+        return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل، +${refereeBonus} ${refereeUnit} للمُحال عند أول زيارة للمُحال`;
       }
-      if (referrerBonus > 0) return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل`;
-      return `الإحالة: +${refereeBonus} ${refereeUnit} للمُحال`;
+      if (referrerBonus > 0) return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل عند أول زيارة للمُحال`;
+      return `الإحالة: +${refereeBonus} ${refereeUnit} للمُحال عند أول زيارة له`;
     },
   },
   aside: {
@@ -136,8 +136,9 @@ export const join: JoinMessages = {
     cardTypePoints: "بطاقة نقاط",
     referralInvite: (code, bonus, unit) =>
       bonus > 0
-        ? `لقد دعاك ${code}: +${bonus} ${unit} تُضاف عند إنشاء بطاقتك.`
+        ? `لقد دعاك ${code}: +${bonus} ${unit} تُضاف عند أول زيارة لك.`
         : `لقد دعاك ${code}.`,
-    referralInviteNote: "تُضاف مكافأة الإحالة إلى بطاقتك تلقائيًا.",
+    referralInviteNote:
+      "تُضاف مكافأة الإحالة إلى بطاقتك تلقائيًا بعد أول زيارة لك عند المنضدة.",
   },
 };

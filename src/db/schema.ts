@@ -434,9 +434,12 @@ export const googleReviewInvitations = sqliteTable(
 /* ------------------------------------------------------------------ */
 
 /**
- * Referral credits journal: one row per rewarded filleul (unique index on
- * referee_client_id enforces "bonus credited once per filleul"). Stores the
- * actual amounts granted to both sides at sign-up time.
+ * Referral journal: one row per invited filleul (unique index on
+ * referee_client_id enforces "one referral per filleul"). A row starts as
+ * `pending` when the filleul signs up with the link; both bonuses are granted
+ * and the row becomes `validated` on the filleul's first cashier-credited visit.
+ * The bonus columns hold the configured amounts while pending and the actual
+ * granted amounts once validated (legacy rows are backfilled as validated).
  */
 export const referrals = sqliteTable(
   "referrals",
@@ -453,6 +456,10 @@ export const referrals = sqliteTable(
       .references(() => clients.id, { onDelete: "cascade" }),
     referrerBonus: integer("referrer_bonus").notNull(),
     refereeBonus: integer("referee_bonus").notNull(),
+    /** `pending` until the filleul's first cashier-credited visit, then `validated`. */
+    status: text("status", { enum: ["pending", "validated"] }).notNull().default("validated"),
+    /** First credited visit timestamp; null while pending. */
+    validatedAt: integer("validated_at"),
     createdAt: integer("created_at").notNull(),
   },
   (t) => [

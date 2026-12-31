@@ -62,12 +62,12 @@ export const merchantProgram: MerchantProgramMessages = {
       title: "Referral",
       body: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
         if (referrerBonus > 0 && refereeBonus > 0) {
-          return `+${referrerBonus} ${referrerUnit} for the referrer, +${refereeBonus} ${refereeUnit} for the friend on sign-up.`;
+          return `+${referrerBonus} ${referrerUnit} for the referrer, +${refereeBonus} ${refereeUnit} for the friend on the friend's first visit.`;
         }
         if (referrerBonus > 0) {
-          return `+${referrerBonus} ${referrerUnit} for the referrer when their friend signs up.`;
+          return `+${referrerBonus} ${referrerUnit} for the referrer on the friend's first visit.`;
         }
-        return `+${refereeBonus} ${refereeUnit} for the friend on sign-up.`;
+        return `+${refereeBonus} ${refereeUnit} for the friend on their first visit.`;
       },
       cap: (cap) => `Cap: ${cap} rewarded ${cap > 1 ? "friends" : "friend"} per referrer.`,
       off: "Referral disabled.",
@@ -151,15 +151,17 @@ export const merchantProgram: MerchantProgramMessages = {
     referral: {
       title: "Referral",
       description:
-        "Every customer gets a link to share. When a friend creates their card with that link, both the referrer and the friend receive a bonus.",
+        "Every customer gets a link to share. When a friend creates their card with that link and makes their first visit at the counter, both the referrer and the friend receive a bonus.",
       toggle: "Enable referrals",
       referrerLabel: "Referrer bonus",
-      referrerHint: "Granted to the customer who shares their link (0 = no bonus).",
+      referrerHint:
+        "Granted to the customer who shares their link, on the friend's first visit (0 = no bonus).",
       refereeLabel: "Friend bonus",
-      refereeHint: "Granted to the new customer who signs up with a link (0 = no bonus).",
+      refereeHint: "Granted to the new customer on their first visit (0 = no bonus).",
       capLabel: "Cap on rewarded friends per referrer",
-      capHint: "0 = unlimited. Past the cap, the link no longer triggers a bonus.",
-      hint: "One bonus per friend, no self-referral, and the code only works while this option is enabled.",
+      capHint:
+        "0 = unlimited. Only friends who came (first visit) count; past the cap, the link no longer triggers a bonus.",
+      hint: "One bonus per friend, no self-referral, bonuses credited on the first visit at the counter, and the code only works while this option is enabled.",
       errorAtLeastOne: "Set at least one bonus (referrer or friend) above 0.",
     },
     optional: "(optional)",

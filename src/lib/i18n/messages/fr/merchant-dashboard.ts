@@ -91,9 +91,17 @@ export const merchantDashboard = {
     title: "Filleuls et bonus de parrainage",
     disabled: "Parrainage désactivé",
     configure: "Configurer le parrainage",
-    total: (count: number) => `${count} filleul${count > 1 ? "s" : ""} parrainé${count > 1 ? "s" : ""}`,
+    signupsLabel: "Filleuls inscrits",
+    cameLabel: "Filleuls venus",
+    conversion: (rate: number) => `${rate} % de conversion`,
+    visitsLabel: "Visites générées",
+    bonusesLabel: "Bonus distribués",
+    total: (count: number) =>
+      `${count} filleul${count > 1 ? "s" : ""} inscrit${count > 1 ? "s" : ""}`,
+    pending: (count: number) =>
+      count > 0 ? `${count} en attente de première visite` : "Aucun en attente",
     bonuses: (referrer: number, referrerUnit: string, referee: number, refereeUnit: string) =>
-      `Bonus crédités : +${referrer} ${referrerUnit} aux parrains, +${referee} ${refereeUnit} aux filleuls`,
+      `Bonus distribués : +${referrer} ${referrerUnit} aux parrains, +${referee} ${refereeUnit} aux filleuls`,
     empty:
       "Aucun parrainage pour l'instant. Activez l'option dans les règles du programme pour que vos clients partagent leur lien.",
     journalTitle: "Journal des crédits de parrainage",
@@ -110,6 +118,8 @@ export const merchantDashboard = {
       if (refereeBonus > 0) parts.push(`+${refereeBonus} ${refereeUnit} au filleul`);
       return `${referrerCode} a parrainé ${refereeCode}${parts.length > 0 ? ` : ${parts.join(", ")}` : ""}`;
     },
+    rowPending: (referrerCode: string, refereeCode: string) =>
+      `${referrerCode} a invité ${refereeCode} · en attente de sa première visite`,
   },
   quickLinks: {
     rewardsTitle: "Récompenses",

@@ -77,10 +77,10 @@ export const join = {
         : `Palier Or dès ${visits} visites`,
     referral: (referrerBonus: number, referrerUnit: string, refereeBonus: number, refereeUnit: string) => {
       if (referrerBonus > 0 && refereeBonus > 0) {
-        return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain, +${refereeBonus} ${refereeUnit} au filleul`;
+        return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain, +${refereeBonus} ${refereeUnit} au filleul à la première visite du filleul`;
       }
-      if (referrerBonus > 0) return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain`;
-      return `Parrainage : +${refereeBonus} ${refereeUnit} au filleul`;
+      if (referrerBonus > 0) return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain à la première visite du filleul`;
+      return `Parrainage : +${refereeBonus} ${refereeUnit} au filleul à sa première visite`;
     },
   },
   aside: {
@@ -136,9 +136,10 @@ export const join = {
     cardTypePoints: "carte à points",
     referralInvite: (code: string, bonus: number, unit: string) =>
       bonus > 0
-        ? `Vous avez été invité·e par ${code} : +${bonus} ${unit} offert${bonus > 1 ? "s" : ""} à la création de votre carte.`
+        ? `Vous avez été invité·e par ${code} : +${bonus} ${unit} offert${bonus > 1 ? "s" : ""} à votre première visite.`
         : `Vous avez été invité·e par ${code}.`,
-    referralInviteNote: "Le bonus de parrainage est ajouté automatiquement à votre carte.",
+    referralInviteNote:
+      "Le bonus de parrainage est ajouté automatiquement à votre carte après votre première visite au comptoir.",
   },
 };
 

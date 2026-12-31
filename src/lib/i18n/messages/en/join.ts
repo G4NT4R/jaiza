@@ -72,10 +72,10 @@ export const join: JoinMessages = {
         : `Gold tier from ${visits} visits`,
     referral: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
       if (referrerBonus > 0 && refereeBonus > 0) {
-        return `Referral: +${referrerBonus} ${referrerUnit} for the referrer, +${refereeBonus} ${refereeUnit} for the friend`;
+        return `Referral: +${referrerBonus} ${referrerUnit} for the referrer, +${refereeBonus} ${refereeUnit} for the friend on the friend's first visit`;
       }
-      if (referrerBonus > 0) return `Referral: +${referrerBonus} ${referrerUnit} for the referrer`;
-      return `Referral: +${refereeBonus} ${refereeUnit} for the friend`;
+      if (referrerBonus > 0) return `Referral: +${referrerBonus} ${referrerUnit} for the referrer on the friend's first visit`;
+      return `Referral: +${refereeBonus} ${refereeUnit} for the friend on their first visit`;
     },
   },
   aside: {
@@ -129,8 +129,9 @@ export const join: JoinMessages = {
     cardTypePoints: "points card",
     referralInvite: (code, bonus, unit) =>
       bonus > 0
-        ? `You were invited by ${code}: +${bonus} ${unit} offered when you create your card.`
+        ? `You were invited by ${code}: +${bonus} ${unit} offered on your first visit.`
         : `You were invited by ${code}.`,
-    referralInviteNote: "The referral bonus is added to your card automatically.",
+    referralInviteNote:
+      "The referral bonus is added to your card automatically after your first visit at the counter.",
   },
 };

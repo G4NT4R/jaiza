@@ -92,10 +92,10 @@ export const card: CardMessages = {
           : `ذهبي من ${visits} زيارة`,
       referral: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
         if (referrerBonus > 0 && refereeBonus > 0) {
-          return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل، +${refereeBonus} ${refereeUnit} للمُحال`;
+          return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل، +${refereeBonus} ${refereeUnit} للمُحال عند أول زيارة للمُحال`;
         }
-        if (referrerBonus > 0) return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل`;
-        return `الإحالة: +${refereeBonus} ${refereeUnit} للمُحال`;
+        if (referrerBonus > 0) return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل عند أول زيارة للمُحال`;
+        return `الإحالة: +${refereeBonus} ${refereeUnit} للمُحال عند أول زيارة له`;
       },
     },
     qr: {
@@ -149,12 +149,12 @@ export const card: CardMessages = {
       title: "ادعُ أصدقاءك",
       body: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
         if (referrerBonus > 0 && refereeBonus > 0) {
-          return `شارك رابطك: يحصل صديقك على +${refereeBonus} ${refereeUnit} وتحصل أنت على +${referrerBonus} ${referrerUnit} بمجرد تسجيله.`;
+          return `شارك رابطك: يحصل صديقك على +${refereeBonus} ${refereeUnit} وتحصل أنت على +${referrerBonus} ${referrerUnit} بعد أول زيارة له عند المنضدة.`;
         }
         if (referrerBonus > 0) {
-          return `شارك رابطك: تحصل على +${referrerBonus} ${referrerUnit} بمجرد أن يسجّل صديق برابطك.`;
+          return `شارك رابطك: تحصل على +${referrerBonus} ${referrerUnit} بعد أول زيارة لصديقك.`;
         }
-        return `شارك رابطك: يحصل صديقك على +${refereeBonus} ${refereeUnit} عند تسجيله.`;
+        return `شارك رابطك: يحصل صديقك على +${refereeBonus} ${refereeUnit} عند أول زيارة له عند المنضدة.`;
       },
       linkLabel: "رابط الإحالة الخاص بك",
       copy: "نسخ الرابط",
@@ -162,12 +162,21 @@ export const card: CardMessages = {
       whatsapp: "المشاركة عبر واتساب",
       shareText: (merchantName, link) =>
         `انضم إلى برنامج الوفاء لدى ${merchantName} عبر رابطي: ${link}`,
-      stats: (count, bonus, unit) =>
-        count > 0
-          ? `${count} ${count === 1 ? "صديق مدعو" : "أصدقاء مدعوون"} · +${bonus} ${unit} مكتسبة`
-          : "لا يوجد أصدقاء مدعوون بعد",
+      stats: (count, pendingCount, bonus, unit) => {
+        const suffix = `+${bonus} ${unit} مكتسبة`;
+        if (count > 0 && pendingCount > 0) {
+          return `${count} ${count === 1 ? "صديق زار" : "أصدقاء زاروا"} · ${pendingCount} في الانتظار · ${suffix}`;
+        }
+        if (count > 0) {
+          return `${count} ${count === 1 ? "صديق مدعو" : "أصدقاء مدعوون"} · ${suffix}`;
+        }
+        if (pendingCount > 0) {
+          return `${pendingCount} ${pendingCount === 1 ? "صديق في انتظار أول زيارة" : "أصدقاء في انتظار أول زيارة"}`;
+        }
+        return "لا يوجد أصدقاء مدعوون بعد";
+      },
       referredBy: (code) => `لقد تمت إحالتك بواسطة ${code}.`,
-      note: "رمزك صالح ما دامت الإحالة مفعّلة.",
+      note: "تُمنح المكافأة عند أول زيارة لكل صديق؛ ويبقى رمزك صالحًا ما دامت الإحالة مفعّلة.",
     },
     privacy:
       "هذه الصفحة هي وصولك الشخصي: تحتوي على رمز سري. إذا غيّرت هاتفك، فامسح رمز QR الموجود عند المنضدة بالبريد الإلكتروني نفسه لتجد بطاقتك.",

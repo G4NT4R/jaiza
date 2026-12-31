@@ -97,16 +97,21 @@ export const merchantClients = {
     referral: {
       title: "Parrainage",
       eyebrow: "Filleuls et parrain",
-      filleulsLabel: "Filleuls parrainés",
+      filleulsLabel: "Filleuls venus",
+      pendingLabel: "En attente de première visite",
       bonusLabel: "Bonus de parrainage crédités",
       referrerLabel: "Parrain",
       referrerNone: "Aucun parrain",
       referrerBonus: (bonus: number, unit: string) =>
-        `+${bonus} ${unit} reçu${bonus > 1 ? "s" : ""} à l'inscription`,
+        `+${bonus} ${unit} reçu${bonus > 1 ? "s" : ""} à la première visite`,
+      referrerPending: "En attente de sa première visite",
       empty: "Aucun filleul pour l'instant.",
       emptyHint: "Partagez le lien de ce client depuis sa carte pour lui attribuer des filleuls.",
       filleulDate: (date: string) => `Inscrit le ${date}`,
+      filleulValidated: (date: string) => `Première visite le ${date}`,
       bonusRow: (bonus: number, unit: string) => `+${bonus} ${unit} pour le parrain`,
+      pendingRow: "Bonus versé à sa première visite",
+      pendingBadge: "En attente",
     },
   },
   adjust: {

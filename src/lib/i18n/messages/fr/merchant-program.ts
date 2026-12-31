@@ -64,12 +64,12 @@ export const merchantProgram = {
       title: "Parrainage",
       body: (referrerBonus: number, referrerUnit: string, refereeBonus: number, refereeUnit: string) => {
         if (referrerBonus > 0 && refereeBonus > 0) {
-          return `+${referrerBonus} ${referrerUnit} au parrain, +${refereeBonus} ${refereeUnit} au filleul à l'inscription.`;
+          return `+${referrerBonus} ${referrerUnit} au parrain, +${refereeBonus} ${refereeUnit} au filleul à la première visite du filleul.`;
         }
         if (referrerBonus > 0) {
-          return `+${referrerBonus} ${referrerUnit} au parrain à l'inscription du filleul.`;
+          return `+${referrerBonus} ${referrerUnit} au parrain à la première visite du filleul.`;
         }
-        return `+${refereeBonus} ${refereeUnit} au filleul à l'inscription.`;
+        return `+${refereeBonus} ${refereeUnit} au filleul à sa première visite.`;
       },
       cap: (cap: number) =>
         `Plafond : ${cap} filleul${cap > 1 ? "s" : ""} récompensé${cap > 1 ? "s" : ""} par parrain.`,
@@ -153,15 +153,16 @@ export const merchantProgram = {
     referral: {
       title: "Parrainage",
       description:
-        "Chaque client dispose d'un lien à partager. Quand un filleul crée sa carte avec ce lien, le parrain et le filleul reçoivent un bonus.",
+        "Chaque client dispose d'un lien à partager. Quand un filleul crée sa carte avec ce lien puis effectue sa première visite au comptoir, le parrain et le filleul reçoivent un bonus.",
       toggle: "Activer le parrainage",
       referrerLabel: "Bonus parrain",
-      referrerHint: "Versé au client qui partage son lien (0 = aucun bonus).",
+      referrerHint: "Versé au client qui partage son lien, à la première visite du filleul (0 = aucun bonus).",
       refereeLabel: "Bonus filleul",
-      refereeHint: "Versé au nouveau client qui s'inscrit avec un lien (0 = aucun bonus).",
+      refereeHint: "Versé au nouveau client à sa première visite (0 = aucun bonus).",
       capLabel: "Plafond de filleuls récompensés par parrain",
-      capHint: "0 = illimité. Au-delà du plafond, le lien ne déclenche plus de bonus.",
-      hint: "Un seul bonus par filleul, jamais d'auto-parrainage, et le code n'est actif que tant que cette option est activée.",
+      capHint:
+        "0 = illimité. Seuls les filleuls venus (première visite) comptent ; au-delà du plafond, le lien ne déclenche plus de bonus.",
+      hint: "Un seul bonus par filleul, jamais d'auto-parrainage, bonus crédités à la première visite au comptoir, et code actif uniquement tant que cette option est activée.",
       errorAtLeastOne: "Renseignez au moins un bonus (parrain ou filleul) supérieur à 0.",
     },
     optional: "(facultatif)",

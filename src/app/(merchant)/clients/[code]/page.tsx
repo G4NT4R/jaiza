@@ -247,6 +247,12 @@ export default async function ClientDetailPage({ params }: Props) {
                 </dd>
               </div>
               <div>
+                <dt className="text-[12px] text-muted">{copy.referral.pendingLabel}</dt>
+                <dd className="mt-0.5 font-semibold text-ink" data-testid="client-filleul-pending">
+                  {referral.pendingCount}
+                </dd>
+              </div>
+              <div className="col-span-2">
                 <dt className="text-[12px] text-muted">{copy.referral.bonusLabel}</dt>
                 <dd className="mt-0.5 font-semibold text-ink" data-testid="client-referral-bonus">
                   {referral.bonusEarned > 0
@@ -266,10 +272,12 @@ export default async function ClientDetailPage({ params }: Props) {
                         {referral.referrer.code}
                       </Link>
                       <span className="ms-2 text-[12px] font-normal text-muted">
-                        {copy.referral.referrerBonus(
-                          referral.referrer.bonus,
-                          unitLabel(mode, referral.referrer.bonus || 1, locale),
-                        )}
+                        {referral.referrer.status === "validated"
+                          ? copy.referral.referrerBonus(
+                              referral.referrer.bonus,
+                              unitLabel(mode, referral.referrer.bonus || 1, locale),
+                            )
+                          : copy.referral.referrerPending}
                       </span>
                     </>
                   ) : (
@@ -294,23 +302,36 @@ export default async function ClientDetailPage({ params }: Props) {
                       key={filleul.id}
                       className="flex items-center justify-between gap-3 rounded-xl bg-ivory px-3.5 py-2.5 text-[13px] ring-1 ring-line"
                     >
-                      <Link
-                        href={`/clients/${filleul.code}`}
-                        className="mono font-semibold tracking-wide text-ink hover:text-accent"
-                      >
-                        {filleul.code}
-                      </Link>
+                      <span className="min-w-0">
+                        <Link
+                          href={`/clients/${filleul.code}`}
+                          className="mono font-semibold tracking-wide text-ink hover:text-accent"
+                        >
+                          {filleul.code}
+                        </Link>
+                        {filleul.status === "pending" ? (
+                          <span className="badge badge-saffron ms-2" data-testid="client-filleul-pending-badge">
+                            {copy.referral.pendingBadge}
+                          </span>
+                        ) : null}
+                      </span>
                       <span className="text-end text-[12px] leading-5 text-muted">
                         <span className="block">
-                          {copy.referral.bonusRow(
-                            filleul.bonus,
-                            unitLabel(mode, filleul.bonus || 1, locale),
-                          )}
+                          {filleul.status === "validated"
+                            ? copy.referral.bonusRow(
+                                filleul.bonus,
+                                unitLabel(mode, filleul.bonus || 1, locale),
+                              )
+                            : copy.referral.pendingRow}
                         </span>
                         <span className="block">
-                          {copy.referral.filleulDate(
-                            formatDateLong(filleul.createdAt, ctx.location.timezone, locale),
-                          )}
+                          {filleul.status === "validated" && filleul.validatedAt
+                            ? copy.referral.filleulValidated(
+                                formatDateLong(filleul.validatedAt, ctx.location.timezone, locale),
+                              )
+                            : copy.referral.filleulDate(
+                                formatDateLong(filleul.createdAt, ctx.location.timezone, locale),
+                              )}
                         </span>
                       </span>
                     </li>

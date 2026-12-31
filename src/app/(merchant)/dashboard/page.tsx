@@ -456,15 +456,50 @@ export default async function DashboardPage({
               <p className="text-sm font-semibold text-ink" data-testid="referral-total">
                 {copy.referral.total(data.referral.totalReferrals)}
               </p>
-              <p className="text-[13px] text-muted" data-testid="referral-bonuses">
-                {copy.referral.bonuses(
-                  data.referral.referrerBonusTotal,
-                  unitLabel(ctx.program.mode, data.referral.referrerBonusTotal || 1, locale),
-                  data.referral.refereeBonusTotal,
-                  unitLabel(ctx.program.mode, data.referral.refereeBonusTotal || 1, locale),
-                )}
+              <p className="text-[13px] text-muted" data-testid="referral-pending">
+                {copy.referral.pending(data.referral.pendingReferrals)}
               </p>
             </div>
+
+            <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl bg-ivory p-4 ring-1 ring-line">
+                <dt className="text-[12px] text-muted">{copy.referral.signupsLabel}</dt>
+                <dd className="mt-1 font-display text-2xl leading-none font-semibold text-ink" data-testid="referral-signups">
+                  {data.referral.totalReferrals}
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-ivory p-4 ring-1 ring-line">
+                <dt className="text-[12px] text-muted">{copy.referral.cameLabel}</dt>
+                <dd className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-display text-2xl leading-none font-semibold text-ink" data-testid="referral-came">
+                    {data.referral.validatedReferrals}
+                  </span>
+                  <span className="text-[12px] text-muted" data-testid="referral-conversion">
+                    {copy.referral.conversion(data.referral.conversionRate)}
+                  </span>
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-ivory p-4 ring-1 ring-line">
+                <dt className="text-[12px] text-muted">{copy.referral.visitsLabel}</dt>
+                <dd className="mt-1 font-display text-2xl leading-none font-semibold text-ink" data-testid="referral-visits">
+                  {data.referral.visitsGenerated}
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-ivory p-4 ring-1 ring-line">
+                <dt className="text-[12px] text-muted">{copy.referral.bonusesLabel}</dt>
+                <dd className="mt-1 font-display text-2xl leading-none font-semibold text-ink" data-testid="referral-total-bonuses">
+                  {data.referral.referrerBonusTotal + data.referral.refereeBonusTotal}
+                </dd>
+                <dd className="mt-1 text-[12px] leading-5 text-muted" data-testid="referral-bonuses">
+                  {copy.referral.bonuses(
+                    data.referral.referrerBonusTotal,
+                    unitLabel(ctx.program.mode, data.referral.referrerBonusTotal || 1, locale),
+                    data.referral.refereeBonusTotal,
+                    unitLabel(ctx.program.mode, data.referral.refereeBonusTotal || 1, locale),
+                  )}
+                </dd>
+              </div>
+            </dl>
 
             {data.referral.recent.length === 0 ? (
               <p className="mt-4 text-sm leading-6 text-muted">{copy.referral.empty}</p>
@@ -480,17 +515,24 @@ export default async function DashboardPage({
                       className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-[13px]"
                     >
                       <span className="text-ink">
-                        {copy.referral.row(
-                          entry.referrerCode,
-                          entry.refereeCode,
-                          entry.referrerBonus,
-                          unitLabel(ctx.program.mode, entry.referrerBonus || 1, locale),
-                          entry.refereeBonus,
-                          unitLabel(ctx.program.mode, entry.refereeBonus || 1, locale),
-                        )}
+                        {entry.status === "pending"
+                          ? copy.referral.rowPending(entry.referrerCode, entry.refereeCode)
+                          : copy.referral.row(
+                              entry.referrerCode,
+                              entry.refereeCode,
+                              entry.referrerBonus,
+                              unitLabel(ctx.program.mode, entry.referrerBonus || 1, locale),
+                              entry.refereeBonus,
+                              unitLabel(ctx.program.mode, entry.refereeBonus || 1, locale),
+                            )}
                       </span>
                       <span className="text-[12px] text-muted">
-                        {formatRelative(entry.createdAt, now, ctx.location.timezone, locale)}
+                        {formatRelative(
+                          entry.validatedAt ?? entry.createdAt,
+                          now,
+                          ctx.location.timezone,
+                          locale,
+                        )}
                       </span>
                     </li>
                   ))}

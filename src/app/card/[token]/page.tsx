@@ -480,6 +480,7 @@ export default async function CardPage({ params, searchParams }: Props) {
                   <p className="font-medium text-ink" data-testid="referral-stats">
                     {copy.referral.stats(
                       card.referral.filleulCount,
+                      card.referral.pendingCount,
                       card.referral.bonusEarned,
                       unitLabel(program.mode, card.referral.bonusEarned || 1, locale),
                     )}

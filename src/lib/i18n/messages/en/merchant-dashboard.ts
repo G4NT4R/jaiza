@@ -91,9 +91,16 @@ export const merchantDashboard: MerchantDashboardMessages = {
     title: "Referred friends and referral bonuses",
     disabled: "Referrals disabled",
     configure: "Set up referrals",
-    total: (count) => `${count} referred ${count === 1 ? "friend" : "friends"}`,
+    signupsLabel: "Friends signed up",
+    cameLabel: "Friends who came",
+    conversion: (rate) => `${rate}% conversion`,
+    visitsLabel: "Visits generated",
+    bonusesLabel: "Bonuses distributed",
+    total: (count) => `${count} signed-up ${count === 1 ? "friend" : "friends"}`,
+    pending: (count) =>
+      count > 0 ? `${count} waiting for first visit` : "None waiting",
     bonuses: (referrer, referrerUnit, referee, refereeUnit) =>
-      `Bonuses credited: +${referrer} ${referrerUnit} to referrers, +${referee} ${refereeUnit} to friends`,
+      `Bonuses distributed: +${referrer} ${referrerUnit} to referrers, +${referee} ${refereeUnit} to friends`,
     empty:
       "No referrals yet. Enable the option in programme rules so your customers can share their link.",
     journalTitle: "Referral credit log",
@@ -103,6 +110,8 @@ export const merchantDashboard: MerchantDashboardMessages = {
       if (refereeBonus > 0) parts.push(`+${refereeBonus} ${refereeUnit} to the friend`);
       return `${referrerCode} referred ${refereeCode}${parts.length > 0 ? `: ${parts.join(", ")}` : ""}`;
     },
+    rowPending: (referrerCode, refereeCode) =>
+      `${referrerCode} invited ${refereeCode} · waiting for their first visit`,
   },
   quickLinks: {
     rewardsTitle: "Rewards",

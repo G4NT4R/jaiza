@@ -168,19 +168,25 @@ côté client et aucune récompense n'est déclenchée.
       un nouvel onglet, sans API ni clé Google). Anti-abus simple : une invitation par client et par
       mois calendaire (index unique en base), et aucun avantage conditionné à la note laissée.
 - [x] **Parrainage** : chaque client dispose d'un code / lien de parrainage (`/j/<slug>?ref=…`) ;
-      quand un filleul s'inscrit avec ce code, le parrain et le filleul reçoivent un bonus (tampons
-      ou points) selon une règle configurable par le commerce dans les règles du programme (bonus
-      parrain / filleul, plafond éventuel, option activée / désactivée indépendamment).
-- [x] **Suivi** : nombre de filleuls et bonus crédités visibles dans la fiche client et le tableau
-      de bord ; journal des crédits de parrainage (`referrals`).
-- [x] **Garde-fous** : bonus crédités une seule fois par filleul (index unique en base), pas
-      d'auto-parrainage (restauration par e-mail sans bonus), code de parrainage valable tant que
-      l'option est active, plafond respecté.
+      quand un filleul s'inscrit avec ce code, un parrainage **en attente** est créé. Les bonus du
+      parrain et du filleul (tampons ou points, selon une règle configurable par le commerce dans
+      les règles du programme : bonus parrain / filleul, plafond éventuel, option activée /
+      désactivée indépendamment) sont crédités à la **première visite du filleul validée au
+      comptoir**, en plus de la visite normale.
+- [x] **Suivi V1** : filleuls inscrits (en attente / validés), filleuls venus et taux de conversion,
+      visites générées par les filleuls et bonus distribués dans le tableau de bord ; nombre de
+      filleuls venus / en attente et bonus dans la fiche client ; journal des crédits de parrainage
+      (`referrals`, statut `pending` / `validated`).
+- [x] **Garde-fous** : bonus crédités une seule fois par filleul (index unique en base, crédit
+      idempotent à la première visite), pas d'auto-parrainage (restauration par e-mail sans bonus),
+      code de parrainage valable tant que l'option est active, plafond calculé sur les filleuls
+      venus uniquement, aucun bonus si l'option est désactivée avant la première visite.
 - [x] **Tests avis Google** : activer / désactiver l'option, validation de l'URL, ouverture de la
       fiche Google dans un nouvel onglet, invitation unique par client et par période, absence de
       bonus, traductions FR / EN / AR + RTL, capture.
-- [x] **Tests parrainage** : parcours parrainage de bout en bout, bonus parrain / filleul et
-      garde-fous, traductions FR / EN / AR + RTL, capture.
+- [x] **Tests parrainage** : parcours parrainage de bout en bout (inscription en attente, bonus à la
+      première visite, visites générées, conversion, plafond sur validés, désactivation avant
+      première visite) et garde-fous, traductions FR / EN / AR + RTL, capture.
 
 ## Cadence proposée (deux semaines)
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   clients,
@@ -375,8 +375,9 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
           });
         }
 
-        // Referral: only for newly created cards, only while the option is active.
-        // Restores (existing email) never reach this block, and a referrer must be an
+        // Referral: sign-up only records a PENDING referral. Both bonuses are
+        // credited later, on the filleul's first cashier-credited visit. Restores
+        // (existing email) never reach this block, and a referrer must be an
         // existing client of the same location (so a client can never refer themselves).
         if (context.program.referralEnabled && input.referralCode) {
           const normalized = normalizeClientCode(input.referralCode);
@@ -390,13 +391,19 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
               .limit(1);
             const referrer = referrerRows[0];
             if (referrer && referrer.id !== id) {
+              // The cap only counts already-validated filleuls, never pending signups.
               const cap = Math.max(0, context.program.referralCap);
               let underCap = true;
               if (cap > 0) {
                 const countRows = await tx
                   .select({ value: sql<number>`count(*)` })
                   .from(referrals)
-                  .where(eq(referrals.referrerClientId, referrer.id));
+                  .where(
+                    and(
+                      eq(referrals.referrerClientId, referrer.id),
+                      eq(referrals.status, "validated"),
+                    ),
+                  );
                 underCap = (countRows[0]?.value ?? 0) < cap;
               }
               const referrerBonus = Math.max(0, context.program.referralReferrerBonus);
@@ -409,50 +416,10 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
                   refereeClientId: id,
                   referrerBonus,
                   refereeBonus,
+                  status: "pending",
+                  validatedAt: null,
                   createdAt: now,
                 });
-                if (refereeBonus > 0) {
-                  const balanceAfter = welcomeBonus + refereeBonus;
-                  await tx.update(clients).set({ balance: balanceAfter }).where(eq(clients.id, id));
-                  await tx.insert(transactions).values({
-                    id: crypto.randomUUID(),
-                    locationId: context.location.id,
-                    clientId: id,
-                    type: "adjust",
-                    amount: refereeBonus,
-                    balanceAfter,
-                    rewardId: null,
-                    note: referralRefereeNote(context.program, refereeBonus, referrer.code),
-                    reference: `referral:referee:${id}`,
-                    actorType: "owner",
-                    cashierDeviceId: null,
-                    createdAt: now,
-                  });
-                }
-                if (referrerBonus > 0) {
-                  const updatedReferrer = await tx
-                    .update(clients)
-                    .set({ balance: sql`${clients.balance} + ${referrerBonus}` })
-                    .where(eq(clients.id, referrer.id))
-                    .returning();
-                  const referrerRow = updatedReferrer[0];
-                  if (referrerRow) {
-                    await tx.insert(transactions).values({
-                      id: crypto.randomUUID(),
-                      locationId: context.location.id,
-                      clientId: referrer.id,
-                      type: "adjust",
-                      amount: referrerBonus,
-                      balanceAfter: referrerRow.balance,
-                      rewardId: null,
-                      note: referralReferrerNote(context.program, referrerBonus, code),
-                      reference: `referral:referrer:${id}`,
-                      actorType: "owner",
-                      cashierDeviceId: null,
-                      createdAt: now,
-                    });
-                  }
-                }
               }
             }
           }
@@ -487,8 +454,10 @@ export type PublicCardReferral = {
   cap: number;
   /** Referrer code when this client signed up with a referral link. */
   referrerCode: string | null;
-  /** Number of filleuls rewarded through this client's code. */
+  /** Number of validated filleuls (first visit credited) through this client's code. */
   filleulCount: number;
+  /** Number of invited filleuls still waiting for their first visit. */
+  pendingCount: number;
   /** Total referral bonus already credited to this client as a referrer. */
   bonusEarned: number;
 };
@@ -549,11 +518,11 @@ export async function getPublicCardByToken(token: string): Promise<PublicCard | 
     row.program.referralEnabled &&
     (row.program.referralReferrerBonus > 0 || row.program.referralRefereeBonus > 0)
   ) {
-    const [statsRows, invitedRows] = await Promise.all([
+    const [referrerReferralRows, invitedRows] = await Promise.all([
       db
         .select({
-          count: sql<number>`count(*)`,
-          bonus: sql<number>`coalesce(sum(${referrals.referrerBonus}), 0)`,
+          status: referrals.status,
+          bonus: referrals.referrerBonus,
         })
         .from(referrals)
         .where(
@@ -569,13 +538,15 @@ export async function getPublicCardByToken(token: string): Promise<PublicCard | 
         .where(eq(referrals.refereeClientId, row.client.id))
         .limit(1),
     ]);
+    const validated = referrerReferralRows.filter((r) => r.status === "validated");
     referral = {
       referrerBonus: row.program.referralReferrerBonus,
       refereeBonus: row.program.referralRefereeBonus,
       cap: row.program.referralCap,
       referrerCode: invitedRows[0]?.code ?? null,
-      filleulCount: statsRows[0]?.count ?? 0,
-      bonusEarned: statsRows[0]?.bonus ?? 0,
+      filleulCount: validated.length,
+      pendingCount: referrerReferralRows.length - validated.length,
+      bonusEarned: validated.reduce((sum, r) => sum + r.bonus, 0),
     };
   }
 
@@ -733,7 +704,116 @@ export async function creditClient(
         ...actorFields(ctx),
         createdAt: now,
       });
-      return { row, txId };
+
+      // Referral validation: the filleul's first cashier-credited visit triggers
+      // both bonuses (if the option is still enabled and the referrer is under cap).
+      let finalClientRow = row;
+      if (row.visitsCount === 1 && ctx.program.referralEnabled) {
+        const pendingRows = await tx
+          .select()
+          .from(referrals)
+          .where(
+            and(
+              eq(referrals.locationId, ctx.locationId),
+              eq(referrals.refereeClientId, client.id),
+              eq(referrals.status, "pending"),
+            ),
+          )
+          .limit(1);
+        const pending = pendingRows[0];
+        if (pending) {
+          const referrerBonus = Math.max(0, ctx.program.referralReferrerBonus);
+          const refereeBonus = Math.max(0, ctx.program.referralRefereeBonus);
+          if (referrerBonus > 0 || refereeBonus > 0) {
+            const referrerRows = await tx
+              .select()
+              .from(clients)
+              .where(
+                and(
+                  eq(clients.locationId, ctx.locationId),
+                  eq(clients.id, pending.referrerClientId),
+                ),
+              )
+              .limit(1);
+            const referrer = referrerRows[0];
+            if (referrer && referrer.id !== client.id) {
+              const cap = Math.max(0, ctx.program.referralCap);
+              let underCap = true;
+              if (cap > 0) {
+                const countRows = await tx
+                  .select({ value: sql<number>`count(*)` })
+                  .from(referrals)
+                  .where(
+                    and(
+                      eq(referrals.referrerClientId, referrer.id),
+                      eq(referrals.status, "validated"),
+                    ),
+                  );
+                underCap = (countRows[0]?.value ?? 0) < cap;
+              }
+              if (underCap) {
+                const validated = await tx
+                  .update(referrals)
+                  .set({
+                    status: "validated",
+                    validatedAt: now,
+                    referrerBonus,
+                    refereeBonus,
+                  })
+                  .where(and(eq(referrals.id, pending.id), eq(referrals.status, "pending")))
+                  .returning({ id: referrals.id });
+                if (validated[0]) {
+                  if (refereeBonus > 0) {
+                    const updatedReferee = await tx
+                      .update(clients)
+                      .set({ balance: sql`${clients.balance} + ${refereeBonus}` })
+                      .where(eq(clients.id, client.id))
+                      .returning();
+                    finalClientRow = updatedReferee[0] ?? finalClientRow;
+                    await tx.insert(transactions).values({
+                      id: crypto.randomUUID(),
+                      locationId: ctx.locationId,
+                      clientId: client.id,
+                      type: "adjust",
+                      amount: refereeBonus,
+                      balanceAfter: finalClientRow.balance,
+                      rewardId: null,
+                      note: referralRefereeNote(ctx.program, refereeBonus, referrer.code),
+                      reference: `referral:referee:${client.id}`,
+                      ...actorFields(ctx),
+                      createdAt: now,
+                    });
+                  }
+                  if (referrerBonus > 0) {
+                    const updatedReferrer = await tx
+                      .update(clients)
+                      .set({ balance: sql`${clients.balance} + ${referrerBonus}` })
+                      .where(eq(clients.id, referrer.id))
+                      .returning();
+                    const referrerRow = updatedReferrer[0];
+                    if (referrerRow) {
+                      await tx.insert(transactions).values({
+                        id: crypto.randomUUID(),
+                        locationId: ctx.locationId,
+                        clientId: referrer.id,
+                        type: "adjust",
+                        amount: referrerBonus,
+                        balanceAfter: referrerRow.balance,
+                        rewardId: null,
+                        note: referralReferrerNote(ctx.program, referrerBonus, client.code),
+                        reference: `referral:referrer:${client.id}`,
+                        ...actorFields(ctx),
+                        createdAt: now,
+                      });
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      return { row: finalClientRow, txId };
     });
     return {
       status: "credited",
@@ -922,10 +1002,26 @@ export async function listClientsForLocation(locationId: string, query?: string)
 }
 
 export type ClientReferralDetail = {
-  filleuls: { id: string; code: string; createdAt: number; bonus: number }[];
+  filleuls: {
+    id: string;
+    code: string;
+    createdAt: number;
+    status: "pending" | "validated";
+    validatedAt: number | null;
+    bonus: number;
+  }[];
+  /** Validated filleuls (first visit credited). */
   filleulCount: number;
+  /** Invited filleuls still waiting for their first visit. */
+  pendingCount: number;
   bonusEarned: number;
-  referrer: { code: string; bonus: number; createdAt: number } | null;
+  referrer: {
+    code: string;
+    bonus: number;
+    createdAt: number;
+    status: "pending" | "validated";
+    validatedAt: number | null;
+  } | null;
 };
 
 export async function getClientDetail(locationId: string, rawCode: string) {
@@ -944,6 +1040,8 @@ export async function getClientDetail(locationId: string, rawCode: string) {
         id: referrals.id,
         code: clients.code,
         createdAt: referrals.createdAt,
+        status: referrals.status,
+        validatedAt: referrals.validatedAt,
         bonus: referrals.referrerBonus,
       })
       .from(referrals)
@@ -958,16 +1056,20 @@ export async function getClientDetail(locationId: string, rawCode: string) {
         code: clients.code,
         bonus: referrals.refereeBonus,
         createdAt: referrals.createdAt,
+        status: referrals.status,
+        validatedAt: referrals.validatedAt,
       })
       .from(referrals)
       .innerJoin(clients, eq(clients.id, referrals.referrerClientId))
       .where(eq(referrals.refereeClientId, client.id))
       .limit(1),
   ]);
+  const validatedFilleuls = filleulRows.filter((row) => row.status === "validated");
   const referral: ClientReferralDetail = {
     filleuls: filleulRows,
-    filleulCount: filleulRows.length,
-    bonusEarned: filleulRows.reduce((sum, row) => sum + row.bonus, 0),
+    filleulCount: validatedFilleuls.length,
+    pendingCount: filleulRows.length - validatedFilleuls.length,
+    bonusEarned: validatedFilleuls.reduce((sum, row) => sum + row.bonus, 0),
     referrer: referrerRows[0] ?? null,
   };
   return { snapshot: toSnapshot(client, rewardList, program), history, referral };
@@ -988,7 +1090,15 @@ export type DashboardTransaction = {
 };
 
 export type DashboardReferral = {
+  /** Total invited filleuls (pending + validated). */
   totalReferrals: number;
+  /** Filleuls whose first visit was credited. */
+  validatedReferrals: number;
+  pendingReferrals: number;
+  /** Percentage of invited filleuls who came for their first visit (0-100). */
+  conversionRate: number;
+  /** Credit visits recorded for validated filleuls since their first visit. */
+  visitsGenerated: number;
   referrerBonusTotal: number;
   refereeBonusTotal: number;
   recent: {
@@ -997,6 +1107,8 @@ export type DashboardReferral = {
     refereeCode: string;
     referrerBonus: number;
     refereeBonus: number;
+    status: "pending" | "validated";
+    validatedAt: number | null;
     createdAt: number;
   }[];
 };
@@ -1061,16 +1173,48 @@ export async function getDashboardData(location: Location, activeRewards: Reward
   ]);
 
   const codeById = new Map(clientRows.map((c) => [c.id, c.code]));
+  const validatedReferralRows = referralRows.filter((r) => r.status === "validated");
+  const referralValidatedAt = new Map(
+    validatedReferralRows.map((r) => [r.refereeClientId, r.validatedAt ?? r.createdAt]),
+  );
+  const referralVisitRows =
+    validatedReferralRows.length === 0
+      ? []
+      : await db
+          .select({ clientId: transactions.clientId, createdAt: transactions.createdAt })
+          .from(transactions)
+          .where(
+            and(
+              eq(transactions.locationId, location.id),
+              eq(transactions.type, "credit"),
+              inArray(
+                transactions.clientId,
+                validatedReferralRows.map((r) => r.refereeClientId),
+              ),
+            ),
+          );
+  const visitsGenerated = referralVisitRows.filter((tx) => {
+    const since = referralValidatedAt.get(tx.clientId);
+    return since !== undefined && tx.createdAt >= since;
+  }).length;
+  const totalReferrals = referralRows.length;
+  const validatedReferrals = validatedReferralRows.length;
   const referral: DashboardReferral = {
-    totalReferrals: referralRows.length,
-    referrerBonusTotal: referralRows.reduce((sum, r) => sum + r.referrerBonus, 0),
-    refereeBonusTotal: referralRows.reduce((sum, r) => sum + r.refereeBonus, 0),
+    totalReferrals,
+    validatedReferrals,
+    pendingReferrals: totalReferrals - validatedReferrals,
+    conversionRate: totalReferrals > 0 ? Math.round((validatedReferrals / totalReferrals) * 100) : 0,
+    visitsGenerated,
+    referrerBonusTotal: validatedReferralRows.reduce((sum, r) => sum + r.referrerBonus, 0),
+    refereeBonusTotal: validatedReferralRows.reduce((sum, r) => sum + r.refereeBonus, 0),
     recent: referralRows.slice(0, 6).map((r) => ({
       id: r.id,
       referrerCode: codeById.get(r.referrerClientId) ?? "—",
       refereeCode: codeById.get(r.refereeClientId) ?? "—",
       referrerBonus: r.referrerBonus,
       refereeBonus: r.refereeBonus,
+      status: r.status,
+      validatedAt: r.validatedAt,
       createdAt: r.createdAt,
     })),
   };

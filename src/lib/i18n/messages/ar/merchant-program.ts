@@ -71,12 +71,12 @@ export const merchantProgram: MerchantProgramMessages = {
       title: "الإحالة",
       body: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
         if (referrerBonus > 0 && refereeBonus > 0) {
-          return `+${referrerBonus} ${referrerUnit} للمُحيل، +${refereeBonus} ${refereeUnit} للمُحال عند التسجيل.`;
+          return `+${referrerBonus} ${referrerUnit} للمُحيل، +${refereeBonus} ${refereeUnit} للمُحال عند أول زيارة للمُحال.`;
         }
         if (referrerBonus > 0) {
-          return `+${referrerBonus} ${referrerUnit} للمُحيل عند تسجيل صديقه.`;
+          return `+${referrerBonus} ${referrerUnit} للمُحيل عند أول زيارة للمُحال.`;
         }
-        return `+${refereeBonus} ${refereeUnit} للمُحال عند التسجيل.`;
+        return `+${refereeBonus} ${refereeUnit} للمُحال عند أول زيارة له.`;
       },
       cap: (cap) =>
         `الحد الأقصى: ${cap} ${cap > 1 ? "أصدقاء" : "صديق"} مُكافأ لكل مُحيل.`,
@@ -170,15 +170,15 @@ export const merchantProgram: MerchantProgramMessages = {
     referral: {
       title: "الإحالة",
       description:
-        "يحصل كل عميل على رابط للمشاركة. عندما ينشئ صديق بطاقته عبر هذا الرابط، يحصل المُحيل والمُحال على مكافأة.",
+        "يحصل كل عميل على رابط للمشاركة. عندما ينشئ صديق بطاقته عبر هذا الرابط ثم يقوم بأول زيارة له عند المنضدة، يحصل المُحيل والمُحال على مكافأة.",
       toggle: "تفعيل الإحالة",
       referrerLabel: "مكافأة المُحيل",
-      referrerHint: "تُمنح للعميل الذي يشارك رابطه (0 = بدون مكافأة).",
+      referrerHint: "تُمنح للعميل الذي يشارك رابطه عند أول زيارة للمُحال (0 = بدون مكافأة).",
       refereeLabel: "مكافأة المُحال",
-      refereeHint: "تُمنح للعميل الجديد الذي يسجّل عبر الرابط (0 = بدون مكافأة).",
+      refereeHint: "تُمنح للعميل الجديد عند أول زيارة له (0 = بدون مكافأة).",
       capLabel: "الحد الأقصى للأصدقاء المُكافأين لكل مُحيل",
-      capHint: "0 = بلا حد. بعد بلوغ الحد، لا يمنح الرابط أي مكافأة.",
-      hint: "مكافأة واحدة لكل صديق، لا إحالة ذاتية، والرمز صالح فقط ما دام هذا الخيار مفعّلًا.",
+      capHint: "0 = بلا حد. تُحسب فقط الزيارات الأولى للأصدقاء؛ بعد بلوغ الحد، لا يمنح الرابط أي مكافأة.",
+      hint: "مكافأة واحدة لكل صديق، لا إحالة ذاتية، تُمنح المكافآت عند أول زيارة عند المنضدة، والرمز صالح فقط ما دام هذا الخيار مفعّلًا.",
       errorAtLeastOne: "حدّد مكافأة واحدة على الأقل (للمُحيل أو للمُحال) أكبر من 0.",
     },
     optional: "(اختياري)",

@@ -96,18 +96,24 @@ export const merchantDashboard: MerchantDashboardMessages = {
     title: "الأصدقاء المدعوون ومكافآت الإحالة",
     disabled: "الإحالة غير مفعّلة",
     configure: "إعداد الإحالة",
+    signupsLabel: "الأصدقاء المسجلون",
+    cameLabel: "الأصدقاء الذين حضروا",
+    conversion: (rate) => `نسبة التحويل ${rate}%`,
+    visitsLabel: "الزيارات الناتجة",
+    bonusesLabel: "المكافآت الموزعة",
     total: (count) =>
       count === 0
-        ? "0 صديق مدعو"
+        ? "0 صديق مسجل"
         : count === 1
-          ? "صديق واحد مدعو"
+          ? "صديق واحد مسجل"
           : count === 2
-            ? "صديقان مدعوان"
+            ? "صديقان مسجلان"
             : count >= 3 && count <= 10
-              ? `${count} أصدقاء مدعوون`
-              : `${count} صديقاً مدعواً`,
+              ? `${count} أصدقاء مسجلون`
+              : `${count} صديقاً مسجلاً`,
+    pending: (count) => (count > 0 ? `${count} في انتظار أول زيارة` : "لا أحد في الانتظار"),
     bonuses: (referrer, referrerUnit, referee, refereeUnit) =>
-      `المكافآت الممنوحة: +${referrer} ${referrerUnit} للمُحيلين، +${referee} ${refereeUnit} للمُحالين`,
+      `المكافآت الموزعة: +${referrer} ${referrerUnit} للمُحيلين، +${referee} ${refereeUnit} للمُحالين`,
     empty:
       "لا توجد إحالات بعد. فعّل الخيار من قواعد البرنامج ليتشارك عملاؤك روابطهم.",
     journalTitle: "سجل مكافآت الإحالة",
@@ -117,6 +123,8 @@ export const merchantDashboard: MerchantDashboardMessages = {
       if (refereeBonus > 0) parts.push(`+${refereeBonus} ${refereeUnit} للمُحال`);
       return `${referrerCode} دعا ${refereeCode}${parts.length > 0 ? `: ${parts.join("، ")}` : ""}`;
     },
+    rowPending: (referrerCode, refereeCode) =>
+      `${referrerCode} دعا ${refereeCode} · في انتظار أول زيارة`,
   },
   quickLinks: {
     rewardsTitle: "المكافآت",
