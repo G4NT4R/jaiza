@@ -421,6 +421,86 @@ export default async function DashboardPage({
         )}
       </section>
 
+      {/* Referral tracking */}
+      <section className="card mt-6 overflow-hidden" data-testid="dashboard-referral">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-soft text-accent">
+              <Users size={18} aria-hidden />
+            </span>
+            <div>
+              <p className="eyebrow">{copy.referral.eyebrow}</p>
+              <h2 className="mt-0.5 font-display text-xl leading-tight font-semibold text-ink">
+                {copy.referral.title}
+              </h2>
+            </div>
+          </div>
+          <Link href="/program" className="link inline-flex items-center gap-1 text-[13px]">
+            {copy.referral.configure}
+            <ArrowRight size={14} className="rtl:-scale-x-100" aria-hidden />
+          </Link>
+        </div>
+
+        {!ctx.program.referralEnabled ? (
+          <div className="px-5 py-6 sm:px-6">
+            <p className="text-sm font-semibold text-ink" data-testid="referral-disabled">
+              {copy.referral.disabled}
+            </p>
+            <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">
+              {copy.referral.empty}
+            </p>
+          </div>
+        ) : (
+          <div className="px-5 py-5 sm:px-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="text-sm font-semibold text-ink" data-testid="referral-total">
+                {copy.referral.total(data.referral.totalReferrals)}
+              </p>
+              <p className="text-[13px] text-muted" data-testid="referral-bonuses">
+                {copy.referral.bonuses(
+                  data.referral.referrerBonusTotal,
+                  unitLabel(ctx.program.mode, data.referral.referrerBonusTotal || 1, locale),
+                  data.referral.refereeBonusTotal,
+                  unitLabel(ctx.program.mode, data.referral.refereeBonusTotal || 1, locale),
+                )}
+              </p>
+            </div>
+
+            {data.referral.recent.length === 0 ? (
+              <p className="mt-4 text-sm leading-6 text-muted">{copy.referral.empty}</p>
+            ) : (
+              <div className="mt-4">
+                <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">
+                  {copy.referral.journalTitle}
+                </p>
+                <ul className="mt-2 divide-y divide-line">
+                  {data.referral.recent.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-[13px]"
+                    >
+                      <span className="text-ink">
+                        {copy.referral.row(
+                          entry.referrerCode,
+                          entry.refereeCode,
+                          entry.referrerBonus,
+                          unitLabel(ctx.program.mode, entry.referrerBonus || 1, locale),
+                          entry.refereeBonus,
+                          unitLabel(ctx.program.mode, entry.refereeBonus || 1, locale),
+                        )}
+                      </span>
+                      <span className="text-[12px] text-muted">
+                        {formatRelative(entry.createdAt, now, ctx.location.timezone, locale)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
       {/* Quick links */}
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {[

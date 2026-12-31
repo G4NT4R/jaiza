@@ -60,6 +60,21 @@ export const merchantProgram = {
           ? `Or : dès ${visits} visites, +${bonus} ${unit} par visite.`
           : `Or : dès ${visits} visites.`,
     },
+    referral: {
+      title: "Parrainage",
+      body: (referrerBonus: number, referrerUnit: string, refereeBonus: number, refereeUnit: string) => {
+        if (referrerBonus > 0 && refereeBonus > 0) {
+          return `+${referrerBonus} ${referrerUnit} au parrain, +${refereeBonus} ${refereeUnit} au filleul à l'inscription.`;
+        }
+        if (referrerBonus > 0) {
+          return `+${referrerBonus} ${referrerUnit} au parrain à l'inscription du filleul.`;
+        }
+        return `+${refereeBonus} ${refereeUnit} au filleul à l'inscription.`;
+      },
+      cap: (cap: number) =>
+        `Plafond : ${cap} filleul${cap > 1 ? "s" : ""} récompensé${cap > 1 ? "s" : ""} par parrain.`,
+      off: "Parrainage désactivé.",
+    },
   },
   tips: {
     title: "Bon à savoir",
@@ -134,6 +149,20 @@ export const merchantProgram = {
       unitSuffix: (unit: string) => `${unit} / visite`,
       hint: "Le palier se base sur le nombre de visites comptées ; le bonus s'applique dès la visite suivante.",
       orderError: "Le seuil Or doit être supérieur au seuil Argent.",
+    },
+    referral: {
+      title: "Parrainage",
+      description:
+        "Chaque client dispose d'un lien à partager. Quand un filleul crée sa carte avec ce lien, le parrain et le filleul reçoivent un bonus.",
+      toggle: "Activer le parrainage",
+      referrerLabel: "Bonus parrain",
+      referrerHint: "Versé au client qui partage son lien (0 = aucun bonus).",
+      refereeLabel: "Bonus filleul",
+      refereeHint: "Versé au nouveau client qui s'inscrit avec un lien (0 = aucun bonus).",
+      capLabel: "Plafond de filleuls récompensés par parrain",
+      capHint: "0 = illimité. Au-delà du plafond, le lien ne déclenche plus de bonus.",
+      hint: "Un seul bonus par filleul, jamais d'auto-parrainage, et le code n'est actif que tant que cette option est activée.",
+      errorAtLeastOne: "Renseignez au moins un bonus (parrain ou filleul) supérieur à 0.",
     },
     optional: "(facultatif)",
     email: {

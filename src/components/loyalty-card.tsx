@@ -146,7 +146,7 @@ export function LoyaltyCard({
       ) : null}
 
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           {logoUrl ? (
             <img
               src={logoUrl}
@@ -158,7 +158,7 @@ export function LoyaltyCard({
               {initials(merchantName)}
             </span>
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-[17px] leading-tight font-semibold">{merchantName}</p>
             <p className="mt-0.5 truncate text-xs text-white/80">
               {tagline || city || labels.defaultSubtitle}

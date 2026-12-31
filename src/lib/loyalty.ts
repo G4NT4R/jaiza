@@ -9,6 +9,7 @@ import {
   locations,
   merchants,
   programs,
+  referrals,
   rewards,
   subscriptions,
   transactions,
@@ -41,6 +42,8 @@ import {
   evaluateCredit,
   isValidBirthday,
   nextTierInfo,
+  referralRefereeNote,
+  referralReferrerNote,
   tierForVisits,
   welcomeBonusNote,
   type Tier,
@@ -191,6 +194,8 @@ export type JoinInput = {
   marketingOptIn?: boolean;
   birthdayMonth?: number | null;
   birthdayDay?: number | null;
+  /** Optional referral code from the share link (?ref=C-XXXXXX). */
+  referralCode?: string | null;
 };
 
 export type JoinResult = {
@@ -369,6 +374,89 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
             createdAt: now,
           });
         }
+
+        // Referral: only for newly created cards, only while the option is active.
+        // Restores (existing email) never reach this block, and a referrer must be an
+        // existing client of the same location (so a client can never refer themselves).
+        if (context.program.referralEnabled && input.referralCode) {
+          const normalized = normalizeClientCode(input.referralCode);
+          if (normalized.length >= 4) {
+            const referrerRows = await tx
+              .select()
+              .from(clients)
+              .where(
+                and(eq(clients.locationId, context.location.id), eq(clients.code, normalized)),
+              )
+              .limit(1);
+            const referrer = referrerRows[0];
+            if (referrer && referrer.id !== id) {
+              const cap = Math.max(0, context.program.referralCap);
+              let underCap = true;
+              if (cap > 0) {
+                const countRows = await tx
+                  .select({ value: sql<number>`count(*)` })
+                  .from(referrals)
+                  .where(eq(referrals.referrerClientId, referrer.id));
+                underCap = (countRows[0]?.value ?? 0) < cap;
+              }
+              const referrerBonus = Math.max(0, context.program.referralReferrerBonus);
+              const refereeBonus = Math.max(0, context.program.referralRefereeBonus);
+              if (underCap && (referrerBonus > 0 || refereeBonus > 0)) {
+                await tx.insert(referrals).values({
+                  id: crypto.randomUUID(),
+                  locationId: context.location.id,
+                  referrerClientId: referrer.id,
+                  refereeClientId: id,
+                  referrerBonus,
+                  refereeBonus,
+                  createdAt: now,
+                });
+                if (refereeBonus > 0) {
+                  const balanceAfter = welcomeBonus + refereeBonus;
+                  await tx.update(clients).set({ balance: balanceAfter }).where(eq(clients.id, id));
+                  await tx.insert(transactions).values({
+                    id: crypto.randomUUID(),
+                    locationId: context.location.id,
+                    clientId: id,
+                    type: "adjust",
+                    amount: refereeBonus,
+                    balanceAfter,
+                    rewardId: null,
+                    note: referralRefereeNote(context.program, refereeBonus, referrer.code),
+                    reference: `referral:referee:${id}`,
+                    actorType: "owner",
+                    cashierDeviceId: null,
+                    createdAt: now,
+                  });
+                }
+                if (referrerBonus > 0) {
+                  const updatedReferrer = await tx
+                    .update(clients)
+                    .set({ balance: sql`${clients.balance} + ${referrerBonus}` })
+                    .where(eq(clients.id, referrer.id))
+                    .returning();
+                  const referrerRow = updatedReferrer[0];
+                  if (referrerRow) {
+                    await tx.insert(transactions).values({
+                      id: crypto.randomUUID(),
+                      locationId: context.location.id,
+                      clientId: referrer.id,
+                      type: "adjust",
+                      amount: referrerBonus,
+                      balanceAfter: referrerRow.balance,
+                      rewardId: null,
+                      note: referralReferrerNote(context.program, referrerBonus, code),
+                      reference: `referral:referrer:${id}`,
+                      actorType: "owner",
+                      cashierDeviceId: null,
+                      createdAt: now,
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
         return { id };
       });
       void created;
@@ -393,6 +481,18 @@ export async function joinClient(input: JoinInput): Promise<JoinResult> {
 /* Public card page                                                     */
 /* ------------------------------------------------------------------ */
 
+export type PublicCardReferral = {
+  referrerBonus: number;
+  refereeBonus: number;
+  cap: number;
+  /** Referrer code when this client signed up with a referral link. */
+  referrerCode: string | null;
+  /** Number of filleuls rewarded through this client's code. */
+  filleulCount: number;
+  /** Total referral bonus already credited to this client as a referrer. */
+  bonusEarned: number;
+};
+
 export type PublicCard = {
   code: string;
   balance: number;
@@ -407,6 +507,8 @@ export type PublicCard = {
   rewards: RewardSummary;
   /** Only exposed when the merchant enabled Google reviews with a valid listing URL. */
   googleReview: { url: string; invitedThisPeriod: boolean } | null;
+  /** Only exposed while the merchant enabled the referral option. */
+  referral: PublicCardReferral | null;
 };
 
 export async function getPublicCardByToken(token: string): Promise<PublicCard | null> {
@@ -442,6 +544,41 @@ export async function getPublicCardByToken(token: string): Promise<PublicCard | 
     }
   }
 
+  let referral: PublicCard["referral"] = null;
+  if (
+    row.program.referralEnabled &&
+    (row.program.referralReferrerBonus > 0 || row.program.referralRefereeBonus > 0)
+  ) {
+    const [statsRows, invitedRows] = await Promise.all([
+      db
+        .select({
+          count: sql<number>`count(*)`,
+          bonus: sql<number>`coalesce(sum(${referrals.referrerBonus}), 0)`,
+        })
+        .from(referrals)
+        .where(
+          and(
+            eq(referrals.locationId, row.location.id),
+            eq(referrals.referrerClientId, row.client.id),
+          ),
+        ),
+      db
+        .select({ code: clients.code })
+        .from(referrals)
+        .innerJoin(clients, eq(clients.id, referrals.referrerClientId))
+        .where(eq(referrals.refereeClientId, row.client.id))
+        .limit(1),
+    ]);
+    referral = {
+      referrerBonus: row.program.referralReferrerBonus,
+      refereeBonus: row.program.referralRefereeBonus,
+      cap: row.program.referralCap,
+      referrerCode: invitedRows[0]?.code ?? null,
+      filleulCount: statsRows[0]?.count ?? 0,
+      bonusEarned: statsRows[0]?.bonus ?? 0,
+    };
+  }
+
   return {
     code: row.client.code,
     balance: row.client.balance,
@@ -455,6 +592,7 @@ export async function getPublicCardByToken(token: string): Promise<PublicCard | 
     program: row.program,
     rewards: summarizeRewards(row.client.balance, activeRewards),
     googleReview,
+    referral,
   };
 }
 
@@ -783,9 +921,16 @@ export async function listClientsForLocation(locationId: string, query?: string)
   return rows.map((client) => toSnapshot(client, rewardList, program));
 }
 
+export type ClientReferralDetail = {
+  filleuls: { id: string; code: string; createdAt: number; bonus: number }[];
+  filleulCount: number;
+  bonusEarned: number;
+  referrer: { code: string; bonus: number; createdAt: number } | null;
+};
+
 export async function getClientDetail(locationId: string, rawCode: string) {
   const client = await findClientByCode(locationId, rawCode);
-  const [rewardList, program, history] = await Promise.all([
+  const [rewardList, program, history, filleulRows, referrerRows] = await Promise.all([
     listActiveRewards(locationId),
     getProgramForLocation(locationId),
     db
@@ -794,8 +939,38 @@ export async function getClientDetail(locationId: string, rawCode: string) {
       .where(and(eq(transactions.locationId, locationId), eq(transactions.clientId, client.id)))
       .orderBy(desc(transactions.createdAt))
       .limit(100),
+    db
+      .select({
+        id: referrals.id,
+        code: clients.code,
+        createdAt: referrals.createdAt,
+        bonus: referrals.referrerBonus,
+      })
+      .from(referrals)
+      .innerJoin(clients, eq(clients.id, referrals.refereeClientId))
+      .where(
+        and(eq(referrals.locationId, locationId), eq(referrals.referrerClientId, client.id)),
+      )
+      .orderBy(desc(referrals.createdAt))
+      .limit(100),
+    db
+      .select({
+        code: clients.code,
+        bonus: referrals.refereeBonus,
+        createdAt: referrals.createdAt,
+      })
+      .from(referrals)
+      .innerJoin(clients, eq(clients.id, referrals.referrerClientId))
+      .where(eq(referrals.refereeClientId, client.id))
+      .limit(1),
   ]);
-  return { snapshot: toSnapshot(client, rewardList, program), history };
+  const referral: ClientReferralDetail = {
+    filleuls: filleulRows,
+    filleulCount: filleulRows.length,
+    bonusEarned: filleulRows.reduce((sum, row) => sum + row.bonus, 0),
+    referrer: referrerRows[0] ?? null,
+  };
+  return { snapshot: toSnapshot(client, rewardList, program), history, referral };
 }
 
 /* ------------------------------------------------------------------ */
@@ -812,6 +987,20 @@ export type DashboardTransaction = {
   clientCode: string;
 };
 
+export type DashboardReferral = {
+  totalReferrals: number;
+  referrerBonusTotal: number;
+  refereeBonusTotal: number;
+  recent: {
+    id: string;
+    referrerCode: string;
+    refereeCode: string;
+    referrerBonus: number;
+    refereeBonus: number;
+    createdAt: number;
+  }[];
+};
+
 export type DashboardData = {
   totalClients: number;
   newClients30d: number;
@@ -824,6 +1013,7 @@ export type DashboardData = {
   visitsChart: { key: string; label: string; count: number }[];
   recent: DashboardTransaction[];
   rewardSummaryForClients: RewardSummary;
+  referral: DashboardReferral;
 };
 
 export async function getDashboardData(location: Location, activeRewards: RewardView[]): Promise<DashboardData> {
@@ -832,7 +1022,7 @@ export async function getDashboardData(location: Location, activeRewards: Reward
   const days = 14;
   const since14 = now - days * 24 * 60 * 60 * 1000;
 
-  const [clientRows, tx30, txChart, recentRows] = await Promise.all([
+  const [clientRows, tx30, txChart, recentRows, referralRows] = await Promise.all([
     db.select().from(clients).where(eq(clients.locationId, location.id)),
     db
       .select({ type: transactions.type, createdAt: transactions.createdAt })
@@ -863,7 +1053,27 @@ export async function getDashboardData(location: Location, activeRewards: Reward
       .where(eq(transactions.locationId, location.id))
       .orderBy(desc(transactions.createdAt))
       .limit(8),
+    db
+      .select()
+      .from(referrals)
+      .where(eq(referrals.locationId, location.id))
+      .orderBy(desc(referrals.createdAt)),
   ]);
+
+  const codeById = new Map(clientRows.map((c) => [c.id, c.code]));
+  const referral: DashboardReferral = {
+    totalReferrals: referralRows.length,
+    referrerBonusTotal: referralRows.reduce((sum, r) => sum + r.referrerBonus, 0),
+    refereeBonusTotal: referralRows.reduce((sum, r) => sum + r.refereeBonus, 0),
+    recent: referralRows.slice(0, 6).map((r) => ({
+      id: r.id,
+      referrerCode: codeById.get(r.referrerClientId) ?? "—",
+      refereeCode: codeById.get(r.refereeClientId) ?? "—",
+      referrerBonus: r.referrerBonus,
+      refereeBonus: r.refereeBonus,
+      createdAt: r.createdAt,
+    })),
+  };
 
   const totalClients = clientRows.length;
   const returningClients = clientRows.filter((c) => c.visitsCount >= 2).length;
@@ -908,6 +1118,7 @@ export async function getDashboardData(location: Location, activeRewards: Reward
     visitsChart,
     recent: recentRows,
     rewardSummaryForClients: summarizeRewards(cheapestCost ?? 0, activeRewards),
+    referral,
   };
 }
 

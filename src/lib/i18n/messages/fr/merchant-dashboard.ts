@@ -86,6 +86,31 @@ export const merchantDashboard = {
     labelAdjust: "Ajustement manuel",
     balance: (value: number) => `solde ${value}`,
   },
+  referral: {
+    eyebrow: "Parrainage",
+    title: "Filleuls et bonus de parrainage",
+    disabled: "Parrainage désactivé",
+    configure: "Configurer le parrainage",
+    total: (count: number) => `${count} filleul${count > 1 ? "s" : ""} parrainé${count > 1 ? "s" : ""}`,
+    bonuses: (referrer: number, referrerUnit: string, referee: number, refereeUnit: string) =>
+      `Bonus crédités : +${referrer} ${referrerUnit} aux parrains, +${referee} ${refereeUnit} aux filleuls`,
+    empty:
+      "Aucun parrainage pour l'instant. Activez l'option dans les règles du programme pour que vos clients partagent leur lien.",
+    journalTitle: "Journal des crédits de parrainage",
+    row: (
+      referrerCode: string,
+      refereeCode: string,
+      referrerBonus: number,
+      referrerUnit: string,
+      refereeBonus: number,
+      refereeUnit: string,
+    ) => {
+      const parts: string[] = [];
+      if (referrerBonus > 0) parts.push(`+${referrerBonus} ${referrerUnit} au parrain`);
+      if (refereeBonus > 0) parts.push(`+${refereeBonus} ${refereeUnit} au filleul`);
+      return `${referrerCode} a parrainé ${refereeCode}${parts.length > 0 ? ` : ${parts.join(", ")}` : ""}`;
+    },
+  },
   quickLinks: {
     rewardsTitle: "Récompenses",
     rewardsBody: (count: number) =>

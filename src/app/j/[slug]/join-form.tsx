@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Cake, Gift, Mail, ShieldCheck, Stamp, UserRound } from "lucide-react";
+import { ArrowRight, Cake, Gift, Mail, ShieldCheck, Stamp, UserRound, Users } from "lucide-react";
 import { useActionState } from "react";
 import { joinAction } from "@/actions/join";
 import { SubmitButton } from "@/components/submit-button";
@@ -17,6 +17,8 @@ export function JoinForm({
   creditAmount,
   merchantName,
   primaryLabel,
+  referralCode = "",
+  referralInvite = null,
 }: {
   slug: string;
   collectEmail: boolean;
@@ -25,6 +27,8 @@ export function JoinForm({
   creditAmount: number;
   merchantName: string;
   primaryLabel: string;
+  referralCode?: string;
+  referralInvite?: { code: string; refereeBonus: number } | null;
 }) {
   const [state, formAction] = useActionState(joinAction, emptyFormState);
   const { locale, t } = useI18n();
@@ -45,6 +49,27 @@ export function JoinForm({
         </div>
       </div>
 
+      {referralInvite ? (
+        <div
+          className="mt-5 flex items-start gap-3 rounded-2xl bg-mint-mist px-4 py-3.5 text-[13px] leading-5 text-accent-strong ring-1 ring-accent/10"
+          data-testid="join-referral-banner"
+        >
+          <Users size={17} className="mt-0.5 shrink-0" aria-hidden />
+          <div>
+            <p className="font-semibold">
+              {m.referralInvite(
+                referralInvite.code,
+                referralInvite.refereeBonus,
+                unitLabel(mode, referralInvite.refereeBonus || 1, locale),
+              )}
+            </p>
+            {referralInvite.refereeBonus > 0 ? (
+              <p className="mt-0.5 text-[12px]">{m.referralInviteNote}</p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       {full ? (
         <div className="mt-6">
           <Alert tone="warning">
@@ -55,6 +80,9 @@ export function JoinForm({
       ) : (
         <form action={formAction} className="mt-6 space-y-5" noValidate>
           <input type="hidden" name="slug" value={slug} />
+          {referralCode ? (
+            <input type="hidden" name="referralCode" value={referralCode} />
+          ) : null}
 
           {/* Honeypot — hidden from humans, tempting to bots. */}
           <div className="sr-only" aria-hidden>

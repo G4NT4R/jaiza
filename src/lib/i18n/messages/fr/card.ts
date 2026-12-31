@@ -75,6 +75,13 @@ export const card = {
         bonus > 0
           ? `Or dès ${visits} visites : +${bonus} ${unit} par visite`
           : `Or dès ${visits} visites`,
+      referral: (referrerBonus: number, referrerUnit: string, refereeBonus: number, refereeUnit: string) => {
+        if (referrerBonus > 0 && refereeBonus > 0) {
+          return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain, +${refereeBonus} ${refereeUnit} au filleul`;
+        }
+        if (referrerBonus > 0) return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain`;
+        return `Parrainage : +${refereeBonus} ${refereeUnit} au filleul`;
+      },
     },
     qr: {
       eyebrow: "À présenter au comptoir",
@@ -122,6 +129,31 @@ export const card = {
       invitedTitle: "Merci pour votre intérêt !",
       invitedBody:
         "Vous avez déjà été invité·e à laisser un avis ce mois-ci. Vous pourrez à nouveau être invité·e le mois prochain.",
+    },
+    referral: {
+      eyebrow: "Parrainage",
+      title: "Parrainez vos proches",
+      body: (referrerBonus: number, referrerUnit: string, refereeBonus: number, refereeUnit: string) => {
+        if (referrerBonus > 0 && refereeBonus > 0) {
+          return `Partagez votre lien : votre proche reçoit +${refereeBonus} ${refereeUnit} et vous recevez +${referrerBonus} ${referrerUnit} dès son inscription.`;
+        }
+        if (referrerBonus > 0) {
+          return `Partagez votre lien : vous recevez +${referrerBonus} ${referrerUnit} dès qu'un proche s'inscrit avec.`;
+        }
+        return `Partagez votre lien : votre proche reçoit +${refereeBonus} ${refereeUnit} dès son inscription.`;
+      },
+      linkLabel: "Votre lien de parrainage",
+      copy: "Copier le lien",
+      copied: "Lien copié",
+      whatsapp: "Partager sur WhatsApp",
+      shareText: (merchantName: string, link: string) =>
+        `Rejoins le programme de fidélité de ${merchantName} avec mon lien : ${link}`,
+      stats: (count: number, bonus: number, unit: string) =>
+        count > 0
+          ? `${count} filleul${count > 1 ? "s" : ""} · +${bonus} ${unit} gagné${bonus > 1 ? "s" : ""}`
+          : "Aucun filleul pour l'instant",
+      referredBy: (code: string) => `Vous avez été parrainé·e par ${code}.`,
+      note: "Votre code est valable tant que le parrainage est actif.",
     },
     privacy:
       "Cette page est votre accès personnel : elle contient un jeton secret. Si vous changez de téléphone, rescanez le QR du comptoir avec le même e-mail pour la retrouver.",

@@ -70,6 +70,13 @@ export const card: CardMessages = {
         bonus > 0
           ? `Gold from ${visits} visits: +${bonus} ${unit} per visit`
           : `Gold from ${visits} visits`,
+      referral: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+        if (referrerBonus > 0 && refereeBonus > 0) {
+          return `Referral: +${referrerBonus} ${referrerUnit} for the referrer, +${refereeBonus} ${refereeUnit} for the friend`;
+        }
+        if (referrerBonus > 0) return `Referral: +${referrerBonus} ${referrerUnit} for the referrer`;
+        return `Referral: +${refereeBonus} ${refereeUnit} for the friend`;
+      },
     },
     qr: {
       eyebrow: "Show at the counter",
@@ -117,6 +124,31 @@ export const card: CardMessages = {
       invitedTitle: "Thank you for your interest!",
       invitedBody:
         "You have already been invited to leave a review this month. You can be invited again next month.",
+    },
+    referral: {
+      eyebrow: "Referral",
+      title: "Invite your friends",
+      body: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+        if (referrerBonus > 0 && refereeBonus > 0) {
+          return `Share your link: your friend gets +${refereeBonus} ${refereeUnit} and you get +${referrerBonus} ${referrerUnit} as soon as they sign up.`;
+        }
+        if (referrerBonus > 0) {
+          return `Share your link: you get +${referrerBonus} ${referrerUnit} as soon as a friend signs up with it.`;
+        }
+        return `Share your link: your friend gets +${refereeBonus} ${refereeUnit} when they sign up.`;
+      },
+      linkLabel: "Your referral link",
+      copy: "Copy link",
+      copied: "Link copied",
+      whatsapp: "Share on WhatsApp",
+      shareText: (merchantName, link) =>
+        `Join ${merchantName}'s loyalty programme with my link: ${link}`,
+      stats: (count, bonus, unit) =>
+        count > 0
+          ? `${count} ${count > 1 ? "friends" : "friend"} · +${bonus} ${unit} earned`
+          : "No referred friends yet",
+      referredBy: (code) => `You were referred by ${code}.`,
+      note: "Your code works as long as referrals are enabled.",
     },
     privacy:
       "This page is your personal access: it contains a secret token. If you change phone, scan the counter QR code again with the same email to find your card.",

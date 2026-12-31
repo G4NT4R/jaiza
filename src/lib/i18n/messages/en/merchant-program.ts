@@ -58,6 +58,20 @@ export const merchantProgram: MerchantProgramMessages = {
           ? `Gold: from ${visits} visits, +${bonus} ${unit} per visit.`
           : `Gold: from ${visits} visits.`,
     },
+    referral: {
+      title: "Referral",
+      body: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+        if (referrerBonus > 0 && refereeBonus > 0) {
+          return `+${referrerBonus} ${referrerUnit} for the referrer, +${refereeBonus} ${refereeUnit} for the friend on sign-up.`;
+        }
+        if (referrerBonus > 0) {
+          return `+${referrerBonus} ${referrerUnit} for the referrer when their friend signs up.`;
+        }
+        return `+${refereeBonus} ${refereeUnit} for the friend on sign-up.`;
+      },
+      cap: (cap) => `Cap: ${cap} rewarded ${cap > 1 ? "friends" : "friend"} per referrer.`,
+      off: "Referral disabled.",
+    },
   },
   tips: {
     title: "Good to know",
@@ -133,6 +147,20 @@ export const merchantProgram: MerchantProgramMessages = {
       unitSuffix: (unit) => `${unit} / visit`,
       hint: "The tier is based on counted visits; the bonus applies from the next visit.",
       orderError: "The Gold threshold must be higher than the Silver threshold.",
+    },
+    referral: {
+      title: "Referral",
+      description:
+        "Every customer gets a link to share. When a friend creates their card with that link, both the referrer and the friend receive a bonus.",
+      toggle: "Enable referrals",
+      referrerLabel: "Referrer bonus",
+      referrerHint: "Granted to the customer who shares their link (0 = no bonus).",
+      refereeLabel: "Friend bonus",
+      refereeHint: "Granted to the new customer who signs up with a link (0 = no bonus).",
+      capLabel: "Cap on rewarded friends per referrer",
+      capHint: "0 = unlimited. Past the cap, the link no longer triggers a bonus.",
+      hint: "One bonus per friend, no self-referral, and the code only works while this option is enabled.",
+      errorAtLeastOne: "Set at least one bonus (referrer or friend) above 0.",
     },
     optional: "(optional)",
     email: {

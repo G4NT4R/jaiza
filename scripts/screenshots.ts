@@ -206,6 +206,26 @@ async function main() {
     await owner.getByTestId("card-google-review").scrollIntoViewIfNeeded();
     await capture(owner, "39-google-reviews.png");
 
+    // Referral: enable the option in programme rules (the seed reset at the end turns it
+    // back off) and capture the share section on the same seeded card.
+    await open(owner, "/program");
+    await owner.getByRole("heading", { name: "Règles du programme" }).waitFor();
+    const referralSection = owner.getByTestId("program-referral");
+    await referralSection.scrollIntoViewIfNeeded();
+    await referralSection.getByRole("switch", { name: "Activer le parrainage" }).click();
+    await owner.locator("#program-referral-referrer").fill("2");
+    await owner.locator("#program-referral-referee").fill("1");
+    await owner.locator("#program-referral-cap").fill("10");
+    await owner.getByRole("button", { name: "Enregistrer les règles" }).click();
+    await owner
+      .locator(".alert")
+      .filter({ hasText: "Programme enregistré." })
+      .waitFor({ state: "visible" });
+    await owner.goto(`${BASE}${seededCardPath}`, { waitUntil: "load", timeout: 60_000 });
+    await owner.getByTestId("card-referral").waitFor({ state: "visible" });
+    await owner.getByTestId("card-referral").scrollIntoViewIfNeeded();
+    await capture(owner, "40-referral.png");
+
     await ownerContext.close();
 
     /* ---------------------------- Arabic RTL (desktop) ------------------------ */

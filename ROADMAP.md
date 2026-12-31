@@ -160,26 +160,27 @@ Chaque option est **activée ou désactivée indépendamment par le commerce** (
 réglage dans l'espace commerçant, état conservé en base par commerce). Désactivée, elle est masquée
 côté client et aucune récompense n'est déclenchée.
 
-> **Périmètre livré** : les avis Google sont en place. Le parrainage est volontairement reporté à
-> une prochaine étape (après les avis Google) et reste décoché ci-dessous.
+> **Périmètre livré** : les avis Google et le parrainage sont en place, chacun activable
+> indépendamment par commerce et désactivé par défaut.
 
 - [x] **Avis Google** : le commerce renseigne l'URL de sa fiche Google dans Réglages ; une fois
       activée, la carte du client propose « Laisser un avis sur Google » (ouverture de la fiche dans
       un nouvel onglet, sans API ni clé Google). Anti-abus simple : une invitation par client et par
       mois calendaire (index unique en base), et aucun avantage conditionné à la note laissée.
-- [ ] **Parrainage** *(reporté après les avis Google)* : chaque client dispose d'un code / lien de
-      parrainage ; quand un filleul s'inscrit avec ce code, le parrain et le filleul reçoivent un
-      bonus (tampons ou points) selon une règle configurable par le commerce (montant du bonus
-      parrain / filleul, plafond éventuel).
-- [ ] **Suivi** *(avec le parrainage)* : nombre de filleuls et bonus crédités visibles dans la fiche
-      client et le tableau de bord ; journal des crédits de parrainage.
-- [ ] **Garde-fous** *(avec le parrainage)* : bonus crédités une seule fois par filleul, pas
-      d'auto-parrainage, code de parrainage valable tant que l'option est active.
+- [x] **Parrainage** : chaque client dispose d'un code / lien de parrainage (`/j/<slug>?ref=…`) ;
+      quand un filleul s'inscrit avec ce code, le parrain et le filleul reçoivent un bonus (tampons
+      ou points) selon une règle configurable par le commerce dans les règles du programme (bonus
+      parrain / filleul, plafond éventuel, option activée / désactivée indépendamment).
+- [x] **Suivi** : nombre de filleuls et bonus crédités visibles dans la fiche client et le tableau
+      de bord ; journal des crédits de parrainage (`referrals`).
+- [x] **Garde-fous** : bonus crédités une seule fois par filleul (index unique en base), pas
+      d'auto-parrainage (restauration par e-mail sans bonus), code de parrainage valable tant que
+      l'option est active, plafond respecté.
 - [x] **Tests avis Google** : activer / désactiver l'option, validation de l'URL, ouverture de la
       fiche Google dans un nouvel onglet, invitation unique par client et par période, absence de
       bonus, traductions FR / EN / AR + RTL, capture.
-- [ ] **Tests parrainage** *(reportés avec le parrainage)* : parcours parrainage de bout en bout,
-      bonus parrain / filleul et garde-fous.
+- [x] **Tests parrainage** : parcours parrainage de bout en bout, bonus parrain / filleul et
+      garde-fous, traductions FR / EN / AR + RTL, capture.
 
 ## Cadence proposée (deux semaines)
 
@@ -199,7 +200,8 @@ côté client et aucune récompense n'est déclenchée.
 | 12 | Analytique : graphiques SVG jour / heure, rétention, remises, top clients, export CSV et rapport mensuel PDF | `feat(analytics):` | ✅ |
 | 13 | Notifications et automatisations (Pro) : segments, constructeur de règles, canaux simulés, préférences client, journal et anti-doublon | `feat(automations):` | ✅ |
 | 14 | Avis Google (option commerçant) : activation / désactivation, URL de la fiche, invitation unique par client et par période, aucun avantage lié à la note | `feat(reviews):` | ✅ |
-| Ensuite | Parrainage (reporté après les avis Google) → multi-points de vente → caissier → studio QR | `feat:` | — |
+| 15 | Parrainage (option commerçant) : lien par client, bonus parrain / filleul, plafond, journal, suivi et garde-fous | `feat(referral):` | ✅ |
+| Ensuite | Multi-points de vente → caissier → studio QR | `feat:` | — |
 
 ## Idées en réserve
 

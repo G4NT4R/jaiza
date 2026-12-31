@@ -20,6 +20,7 @@ export async function joinAction(_prev: FormState, formData: FormData): Promise<
   const birthdayDayRaw = String(formData.get("birthdayDay") ?? "").trim();
   const birthdayMonth = birthdayMonthRaw.length > 0 ? Number(birthdayMonthRaw) : undefined;
   const birthdayDay = birthdayDayRaw.length > 0 ? Number(birthdayDayRaw) : undefined;
+  const referralCode = String(formData.get("referralCode") ?? "").trim();
 
   let token = "";
   let existed = false;
@@ -33,6 +34,7 @@ export async function joinAction(_prev: FormState, formData: FormData): Promise<
       marketingOptIn,
       birthdayMonth,
       birthdayDay,
+      referralCode,
     });
     token = result.token;
     existed = result.existed;

@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   UserRound,
+  Users,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -47,7 +48,7 @@ export default async function ClientDetailPage({ params }: Props) {
     throw error;
   }
 
-  const { snapshot, history } = detail;
+  const { snapshot, history, referral } = detail;
   const now = nowMs();
   const mode = ctx.program.mode;
   const featured = snapshot.summary.featured;
@@ -223,6 +224,100 @@ export default async function ClientDetailPage({ params }: Props) {
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
               <span>{copy.privacyNote}</span>
             </p>
+          </section>
+
+          <section className="card p-5 sm:p-6" data-testid="client-referral">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-soft text-accent">
+                <Users size={18} aria-hidden />
+              </span>
+              <div>
+                <p className="eyebrow">{copy.referral.eyebrow}</p>
+                <h2 className="text-lg leading-tight font-semibold text-ink">
+                  {copy.referral.title}
+                </h2>
+              </div>
+            </div>
+
+            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
+              <div>
+                <dt className="text-[12px] text-muted">{copy.referral.filleulsLabel}</dt>
+                <dd className="mt-0.5 font-semibold text-ink" data-testid="client-filleul-count">
+                  {referral.filleulCount}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-muted">{copy.referral.bonusLabel}</dt>
+                <dd className="mt-0.5 font-semibold text-ink" data-testid="client-referral-bonus">
+                  {referral.bonusEarned > 0
+                    ? `+${referral.bonusEarned} ${unitLabel(mode, referral.bonusEarned, locale)}`
+                    : "0"}
+                </dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-[12px] text-muted">{copy.referral.referrerLabel}</dt>
+                <dd className="mt-0.5 font-medium text-ink" data-testid="client-referrer">
+                  {referral.referrer ? (
+                    <>
+                      <Link
+                        href={`/clients/${referral.referrer.code}`}
+                        className="mono font-semibold tracking-wide text-accent hover:underline"
+                      >
+                        {referral.referrer.code}
+                      </Link>
+                      <span className="ms-2 text-[12px] font-normal text-muted">
+                        {copy.referral.referrerBonus(
+                          referral.referrer.bonus,
+                          unitLabel(mode, referral.referrer.bonus || 1, locale),
+                        )}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="font-normal text-muted">{copy.referral.referrerNone}</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-5 border-t border-line pt-4">
+              {referral.filleuls.length === 0 ? (
+                <>
+                  <p className="text-[13px] font-medium text-ink">{copy.referral.empty}</p>
+                  <p className="mt-1 text-[12px] leading-5 text-muted">
+                    {copy.referral.emptyHint}
+                  </p>
+                </>
+              ) : (
+                <ul className="space-y-2">
+                  {referral.filleuls.map((filleul) => (
+                    <li
+                      key={filleul.id}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-ivory px-3.5 py-2.5 text-[13px] ring-1 ring-line"
+                    >
+                      <Link
+                        href={`/clients/${filleul.code}`}
+                        className="mono font-semibold tracking-wide text-ink hover:text-accent"
+                      >
+                        {filleul.code}
+                      </Link>
+                      <span className="text-end text-[12px] leading-5 text-muted">
+                        <span className="block">
+                          {copy.referral.bonusRow(
+                            filleul.bonus,
+                            unitLabel(mode, filleul.bonus || 1, locale),
+                          )}
+                        </span>
+                        <span className="block">
+                          {copy.referral.filleulDate(
+                            formatDateLong(filleul.createdAt, ctx.location.timezone, locale),
+                          )}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
         </div>
 

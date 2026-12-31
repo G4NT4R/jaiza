@@ -75,6 +75,13 @@ export const join = {
       bonus > 0
         ? `Palier Or dès ${visits} visites : +${bonus} ${unit} par visite`
         : `Palier Or dès ${visits} visites`,
+    referral: (referrerBonus: number, referrerUnit: string, refereeBonus: number, refereeUnit: string) => {
+      if (referrerBonus > 0 && refereeBonus > 0) {
+        return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain, +${refereeBonus} ${refereeUnit} au filleul`;
+      }
+      if (referrerBonus > 0) return `Parrainage : +${referrerBonus} ${referrerUnit} au parrain`;
+      return `Parrainage : +${refereeBonus} ${refereeUnit} au filleul`;
+    },
   },
   aside: {
     note: "Moins de 30 secondes · aucun mot de passe à retenir",
@@ -127,6 +134,11 @@ export const join = {
     visitEquals: (amount: number, unit: string) => `1 visite = ${amount} ${unit}`,
     cardTypeStamps: "carte à tampons",
     cardTypePoints: "carte à points",
+    referralInvite: (code: string, bonus: number, unit: string) =>
+      bonus > 0
+        ? `Vous avez été invité·e par ${code} : +${bonus} ${unit} offert${bonus > 1 ? "s" : ""} à la création de votre carte.`
+        : `Vous avez été invité·e par ${code}.`,
+    referralInviteNote: "Le bonus de parrainage est ajouté automatiquement à votre carte.",
   },
 };
 

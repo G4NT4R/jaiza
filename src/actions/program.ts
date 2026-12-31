@@ -31,6 +31,10 @@ export async function updateProgramAction(_prev: FormState, formData: FormData):
 
   const welcomeBonus = intField(formData, "welcomeBonus");
   const birthdayBonus = intField(formData, "birthdayBonus");
+  const referralEnabled = formData.get("referralEnabled") === "on";
+  const referralReferrerBonus = intField(formData, "referralReferrerBonus");
+  const referralRefereeBonus = intField(formData, "referralRefereeBonus");
+  const referralCap = intField(formData, "referralCap");
   const happyHourEnabled = formData.get("happyHourEnabled") === "on";
   const happyHourDays = parseHappyHourDays(formData.getAll("happyHourDays").map(String).join(","));
   const happyHourStartRaw = String(formData.get("happyHourStart") ?? "").trim();
@@ -57,6 +61,25 @@ export async function updateProgramAction(_prev: FormState, formData: FormData):
   }
   if (birthdayBonus === null || birthdayBonus < 0 || birthdayBonus > 1000) {
     fieldErrors.birthdayBonus = "Entrez un nombre entier entre 0 et 1000 (0 = désactivé).";
+  }
+  if (referralReferrerBonus === null || referralReferrerBonus < 0 || referralReferrerBonus > 1000) {
+    fieldErrors.referralReferrerBonus = "Entrez un nombre entier entre 0 et 1000.";
+  }
+  if (referralRefereeBonus === null || referralRefereeBonus < 0 || referralRefereeBonus > 1000) {
+    fieldErrors.referralRefereeBonus = "Entrez un nombre entier entre 0 et 1000.";
+  }
+  if (referralCap === null || referralCap < 0 || referralCap > 100000) {
+    fieldErrors.referralCap = "Entrez un nombre entier entre 0 et 100 000 (0 = illimité).";
+  }
+  if (
+    referralEnabled &&
+    referralReferrerBonus === 0 &&
+    referralRefereeBonus === 0 &&
+    !fieldErrors.referralReferrerBonus &&
+    !fieldErrors.referralRefereeBonus
+  ) {
+    fieldErrors.referralReferrerBonus =
+      "Renseignez au moins un bonus (parrain ou filleul) supérieur à 0.";
   }
   if (happyHourEnabled && happyHourDays.length === 0) {
     fieldErrors.happyHourDays = "Choisissez au moins un jour.";
@@ -112,6 +135,10 @@ export async function updateProgramAction(_prev: FormState, formData: FormData):
       collectEmail,
       welcomeBonus: welcomeBonus as number,
       birthdayBonus: birthdayBonus as number,
+      referralEnabled,
+      referralReferrerBonus: referralReferrerBonus as number,
+      referralRefereeBonus: referralRefereeBonus as number,
+      referralCap: referralCap as number,
       happyHourEnabled,
       happyHourDays: happyHourDaysValue(happyHourDays),
       happyHourStartMinute: happyHourStartMinute as number,

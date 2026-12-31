@@ -1,4 +1,4 @@
-import { Cake, Clock, Gift, Info, Medal, Sparkles } from "lucide-react";
+import { Cake, Clock, Gift, Info, Medal, Sparkles, Users } from "lucide-react";
 import { eq, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/db";
@@ -38,6 +38,28 @@ export default async function ProgramPage() {
   const goldUnit = unitLabel(mode, ctx.program.tierGoldBonus || 1, locale);
   const welcomeUnit = unitLabel(mode, ctx.program.welcomeBonus, locale);
   const birthdayUnit = unitLabel(mode, ctx.program.birthdayBonus, locale);
+  const referralReferrerUnit = unitLabel(
+    mode,
+    ctx.program.referralReferrerBonus || 1,
+    locale,
+  );
+  const referralRefereeUnit = unitLabel(mode, ctx.program.referralRefereeBonus || 1, locale);
+  const referralActive =
+    ctx.program.referralEnabled &&
+    (ctx.program.referralReferrerBonus > 0 || ctx.program.referralRefereeBonus > 0);
+  const referralBody = referralActive
+    ? [
+        rules.referral.body(
+          ctx.program.referralReferrerBonus,
+          referralReferrerUnit,
+          ctx.program.referralRefereeBonus,
+          referralRefereeUnit,
+        ),
+        ctx.program.referralCap > 0 ? rules.referral.cap(ctx.program.referralCap) : "",
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : rules.referral.off;
 
   const ruleCards = [
     {
@@ -72,6 +94,14 @@ export default async function ProgramPage() {
         ? rules.happyHour.body(formatWeekdays(happyHourDays, locale), happyHourStart, happyHourEnd)
         : rules.happyHour.off,
     },
+    {
+      key: "referral",
+      icon: Users,
+      tint: "bg-mint-soft text-accent",
+      active: referralActive,
+      title: rules.referral.title,
+      body: referralBody,
+    },
   ];
 
   return (
@@ -88,6 +118,10 @@ export default async function ProgramPage() {
             collectEmail: ctx.program.collectEmail,
             welcomeBonus: ctx.program.welcomeBonus,
             birthdayBonus: ctx.program.birthdayBonus,
+            referralEnabled: ctx.program.referralEnabled,
+            referralReferrerBonus: ctx.program.referralReferrerBonus,
+            referralRefereeBonus: ctx.program.referralRefereeBonus,
+            referralCap: ctx.program.referralCap,
             happyHourEnabled: ctx.program.happyHourEnabled,
             happyHourDays,
             happyHourStart,

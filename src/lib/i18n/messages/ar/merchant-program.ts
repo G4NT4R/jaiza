@@ -67,6 +67,21 @@ export const merchantProgram: MerchantProgramMessages = {
           ? `ذهبي: من ${visits} زيارة، +${bonus} ${unit} لكل زيارة.`
           : `ذهبي: من ${visits} زيارة.`,
     },
+    referral: {
+      title: "الإحالة",
+      body: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+        if (referrerBonus > 0 && refereeBonus > 0) {
+          return `+${referrerBonus} ${referrerUnit} للمُحيل، +${refereeBonus} ${refereeUnit} للمُحال عند التسجيل.`;
+        }
+        if (referrerBonus > 0) {
+          return `+${referrerBonus} ${referrerUnit} للمُحيل عند تسجيل صديقه.`;
+        }
+        return `+${refereeBonus} ${refereeUnit} للمُحال عند التسجيل.`;
+      },
+      cap: (cap) =>
+        `الحد الأقصى: ${cap} ${cap > 1 ? "أصدقاء" : "صديق"} مُكافأ لكل مُحيل.`,
+      off: "الإحالة غير مفعّلة.",
+    },
   },
   tips: {
     title: "معلومات مفيدة",
@@ -151,6 +166,20 @@ export const merchantProgram: MerchantProgramMessages = {
       unitSuffix: (unit) => `${unit} / زيارة`,
       hint: "يُحسب المستوى من عدد الزيارات المحتسبة؛ وتُطبَّق المكافأة ابتداءً من الزيارة التالية.",
       orderError: "يجب أن يكون حد الذهبي أعلى من حد الفضي.",
+    },
+    referral: {
+      title: "الإحالة",
+      description:
+        "يحصل كل عميل على رابط للمشاركة. عندما ينشئ صديق بطاقته عبر هذا الرابط، يحصل المُحيل والمُحال على مكافأة.",
+      toggle: "تفعيل الإحالة",
+      referrerLabel: "مكافأة المُحيل",
+      referrerHint: "تُمنح للعميل الذي يشارك رابطه (0 = بدون مكافأة).",
+      refereeLabel: "مكافأة المُحال",
+      refereeHint: "تُمنح للعميل الجديد الذي يسجّل عبر الرابط (0 = بدون مكافأة).",
+      capLabel: "الحد الأقصى للأصدقاء المُكافأين لكل مُحيل",
+      capHint: "0 = بلا حد. بعد بلوغ الحد، لا يمنح الرابط أي مكافأة.",
+      hint: "مكافأة واحدة لكل صديق، لا إحالة ذاتية، والرمز صالح فقط ما دام هذا الخيار مفعّلًا.",
+      errorAtLeastOne: "حدّد مكافأة واحدة على الأقل (للمُحيل أو للمُحال) أكبر من 0.",
     },
     optional: "(اختياري)",
     email: {

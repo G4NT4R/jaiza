@@ -129,6 +129,16 @@ export const programs = sqliteTable("programs", {
   welcomeBonus: integer("welcome_bonus").notNull().default(0),
   /** Extra stamps/points granted once a year on the client's birthday (0 = off). */
   birthdayBonus: integer("birthday_bonus").notNull().default(0),
+  /** Referral programme: off by default, configured per merchant/location. */
+  referralEnabled: integer("referral_enabled", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  /** Bonus granted to the referrer for each rewarded filleul. */
+  referralReferrerBonus: integer("referral_referrer_bonus").notNull().default(0),
+  /** Bonus granted to the new client who signed up with a referral link. */
+  referralRefereeBonus: integer("referral_referee_bonus").notNull().default(0),
+  /** Maximum rewarded filleuls per referrer (0 = unlimited). */
+  referralCap: integer("referral_cap").notNull().default(0),
   /** Happy hour: double the visit's base stamps/points during the weekly window. */
   happyHourEnabled: integer("happy_hour_enabled", { mode: "boolean" })
     .notNull()
@@ -419,6 +429,39 @@ export const googleReviewInvitations = sqliteTable(
   ],
 );
 
+/* ------------------------------------------------------------------ */
+/* Referrals (per-merchant option)                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Referral credits journal: one row per rewarded filleul (unique index on
+ * referee_client_id enforces "bonus credited once per filleul"). Stores the
+ * actual amounts granted to both sides at sign-up time.
+ */
+export const referrals = sqliteTable(
+  "referrals",
+  {
+    id: text("id").primaryKey(),
+    locationId: text("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    referrerClientId: text("referrer_client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    refereeClientId: text("referee_client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    referrerBonus: integer("referrer_bonus").notNull(),
+    refereeBonus: integer("referee_bonus").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("referrals_referee_unique").on(t.refereeClientId),
+    index("referrals_location_idx").on(t.locationId, t.createdAt),
+    index("referrals_referrer_idx").on(t.referrerClientId, t.createdAt),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Merchant = typeof merchants.$inferSelect;
 export type Location = typeof locations.$inferSelect;
@@ -432,3 +475,4 @@ export type AutomationRule = typeof automationRules.$inferSelect;
 export type AutomationRun = typeof automationRuns.$inferSelect;
 export type ClientNotificationPrefs = typeof clientNotificationPrefs.$inferSelect;
 export type GoogleReviewInvitation = typeof googleReviewInvitations.$inferSelect;
+export type Referral = typeof referrals.$inferSelect;

@@ -94,6 +94,20 @@ export const merchantClients = {
     actorCashier: "Caissier",
     actorOwner: "Responsable",
     balanceAfter: (value: number) => `solde ${value}`,
+    referral: {
+      title: "Parrainage",
+      eyebrow: "Filleuls et parrain",
+      filleulsLabel: "Filleuls parrainés",
+      bonusLabel: "Bonus de parrainage crédités",
+      referrerLabel: "Parrain",
+      referrerNone: "Aucun parrain",
+      referrerBonus: (bonus: number, unit: string) =>
+        `+${bonus} ${unit} reçu${bonus > 1 ? "s" : ""} à l'inscription`,
+      empty: "Aucun filleul pour l'instant.",
+      emptyHint: "Partagez le lien de ce client depuis sa carte pour lui attribuer des filleuls.",
+      filleulDate: (date: string) => `Inscrit le ${date}`,
+      bonusRow: (bonus: number, unit: string) => `+${bonus} ${unit} pour le parrain`,
+    },
   },
   adjust: {
     correctionType: "Type de correction",

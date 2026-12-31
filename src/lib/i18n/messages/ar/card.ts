@@ -90,6 +90,13 @@ export const card: CardMessages = {
         bonus > 0
           ? `ذهبي من ${visits} زيارة: +${bonus} ${unit} لكل زيارة`
           : `ذهبي من ${visits} زيارة`,
+      referral: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+        if (referrerBonus > 0 && refereeBonus > 0) {
+          return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل، +${refereeBonus} ${refereeUnit} للمُحال`;
+        }
+        if (referrerBonus > 0) return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل`;
+        return `الإحالة: +${refereeBonus} ${refereeUnit} للمُحال`;
+      },
     },
     qr: {
       eyebrow: "اعرضها عند المنضدة",
@@ -136,6 +143,31 @@ export const card: CardMessages = {
       invitedTitle: "شكرًا لاهتمامك!",
       invitedBody:
         "لقد تلقيت دعوة لترك تقييم هذا الشهر. يمكنك تلقّي دعوة جديدة الشهر المقبل.",
+    },
+    referral: {
+      eyebrow: "الإحالة",
+      title: "ادعُ أصدقاءك",
+      body: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+        if (referrerBonus > 0 && refereeBonus > 0) {
+          return `شارك رابطك: يحصل صديقك على +${refereeBonus} ${refereeUnit} وتحصل أنت على +${referrerBonus} ${referrerUnit} بمجرد تسجيله.`;
+        }
+        if (referrerBonus > 0) {
+          return `شارك رابطك: تحصل على +${referrerBonus} ${referrerUnit} بمجرد أن يسجّل صديق برابطك.`;
+        }
+        return `شارك رابطك: يحصل صديقك على +${refereeBonus} ${refereeUnit} عند تسجيله.`;
+      },
+      linkLabel: "رابط الإحالة الخاص بك",
+      copy: "نسخ الرابط",
+      copied: "تم نسخ الرابط",
+      whatsapp: "المشاركة عبر واتساب",
+      shareText: (merchantName, link) =>
+        `انضم إلى برنامج الوفاء لدى ${merchantName} عبر رابطي: ${link}`,
+      stats: (count, bonus, unit) =>
+        count > 0
+          ? `${count} ${count === 1 ? "صديق مدعو" : "أصدقاء مدعوون"} · +${bonus} ${unit} مكتسبة`
+          : "لا يوجد أصدقاء مدعوون بعد",
+      referredBy: (code) => `لقد تمت إحالتك بواسطة ${code}.`,
+      note: "رمزك صالح ما دامت الإحالة مفعّلة.",
     },
     privacy:
       "هذه الصفحة هي وصولك الشخصي: تحتوي على رمز سري. إذا غيّرت هاتفك، فامسح رمز QR الموجود عند المنضدة بالبريد الإلكتروني نفسه لتجد بطاقتك.",

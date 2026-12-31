@@ -86,6 +86,24 @@ export const merchantDashboard: MerchantDashboardMessages = {
     labelAdjust: "Manual adjustment",
     balance: (value) => `balance ${value}`,
   },
+  referral: {
+    eyebrow: "Referral",
+    title: "Referred friends and referral bonuses",
+    disabled: "Referrals disabled",
+    configure: "Set up referrals",
+    total: (count) => `${count} referred ${count === 1 ? "friend" : "friends"}`,
+    bonuses: (referrer, referrerUnit, referee, refereeUnit) =>
+      `Bonuses credited: +${referrer} ${referrerUnit} to referrers, +${referee} ${refereeUnit} to friends`,
+    empty:
+      "No referrals yet. Enable the option in programme rules so your customers can share their link.",
+    journalTitle: "Referral credit log",
+    row: (referrerCode, refereeCode, referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+      const parts: string[] = [];
+      if (referrerBonus > 0) parts.push(`+${referrerBonus} ${referrerUnit} to the referrer`);
+      if (refereeBonus > 0) parts.push(`+${refereeBonus} ${refereeUnit} to the friend`);
+      return `${referrerCode} referred ${refereeCode}${parts.length > 0 ? `: ${parts.join(", ")}` : ""}`;
+    },
+  },
   quickLinks: {
     rewardsTitle: "Rewards",
     rewardsBody: (count) =>

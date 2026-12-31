@@ -70,6 +70,13 @@ export const join: JoinMessages = {
       bonus > 0
         ? `Gold tier from ${visits} visits: +${bonus} ${unit} per visit`
         : `Gold tier from ${visits} visits`,
+    referral: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+      if (referrerBonus > 0 && refereeBonus > 0) {
+        return `Referral: +${referrerBonus} ${referrerUnit} for the referrer, +${refereeBonus} ${refereeUnit} for the friend`;
+      }
+      if (referrerBonus > 0) return `Referral: +${referrerBonus} ${referrerUnit} for the referrer`;
+      return `Referral: +${refereeBonus} ${refereeUnit} for the friend`;
+    },
   },
   aside: {
     note: "Under 30 seconds · no password to remember",
@@ -120,5 +127,10 @@ export const join: JoinMessages = {
     visitEquals: (amount, unit) => `1 visit = ${amount} ${unit}`,
     cardTypeStamps: "stamp card",
     cardTypePoints: "points card",
+    referralInvite: (code, bonus, unit) =>
+      bonus > 0
+        ? `You were invited by ${code}: +${bonus} ${unit} offered when you create your card.`
+        : `You were invited by ${code}.`,
+    referralInviteNote: "The referral bonus is added to your card automatically.",
   },
 };

@@ -91,6 +91,33 @@ export const merchantDashboard: MerchantDashboardMessages = {
     labelAdjust: "تعديل يدوي",
     balance: (value) => `الرصيد ${value}`,
   },
+  referral: {
+    eyebrow: "الإحالة",
+    title: "الأصدقاء المدعوون ومكافآت الإحالة",
+    disabled: "الإحالة غير مفعّلة",
+    configure: "إعداد الإحالة",
+    total: (count) =>
+      count === 0
+        ? "0 صديق مدعو"
+        : count === 1
+          ? "صديق واحد مدعو"
+          : count === 2
+            ? "صديقان مدعوان"
+            : count >= 3 && count <= 10
+              ? `${count} أصدقاء مدعوون`
+              : `${count} صديقاً مدعواً`,
+    bonuses: (referrer, referrerUnit, referee, refereeUnit) =>
+      `المكافآت الممنوحة: +${referrer} ${referrerUnit} للمُحيلين، +${referee} ${refereeUnit} للمُحالين`,
+    empty:
+      "لا توجد إحالات بعد. فعّل الخيار من قواعد البرنامج ليتشارك عملاؤك روابطهم.",
+    journalTitle: "سجل مكافآت الإحالة",
+    row: (referrerCode, refereeCode, referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+      const parts: string[] = [];
+      if (referrerBonus > 0) parts.push(`+${referrerBonus} ${referrerUnit} للمُحيل`);
+      if (refereeBonus > 0) parts.push(`+${refereeBonus} ${refereeUnit} للمُحال`);
+      return `${referrerCode} دعا ${refereeCode}${parts.length > 0 ? `: ${parts.join("، ")}` : ""}`;
+    },
+  },
   quickLinks: {
     rewardsTitle: "المكافآت",
     rewardsBody: (count) =>

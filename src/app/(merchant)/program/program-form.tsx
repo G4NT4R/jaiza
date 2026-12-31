@@ -1,6 +1,6 @@
 "use client";
 
-import { Cake, Clock, Coins, Gift, Lock, Medal, Save, Stamp } from "lucide-react";
+import { Cake, Clock, Coins, Gift, Lock, Medal, Save, Stamp, Users } from "lucide-react";
 import { useActionState, useState } from "react";
 import { updateProgramAction } from "@/actions/program";
 import { SubmitButton } from "@/components/submit-button";
@@ -23,6 +23,10 @@ export function ProgramForm({
     collectEmail: boolean;
     welcomeBonus: number;
     birthdayBonus: number;
+    referralEnabled: boolean;
+    referralReferrerBonus: number;
+    referralRefereeBonus: number;
+    referralCap: number;
     happyHourEnabled: boolean;
     happyHourDays: number[];
     happyHourStart: string;
@@ -47,6 +51,14 @@ export function ProgramForm({
   const [collectEmail, setCollectEmail] = useState(initial.collectEmail);
   const [welcomeBonus, setWelcomeBonus] = useState(String(initial.welcomeBonus));
   const [birthdayBonus, setBirthdayBonus] = useState(String(initial.birthdayBonus));
+  const [referralEnabled, setReferralEnabled] = useState(initial.referralEnabled);
+  const [referralReferrerBonus, setReferralReferrerBonus] = useState(
+    String(initial.referralReferrerBonus),
+  );
+  const [referralRefereeBonus, setReferralRefereeBonus] = useState(
+    String(initial.referralRefereeBonus),
+  );
+  const [referralCap, setReferralCap] = useState(String(initial.referralCap));
   const [happyHourEnabled, setHappyHourEnabled] = useState(initial.happyHourEnabled);
   const [happyHourDays, setHappyHourDays] = useState<number[]>(initial.happyHourDays);
   const [happyHourStart, setHappyHourStart] = useState(initial.happyHourStart);
@@ -410,6 +422,125 @@ export function ProgramForm({
         ) : (
           <p className="hint mt-3">{form.happyHour.hint}</p>
         )}
+      </section>
+
+      {/* Referral */}
+      <section className="card p-5 sm:p-6" data-testid="program-referral">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-soft text-accent">
+              <Users size={18} aria-hidden />
+            </span>
+            <div>
+              <h2 className="text-lg font-semibold text-ink">{form.referral.title}</h2>
+              <p className="mt-1 text-[13px] leading-6 text-muted">{form.referral.description}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={referralEnabled}
+            aria-label={form.referral.toggle}
+            onClick={() => setReferralEnabled((v) => !v)}
+            className={`relative mt-1 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition ${
+              referralEnabled ? "bg-mint" : "bg-line-strong/40"
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                referralEnabled
+                  ? "translate-x-[22px] rtl:-translate-x-[22px]"
+                  : "translate-x-0.5 rtl:-translate-x-0.5"
+              }`}
+            />
+          </button>
+        </div>
+        <input type="hidden" name="referralEnabled" value={referralEnabled ? "on" : "off"} />
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="program-referral-referrer">
+              {form.referral.referrerLabel}
+            </label>
+            <div className="relative">
+              <input
+                id="program-referral-referrer"
+                name="referralReferrerBonus"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={1000}
+                step={1}
+                value={referralReferrerBonus}
+                onChange={(e) => setReferralReferrerBonus(e.target.value)}
+                aria-invalid={fieldError(state, "referralReferrerBonus") ? true : undefined}
+                className={`input pe-24 ${fieldError(state, "referralReferrerBonus") ? "input-error" : ""}`}
+              />
+              <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[13px] text-muted">
+                {unitLabel(mode, Number(referralReferrerBonus) || 0, locale)}
+              </span>
+            </div>
+            {fieldError(state, "referralReferrerBonus") ? (
+              <p className="field-error">{fieldError(state, "referralReferrerBonus")}</p>
+            ) : (
+              <p className="hint">{form.referral.referrerHint}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="label" htmlFor="program-referral-referee">
+              {form.referral.refereeLabel}
+            </label>
+            <div className="relative">
+              <input
+                id="program-referral-referee"
+                name="referralRefereeBonus"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={1000}
+                step={1}
+                value={referralRefereeBonus}
+                onChange={(e) => setReferralRefereeBonus(e.target.value)}
+                aria-invalid={fieldError(state, "referralRefereeBonus") ? true : undefined}
+                className={`input pe-24 ${fieldError(state, "referralRefereeBonus") ? "input-error" : ""}`}
+              />
+              <span className="pointer-events-none absolute top-1/2 end-3.5 -translate-y-1/2 text-[13px] text-muted">
+                {unitLabel(mode, Number(referralRefereeBonus) || 0, locale)}
+              </span>
+            </div>
+            {fieldError(state, "referralRefereeBonus") ? (
+              <p className="field-error">{fieldError(state, "referralRefereeBonus")}</p>
+            ) : (
+              <p className="hint">{form.referral.refereeHint}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label className="label" htmlFor="program-referral-cap">
+            {form.referral.capLabel}
+          </label>
+          <input
+            id="program-referral-cap"
+            name="referralCap"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={100000}
+            step={1}
+            value={referralCap}
+            onChange={(e) => setReferralCap(e.target.value)}
+            aria-invalid={fieldError(state, "referralCap") ? true : undefined}
+            className={`input max-w-xs ${fieldError(state, "referralCap") ? "input-error" : ""}`}
+          />
+          {fieldError(state, "referralCap") ? (
+            <p className="field-error">{fieldError(state, "referralCap")}</p>
+          ) : (
+            <p className="hint">{form.referral.capHint}</p>
+          )}
+        </div>
+        <p className="mt-3 text-[12px] leading-5 text-muted">{form.referral.hint}</p>
       </section>
 
       {/* Tiers */}

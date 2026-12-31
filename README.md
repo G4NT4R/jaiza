@@ -113,9 +113,26 @@ ou équivalent, validé côté serveur) : aucune API ni clé Google n'est utilis
 activée, la carte du client affiche « Laisser un avis sur Google » et ouvre la fiche dans un
 nouvel onglet. Une seule invitation est enregistrée par client et par mois calendaire (index unique
 en base) ; aucun avantage n'est conditionné à la note laissée. Désactivée, l'option est masquée sur
-la carte et aucune invitation n'est enregistrée. Le parrainage reste volontairement reporté.
+la carte et aucune invitation n'est enregistrée.
 
 ![Avis Google : invitation affichée sur la carte client](docs/screenshots/39-google-reviews.png)
+
+### Parrainage (option commerçant)
+
+Dans **Règles du programme → Parrainage**, chaque commerce active ou désactive indépendamment le
+parrainage (désactivé par défaut, réglage et montants conservés en base par commerce). Le commerce
+configure le bonus du **parrain**, le bonus du **filleul** (tampons ou points, au moins un des deux
+supérieur à 0) et un **plafond** optionnel de filleuls récompensés par parrain (0 = illimité).
+
+Chaque carte client expose un lien de parrainage (`/j/<slug>?ref=C-XXXXXX`), copiable ou partageable
+sur WhatsApp, ainsi que le nombre de filleuls et les bonus déjà gagnés. Quand un nouveau client crée
+sa carte avec ce lien, le parrain et le filleul reçoivent leur bonus en une seule transaction et
+l'opération est inscrite au **journal des crédits de parrainage** (visible dans le tableau de bord
+et dans la fiche client). Garde-fous : un seul bonus par filleul (index unique en base), aucun
+auto-parrainage (le retour via un e-mail existant restaure la carte sans bonus), plafond respecté et
+code ignoré dès que l'option est désactivée (section masquée sur la carte, aucun bonus attribué).
+
+![Parrainage : lien de partage affiché sur la carte client](docs/screenshots/40-referral.png)
 
 ### Mode sombre
 
@@ -306,7 +323,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (53 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), automatisations Pro, avis Google, PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (56 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), automatisations Pro, avis Google, parrainage, PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -380,7 +397,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 
 ```
 .
-├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues (EN/AR + RTL), espace commerçant, inscription, caissier, récompenses, analytique, automatisations, abonnement
+├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues (EN/AR + RTL), espace commerçant, inscription, caissier, récompenses, analytique, automatisations, avis Google, parrainage, abonnement
 ├── docs/screenshots/       # captures générées par npm run screenshots
 ├── drizzle/                # migration SQL versionnée
 ├── scripts/                # migrate.ts, seed.ts, reset.ts, screenshots.ts
@@ -438,15 +455,17 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
    désinscription globale prime sur les préférences par canal. Aucune donnée de localisation n'est
    stockée.
 
-### Modèle de données (17 tables)
+### Modèle de données (18 tables)
 
 `users`, `sessions`, `password_resets`, `merchants`, `merchant_members`, `locations`, `programs`,
 `rewards`, `clients`, `consents`, `transactions`, `cashier_devices`, `subscriptions`,
-`automation_rules`, `automation_runs`, `client_notification_prefs`, `google_review_invitations`.
+`automation_rules`, `automation_runs`, `client_notification_prefs`, `google_review_invitations`,
+`referrals`.
 
 - `merchants`, `locations`, `programs` : un commerce, son point de vente (un seul dans la démo) et
   les règles de son programme (mode, montant par visite, objectif, achat minimum, e-mail, bonus de
-  bienvenue et d'anniversaire, heure heureuse, seuils et bonus des paliers Argent / Or).
+  bienvenue et d'anniversaire, heure heureuse, seuils et bonus des paliers Argent / Or, parrainage
+  activé / désactivé, bonus parrain / filleul et plafond).
 - `clients` : code unique par point de vente, prénom facultatif, solde, compteurs de visites, jeton
   de carte haché, anniversaire (jour / mois) et dernière année de bonus d'anniversaire, empreinte et
   e-mail chiffré facultatifs.
@@ -466,11 +485,15 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
   `client_id, period_key`), date d'invitation ; aucune note ni récompense n'est stockée. Les champs
   `merchants.google_reviews_enabled` (désactivé par défaut) et `merchants.google_reviews_url`
   portent le réglage par commerce.
+- `referrals` : journal des crédits de parrainage — un point de vente, le parrain, le filleul (index
+  unique `referee_client_id` : un seul bonus par filleul), les montants crédités à chacun et la date.
+  Les colonnes `programs.referral_enabled` (désactivé par défaut), `referral_referrer_bonus`,
+  `referral_referee_bonus` et `referral_cap` portent le réglage par commerce.
 
 Le schéma complet est dans `src/db/schema.ts` et les migrations SQL dans
 `drizzle/0000_black_chronomancer.sql`, `drizzle/0001_regular_vance_astro.sql` (récompenses 2.0),
-`drizzle/0002_tense_metal_master.sql` (automatisations et notifications) puis
-`drizzle/0003_dashing_malice.sql` (avis Google).
+`drizzle/0002_tense_metal_master.sql` (automatisations et notifications),
+`drizzle/0003_dashing_malice.sql` (avis Google) puis `drizzle/0004_referral.sql` (parrainage).
 Les règles pures (bonus, heure heureuse, paliers) sont isolées dans `src/lib/program-rules.ts`,
 partagées entre le serveur, les pages publiques et l'aperçu du terminal caissier. Les segments,
 rendus de messages, heures calmes et compteurs d'audience sont dans `src/lib/automation-rules.ts`
@@ -505,7 +528,7 @@ isolée dans `src/lib/google-review.ts`, partagée entre le formulaire, la carte
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 53 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 56 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -517,7 +540,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 
 Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
 chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
-build de production, préparation de la base SQLite puis les 53 tests Playwright dans Chromium
+build de production, préparation de la base SQLite puis les 56 tests Playwright dans Chromium
 (rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
 actions GitHub (chaque mois).
 
@@ -533,6 +556,7 @@ actions GitHub (chaque mois).
 | `e2e/analytics.spec.ts` | Analytique : indicateurs, graphiques SVG jour / heure, cohortes de rétention, meilleurs clients, changement de période, export CSV (contenu et absence d'e-mail), rapport PDF (`%PDF-`, en-têtes, mois antérieur), refus anonyme, rendu EN / AR + RTL sur ordinateur et téléphone |
 | `e2e/automations.spec.ts` | Automatisations : aperçu verrouillé sur l'offre gratuite (aucun formulaire ni bouton d'exécution) et aperçu « Bientôt » proximité ; compte Pro : constructeur, compteur d'audience en direct, variables et aperçu, validation, exécution, anti-doublon, boîte de réception de la carte web (ouverture), remise, modification, pause / reprise, suppression ; préférences par canal, désinscription / réactivation, lien `wa.me`, heures calmes, plafond mensuel partagé entre règles |
 | `e2e/google-reviews.spec.ts` | Avis Google : désactivé par défaut (démo et nouveau commerce), masqué sur la carte et requête refusée ; validation de l'URL de fiche Google, activation, bouton « Laisser un avis sur Google » ouvert dans un nouvel onglet, invitation unique par client et par mois (refus de doublon), aucun bonus crédité, désactivation puis réactivation ; traductions EN / AR + RTL sans débordement |
+| `e2e/referral.spec.ts` | Parrainage : désactivé par défaut et masqué sur la carte, lien ignoré quand l'option est coupée ; validation des bonus, activation, inscription d'un filleul via `?ref=`, bonus parrain et filleul crédités, journal et suivi dans la fiche client / le tableau de bord, un seul bonus par filleul (restauration par e-mail), aucun auto-parrainage, plafond, désactivation ; traductions EN / AR + RTL sans débordement (y compris carte mobile) |
 | `e2e/subscription.spec.ts` | Activation Pro mensuel, résiliation en fin de période, reprise, passage à l'annuel (sur un compte neuf) |
 | `e2e/theme.spec.ts` | Mode sombre : bascule clair / sombre / système, persistance sans flash, suivi du système, affiche QR toujours claire |
 | `e2e/header.spec.ts` | En-tête verre : barre collante arrondie avec flou, repli opaque en contraste renforcé, variante sombre, navigation mobile et pages publiques (inscription, carte) |
@@ -622,9 +646,6 @@ simulés.
 
 - Paiements réels et facturation, e-mails transactionnels (Brevo/Resend), limite de débit par IP.
 - Passes Apple Wallet et Google Wallet, notifications et Web Push pour la PWA installée.
-- Parrainage (reporté après les avis Google) : code / lien par client, bonus parrain / filleul
-  configurable, suivi et garde-fous anti-abus. Les avis Google sont, eux, disponibles dans
-  Réglages (option par commerce, sans avantage lié à la note).
 - Multi-points de vente, rôles gérants, import de fichiers clients, campagnes avancées.
 - API publique versionnée et webhooks sortants pour les intégrations caisse.
 

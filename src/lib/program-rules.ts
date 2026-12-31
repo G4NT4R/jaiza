@@ -257,6 +257,24 @@ export function welcomeBonusNote(program: Pick<RuleProgram, "mode">, amount: num
   return `Bonus de bienvenue · +${amount} ${unitWord(program.mode, amount)}`;
 }
 
+/** French ledger label for the bonus credited to the referrer. */
+export function referralReferrerNote(
+  program: Pick<RuleProgram, "mode">,
+  amount: number,
+  refereeCode: string,
+): string {
+  return `Parrainage · +${amount} ${unitWord(program.mode, amount)} (filleul ${refereeCode})`;
+}
+
+/** French ledger label for the bonus credited to the new filleul. */
+export function referralRefereeNote(
+  program: Pick<RuleProgram, "mode">,
+  amount: number,
+  referrerCode: string,
+): string {
+  return `Parrainage · +${amount} ${unitWord(program.mode, amount)} (parrain ${referrerCode})`;
+}
+
 /** Validates a day/month pair, allowing 29 February. */
 export function isValidBirthday(month: number, day: number): boolean {
   if (!Number.isInteger(month) || !Number.isInteger(day)) return false;

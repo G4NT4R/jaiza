@@ -10,12 +10,14 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Users,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { CopyButton } from "@/components/copy-button";
 import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo } from "@/components/logo";
 import { LoyaltyCard } from "@/components/loyalty-card";
@@ -35,6 +37,7 @@ import {
 import { getI18n } from "@/lib/i18n/server";
 import { getPublicCardByToken } from "@/lib/loyalty";
 import { formatMinutes, parseHappyHourDays } from "@/lib/program-rules";
+import { getOrigin } from "@/lib/url";
 import { CardNotificationPrefs } from "./card-notification-prefs";
 
 type Props = {
@@ -107,6 +110,21 @@ export default async function CardPage({ params, searchParams }: Props) {
       ),
     });
   }
+  if (
+    card.referral &&
+    (card.referral.referrerBonus > 0 || card.referral.refereeBonus > 0)
+  ) {
+    ruleItems.push({
+      key: "referral",
+      icon: Users,
+      text: copy.rules.referral(
+        card.referral.referrerBonus,
+        unitLabel(program.mode, card.referral.referrerBonus || 1, locale),
+        card.referral.refereeBonus,
+        unitLabel(program.mode, card.referral.refereeBonus || 1, locale),
+      ),
+    });
+  }
   ruleItems.push(
     {
       key: "tierSilver",
@@ -135,6 +153,16 @@ export default async function CardPage({ params, searchParams }: Props) {
     errorCorrectionLevel: "M",
     color: { dark: "#1C1B18", light: "#FFFFFF" },
   });
+
+  const referralLink = card.referral
+    ? `${await getOrigin()}/j/${merchant.slug}?ref=${code}`
+    : null;
+  const referralUnitReferee = card.referral
+    ? unitLabel(program.mode, card.referral.refereeBonus || 1, locale)
+    : "";
+  const referralUnitReferrer = card.referral
+    ? unitLabel(program.mode, card.referral.referrerBonus || 1, locale)
+    : "";
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -181,7 +209,7 @@ export default async function CardPage({ params, searchParams }: Props) {
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
           {/* Left: the card + how to earn */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <div className="animate-fade-up">
               <LoyaltyCard
                 locale={locale}
@@ -325,7 +353,7 @@ export default async function CardPage({ params, searchParams }: Props) {
           </div>
 
           {/* Right: QR + rewards */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <section className="card p-5 text-center sm:p-6">
               <p className="eyebrow">{copy.qr.eyebrow}</p>
               <div className="mx-auto mt-4 w-fit rounded-3xl bg-white p-3 shadow-sm ring-1 ring-line">
@@ -399,6 +427,70 @@ export default async function CardPage({ params, searchParams }: Props) {
                 </p>
               ) : null}
             </section>
+
+            {card.referral && referralLink ? (
+              <section className="card p-5 sm:p-6" data-testid="card-referral">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="eyebrow">{copy.referral.eyebrow}</p>
+                    <h2 className="mt-1 font-display text-xl leading-tight font-semibold text-ink">
+                      {copy.referral.title}
+                    </h2>
+                  </div>
+                  <Users size={20} className="shrink-0 text-saffron-strong" aria-hidden />
+                </div>
+                <p className="mt-3 text-sm leading-6 text-muted">
+                  {copy.referral.body(
+                    card.referral.referrerBonus,
+                    referralUnitReferrer,
+                    card.referral.refereeBonus,
+                    referralUnitReferee,
+                  )}
+                </p>
+                <p className="mt-4 text-[12px] font-medium text-muted">
+                  {copy.referral.linkLabel}
+                </p>
+                <div className="mt-1.5 rounded-xl border border-line-strong/70 bg-ivory px-3.5 py-2.5 shadow-[inset_0_1px_2px_rgba(28,27,24,0.04)]">
+                  <p
+                    dir="ltr"
+                    className="mono text-start text-[12px] leading-5 break-all text-ink select-all"
+                    data-testid="referral-link"
+                  >
+                    {referralLink}
+                  </p>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <CopyButton
+                    value={referralLink}
+                    label={copy.referral.copy}
+                    copiedLabel={copy.referral.copied}
+                  />
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      copy.referral.shareText(merchant.name, referralLink),
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary btn-sm"
+                  >
+                    {copy.referral.whatsapp}
+                  </a>
+                </div>
+                <div className="mt-4 space-y-1.5 border-t border-line pt-4 text-[12px] leading-5 text-muted">
+                  <p className="font-medium text-ink" data-testid="referral-stats">
+                    {copy.referral.stats(
+                      card.referral.filleulCount,
+                      card.referral.bonusEarned,
+                      unitLabel(program.mode, card.referral.bonusEarned || 1, locale),
+                    )}
+                  </p>
+                  {card.referral.referrerCode ? (
+                    <p>{copy.referral.referredBy(card.referral.referrerCode)}</p>
+                  ) : null}
+                  <p>{copy.referral.note}</p>
+                </div>
+              </section>
+            ) : null}
 
             {card.googleReview ? (
               <section className="card p-5 sm:p-6" data-testid="card-google-review">

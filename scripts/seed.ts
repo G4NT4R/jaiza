@@ -168,6 +168,7 @@ export async function seedDemoData() {
   console.log("• Clearing existing demo data…");
   // Children first so foreign keys stay happy even when enforcement is on.
   await db.delete(schema.googleReviewInvitations);
+  await db.delete(schema.referrals);
   await db.delete(schema.automationRuns);
   await db.delete(schema.automationRules);
   await db.delete(schema.clientNotificationPrefs);

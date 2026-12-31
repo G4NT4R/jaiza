@@ -78,6 +78,13 @@ export const join: JoinMessages = {
       bonus > 0
         ? `المستوى الذهبي من ${visits} زيارة: +${bonus} ${unit} لكل زيارة`
         : `المستوى الذهبي من ${visits} زيارة`,
+    referral: (referrerBonus, referrerUnit, refereeBonus, refereeUnit) => {
+      if (referrerBonus > 0 && refereeBonus > 0) {
+        return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل، +${refereeBonus} ${refereeUnit} للمُحال`;
+      }
+      if (referrerBonus > 0) return `الإحالة: +${referrerBonus} ${referrerUnit} للمُحيل`;
+      return `الإحالة: +${refereeBonus} ${refereeUnit} للمُحال`;
+    },
   },
   aside: {
     note: "أقل من 30 ثانية · دون كلمة مرور تُحفظ",
@@ -127,5 +134,10 @@ export const join: JoinMessages = {
     visitEquals: (amount, unit) => `زيارة واحدة = ${amount} ${unit}`,
     cardTypeStamps: "بطاقة طوابع",
     cardTypePoints: "بطاقة نقاط",
+    referralInvite: (code, bonus, unit) =>
+      bonus > 0
+        ? `لقد دعاك ${code}: +${bonus} ${unit} تُضاف عند إنشاء بطاقتك.`
+        : `لقد دعاك ${code}.`,
+    referralInviteNote: "تُضاف مكافأة الإحالة إلى بطاقتك تلقائيًا.",
   },
 };

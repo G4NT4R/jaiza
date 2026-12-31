@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   ArrowDown,
   Cake,
@@ -10,6 +10,7 @@ import {
   Smartphone,
   Sparkles,
   Stamp,
+  Users,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -20,13 +21,17 @@ import { JaizaLogo, JaizaMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FREE_CLIENT_LIMIT } from "@/lib/constants";
 import { normalizeHex, shadeHex } from "@/lib/brand";
+import { normalizeClientCode } from "@/lib/crypto";
 import { formatWeekdays, initials, unitLabel } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { getPublicProgramBySlug } from "@/lib/loyalty";
 import { formatMinutes, parseHappyHourDays } from "@/lib/program-rules";
 import { JoinForm } from "./join-form";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -40,14 +45,37 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function JoinPage({ params }: Props) {
+export default async function JoinPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const sp = await searchParams;
   const { locale, t } = await getI18n();
   const copy = t.join;
   const context = await getPublicProgramBySlug(slug);
   if (!context) notFound();
 
   const { merchant, location, program, rewards, isPro } = context;
+
+  // Referral link (?ref=C-XXXXXX): only honoured while the option is enabled and
+  // when the code belongs to a client of this programme.
+  let inviter: { code: string; refereeBonus: number } | null = null;
+  const rawRef = typeof sp.ref === "string" ? sp.ref.trim() : "";
+  if (program.referralEnabled && rawRef.length > 0) {
+    const normalizedRef = normalizeClientCode(rawRef);
+    if (normalizedRef.length >= 4) {
+      const referrerRows = await db
+        .select({ code: clients.code })
+        .from(clients)
+        .where(and(eq(clients.locationId, location.id), eq(clients.code, normalizedRef)))
+        .limit(1);
+      const referrer = referrerRows[0];
+      if (
+        referrer &&
+        (program.referralReferrerBonus > 0 || program.referralRefereeBonus > 0)
+      ) {
+        inviter = { code: referrer.code, refereeBonus: Math.max(0, program.referralRefereeBonus) };
+      }
+    }
+  }
   const countRows = await db
     .select({ value: sql<number>`count(*)` })
     .from(clients)
@@ -102,6 +130,21 @@ export default async function JoinPage({ params }: Props) {
         formatWeekdays(happyHourDays, locale),
         formatMinutes(program.happyHourStartMinute),
         formatMinutes(program.happyHourEndMinute),
+      ),
+    });
+  }
+  if (
+    program.referralEnabled &&
+    (program.referralReferrerBonus > 0 || program.referralRefereeBonus > 0)
+  ) {
+    ruleItems.push({
+      key: "referral",
+      icon: Users,
+      text: copy.rules.referral(
+        program.referralReferrerBonus,
+        unitLabel(program.mode, program.referralReferrerBonus || 1, locale),
+        program.referralRefereeBonus,
+        unitLabel(program.mode, program.referralRefereeBonus || 1, locale),
       ),
     });
   }
@@ -343,6 +386,8 @@ export default async function JoinPage({ params }: Props) {
               creditAmount={program.creditAmount}
               merchantName={merchant.name}
               primaryLabel={full ? copy.form.primaryFull : copy.form.primary}
+              referralCode={inviter?.code ?? ""}
+              referralInvite={inviter}
             />
             <p className="mt-4 flex items-center justify-center gap-2 text-center text-[12px] text-muted">
               <Clock size={13} aria-hidden />
