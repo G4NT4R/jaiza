@@ -69,9 +69,6 @@ export const cashier = {
       sessionExpired: "Votre session a expiré. Reconnectez-vous pour continuer.",
       fallback: "Impossible de rechercher cette carte.",
       scanned: (code: string) => `Carte ${code} scannée.`,
-      multiple: (count: number) =>
-        `${count} cartes correspondent à ce code court. Choisissez la bonne.`,
-      matchesTitle: "Cartes correspondantes",
       network:
         "Connexion requise pour rechercher une carte. Vérifiez le réseau puis réessayez.",
     },
@@ -175,7 +172,7 @@ export const cashier = {
       codeLabel: "Code client",
       search: "Rechercher",
       hint:
-        "Le code figure sous le QR de la carte (ex. C-7K2M9Q). Un code court (ex. 2M9Q) suffit — Entrée pour rechercher.",
+        "Le code figure sous le QR de la carte (ex. C-7K2M9Q). Entrée pour rechercher.",
       usbToggle: "Mode douchette",
       usbReady:
         "Douchette prête : scannez le code, la recherche se lance automatiquement.",

@@ -249,7 +249,7 @@ test.describe("Public pages, card and cashier — English and Arabic translation
       await expect(cashier.getByTestId("feedback-sound-toggle")).toContainText("الصوت");
       await expect(cashier.getByTestId("feedback-haptic-toggle")).toContainText("الاهتزاز");
 
-      await cashier.locator("#terminal-code").fill("2m9q");
+      await cashier.locator("#terminal-code").fill(SEEDED_CLIENT);
       await cashier.getByRole("button", { name: "ابحث" }).click();
       await expect(cashier.getByTestId("terminal-code")).toHaveText(SEEDED_CLIENT);
       await expect(cashier.getByRole("button", { name: /أضف \+1 طابع/ })).toBeVisible();

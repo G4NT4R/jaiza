@@ -126,7 +126,7 @@ abonnement Pro actif.
 
 - [x] Mode douchette USB (saisie clavier rapide), annulation du dernier tampon sous 30 s.
 - [x] Compteur du jour, retour sonore/haptique réglable.
-- [x] Recherche rapide par code court.
+- [ ] Recherche rapide par code court.
 
 ### 13. Accueil et argumentaire
 
@@ -209,8 +209,8 @@ côté client et aucune récompense n'est déclenchée.
 | 15 | Parrainage (option commerçant) : lien par client, bonus parrain / filleul, plafond, journal, suivi et garde-fous | `feat(referral):` | ✅ |
 | 16 | Accueil & acquisition : calculateur interactif, chiffres animés, visite guidée en GIF, image Open Graph dynamique, `sitemap.xml` et `robots.txt` | `feat(landing):` | ✅ |
 | 17 | Terminal caissier : mode douchette USB, annulation du dernier tampon sous 30 s, compteur du jour | `feat(cashier):` | ✅ |
-| 18 | Terminal caissier (suite) : retour sonore/haptique réglable et recherche rapide par code court | `feat(cashier):` | ✅ |
-| Ensuite | Multi-points de vente → studio QR | `feat:` | — |
+| 18 | Terminal caissier (suite) : retour sonore/haptique réglable | `feat(cashier):` | ✅ |
+| Ensuite | Recherche rapide par code court (plus tard) → multi-points de vente → studio QR | `feat:` | — |
 
 ## Idées en réserve
 

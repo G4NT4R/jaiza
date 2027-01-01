@@ -11,9 +11,9 @@ export async function POST(request: Request) {
     if (!ctx) throw new AppError("unauthorized", 401);
     const body = await readJsonBody(request);
     const code = typeof body.code === "string" ? body.code : "";
-    const result = await lookupClient(ctx, code);
+    const client = await lookupClient(ctx, code);
     await touchCashierDevice(ctx);
-    return jsonOk(result);
+    return jsonOk({ client });
   } catch (error) {
     return jsonError(error);
   }

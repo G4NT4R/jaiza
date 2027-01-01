@@ -68,7 +68,6 @@ import {
 import { emitTerminalFeedback } from "@/lib/terminal-feedback";
 
 type TerminalReward = { id: string; title: string; cost: number };
-type ShortCodeMatch = { code: string; balance: number };
 
 type TerminalProps = {
   terminalId: string;
@@ -162,7 +161,6 @@ export function CashierTerminal({
   const [dayStats, setDayStats] = useState<DayStats>(initialDayStats);
   const [lastCredit, setLastCredit] = useState<LastCredit | null>(null);
   const [undoNow, setUndoNow] = useState(0);
-  const [codeMatches, setCodeMatches] = useState<ShortCodeMatch[]>([]);
 
   // Online status and the offline queue are external stores (navigator + localStorage).
   const online = useSyncExternalStore(subscribeOnline, getOnlineStatus, getServerOnlineStatus);
@@ -285,7 +283,7 @@ export function CashierTerminal({
       if (busyRef.current) return;
       scannerBufferRef.current = "";
       const code = normalizeManual(rawCode);
-      if (code.slice(2).length < 3) {
+      if (code.length < 4) {
         setFlash({ tone: "error", text: m.lookup.shortCode });
         emitTerminalFeedback(terminalId, "error");
         return;
@@ -304,7 +302,6 @@ export function CashierTerminal({
         const json = await readJson(response);
         if (!response.ok || json.ok !== true) {
           setClient(null);
-          setCodeMatches([]);
           setFlash({
             tone: "error",
             text:
@@ -315,34 +312,17 @@ export function CashierTerminal({
           emitTerminalFeedback(terminalId, "error");
           return;
         }
-        const found = (json.client ?? null) as ClientSnapshot | null;
-        if (found) {
-          setClient(found);
-          setCodeInput(found.code);
-          setCodeMatches([]);
-          setFlash(
-            source === "scan"
-              ? { tone: "success", text: m.lookup.scanned(found.code) }
-              : null,
-          );
-          emitTerminalFeedback(terminalId, source === "scan" ? "success" : "info");
-          return;
-        }
-        const matches = Array.isArray(json.matches) ? (json.matches as ShortCodeMatch[]) : [];
-        if (matches.length > 0) {
-          setClient(null);
-          setCodeMatches(matches);
-          setFlash({ tone: "info", text: m.lookup.multiple(matches.length) });
-          emitTerminalFeedback(terminalId, "info");
-          return;
-        }
-        setClient(null);
-        setCodeMatches([]);
-        setFlash({ tone: "error", text: m.lookup.fallback });
-        emitTerminalFeedback(terminalId, "error");
+        const found = json.client as ClientSnapshot;
+        setClient(found);
+        setCodeInput(found.code);
+        setFlash(
+          source === "scan"
+            ? { tone: "success", text: m.lookup.scanned(found.code) }
+            : null,
+        );
+        emitTerminalFeedback(terminalId, source === "scan" ? "success" : "info");
       } catch {
         setClient(null);
-        setCodeMatches([]);
         setFlash({
           tone: "error",
           text: m.lookup.network,
@@ -809,7 +789,6 @@ export function CashierTerminal({
   function resetClient() {
     setClient(null);
     setCodeInput("");
-    setCodeMatches([]);
     setFlash(null);
     setCameraError(null);
   }
@@ -1052,7 +1031,6 @@ export function CashierTerminal({
                   value={codeInput}
                   onChange={(e) => {
                     scannerBufferRef.current = "";
-                    setCodeMatches([]);
                     setCodeInput(e.target.value.toUpperCase());
                   }}
                   placeholder="C-7K2M9Q"
@@ -1069,36 +1047,6 @@ export function CashierTerminal({
                 </button>
               </div>
               <p className="hint">{m.scanner.hint}</p>
-              {codeMatches.length > 0 ? (
-                <div
-                  className="rounded-2xl border border-line bg-ivory p-2"
-                  data-testid="short-code-matches"
-                >
-                  <p className="px-2 pt-1 pb-1.5 text-[11px] font-semibold text-muted">
-                    {m.lookup.matchesTitle}
-                  </p>
-                  <ul className="space-y-1">
-                    {codeMatches.map((match) => (
-                      <li key={match.code}>
-                        <button
-                          type="button"
-                          onClick={() => void lookup(match.code, "manual")}
-                          disabled={busy !== null}
-                          data-testid={`short-code-match-${match.code}`}
-                          className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-start transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                          <span className="mono text-[14px] font-semibold tracking-[0.08em] text-ink">
-                            {match.code}
-                          </span>
-                          <span className="text-[12px] text-muted">
-                            {match.balance} {unitLabel(mode, match.balance, locale)}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
               {scannerMode ? (
                 <p
                   className="text-[13px] leading-5 font-medium text-accent-strong"

@@ -24,8 +24,8 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
 
 > **EN — Summary.** Jaiza is an original, French-first loyalty-card SaaS demo for Moroccan counter
 > businesses: public join page, client web card, cashier terminal with camera scan, USB scanner
-> mode, 30-second undo, daily counter, short-code lookup, adjustable sound/haptic feedback and
-> offline queue, rewards, client book, dashboard KPIs,
+> mode, 30-second undo, daily counter, adjustable sound/haptic feedback and offline queue,
+> rewards, client book, dashboard KPIs,
 > analytics with hand-built SVG charts, CSV export and a
 > monthly PDF report, Pro notifications and automations (rule builder, segments, simulated web /
 > email / WhatsApp channels, client preferences and send log), opt-in Google review invitations
@@ -73,7 +73,7 @@ prévisualise le montant de la visite.
 
 ![Règles du programme affichées aux clients](docs/screenshots/36-program-rules.png)
 
-### Terminal caissier : douchette USB, annulation sous 30 s, retours réglables et code court
+### Terminal caissier : douchette USB, annulation sous 30 s, compteur et retours réglables
 
 Le terminal caissier (`/cashier` pour un appareil activé, `/scan` pour le responsable) s'adapte aux
 gestes du comptoir :
@@ -97,14 +97,8 @@ gestes du comptoir :
   utilise `navigator.vibrate` quand le matériel le permet ; les visites, remises, annulations,
   synchronisations et erreurs ont chacun leur motif. Tout échoue en silence si l'audio ou la
   vibration ne sont pas disponibles.
-- **Recherche rapide par code court** : la saisie accepte le code complet (`C-7K2M9Q`) ou seulement
-  3 à 5 caractères de celui-ci (`2M9Q`, `7K2M`, `N7T`) ; le serveur cherche dans les cartes du point
-  de vente. Un seul résultat ouvre la carte, plusieurs résultats affichent les cartes correspondantes
-  avec leur solde pour choisir sans risque de tamponner la mauvaise personne.
 
-| Annulation du dernier tampon | Recherche par code court |
-| --- | --- |
-| ![Annulation du dernier tampon](docs/screenshots/43-cashier-undo.png) | ![Recherche par code court](docs/screenshots/44-cashier-short-code.png) |
+![Annulation du dernier tampon](docs/screenshots/43-cashier-undo.png)
 
 ### Analytique : visites, rétention et rapports
 
@@ -348,10 +342,10 @@ renvoyés par les Server Actions et l'API caissier restent en français dans la 
   l'appareil, transmet le lien, le caissier l'ouvre et active l'appareil. Un cookie dédié
   (`jaiza_cashier`) est posé ; l'appareil n'a accès ni au tableau de bord, ni au fichier clients, ni
   aux réglages.
-- **Terminal** : recherche par code complet ou code court, scan caméra (via `jsQR`), mode douchette
-  USB, retour sonore et haptique réglable par appareil, compteur du jour, annulation du dernier
-  tampon sous 30 s, ajout d'une visite (avec aperçu du montant selon l'heure heureuse et le palier
-  du client), remise d'une récompense, déconnexion de l'appareil.
+- **Terminal** : recherche par code ou scan caméra (via `jsQR`), mode douchette USB, retour sonore et
+  haptique réglable par appareil, compteur du jour, annulation du dernier tampon sous 30 s, ajout
+  d'une visite (avec aperçu du montant selon l'heure heureuse et le palier du client), remise d'une
+  récompense, déconnexion de l'appareil.
 - **File hors ligne** : une visite ajoutée sans réseau est stockée dans le navigateur avec une
   **référence unique**, puis rejouée automatiquement au retour de la connexion. Un rejeu ne compte
   jamais deux fois. La remise d'une récompense reste en ligne uniquement (vérification du solde côté
@@ -390,7 +384,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (63 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), terminal caissier (douchette USB, compteur du jour, annulation sous 30 s et garde-fous, code court, retour sonore/haptique réglable), automatisations Pro, avis Google, parrainage, accueil & acquisition (calculateur, GIF, Open Graph, sitemap / robots), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (63 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), terminal caissier (douchette USB, compteur du jour, annulation sous 30 s et garde-fous, retour sonore/haptique réglable), automatisations Pro, avis Google, parrainage, accueil & acquisition (calculateur, GIF, Open Graph, sitemap / robots), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -621,7 +615,7 @@ actions GitHub (chaque mois).
 | `e2e/landing-acquisition.spec.ts` | Accueil & acquisition : calculateur (200 × 4 = 800 visites / mois, 9 600 / an, 100 récompenses, bascule Gratuit ↔ Pro à 30 clients, 249 MAD), chiffres animés et `prefers-reduced-motion`, GIF et poster de la visite guidée, image Open Graph / Twitter 1200×630 localisée FR / EN / AR, `sitemap.xml` et `robots.txt`, rendu EN et AR (RTL) sombre sur mobile sans débordement |
 | `e2e/auth.spec.ts` | Redirection vers `/login` puis retour sur la page demandée, mauvais identifiants, inscription + onboarding d'un nouveau commerce, déconnexion |
 | `e2e/join-card.spec.ts` | Inscription client → carte web avec QR et code, retour via le même e-mail, consentements obligatoires |
-| `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier ; mode douchette USB persisté avec capture clavier, compteur du jour, annulation du dernier tampon sous 30 s (solde, compteur, journal), refus après une opération plus récente ou le délai de 30 s ; recherche par code court (résolution directe, choix parmi plusieurs cartes) et retour sonore/haptique réglable persisté par appareil (déclenchement puis silence après désactivation) |
+| `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier ; mode douchette USB persisté avec capture clavier, compteur du jour, annulation du dernier tampon sous 30 s (solde, compteur, journal), refus après une opération plus récente ou le délai de 30 s ; retour sonore/haptique réglable persisté par appareil (déclenchement puis silence après désactivation) |
 | `e2e/scanner.spec.ts` | Scanner caméra : flux vidéo affiché et lu, décodage d'un vrai QR de carte (`JAIZA:C-…`) par jsQR, ouverture automatique de la fiche client et arrêt de la caméra ; refus d'autorisation caméra avec message clair et saisie manuelle toujours disponible |
 | `e2e/rewards.spec.ts` | Ajout, modification, mise en pause, réactivation et suppression d'une récompense |
 | `e2e/rewards-2.spec.ts` | Récompenses 2.0 : bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2 et paliers Argent / Or (validation du formulaire, récapitulatif Programme, inscription avec anniversaire, carte, terminal, fiche client), traductions EN / AR + RTL sans débordement |

@@ -307,7 +307,7 @@ test.describe("Cashier device flow", () => {
     await expect(page.getByText("Annulation du dernier tampon").first()).toBeVisible();
   });
 
-  test("supports short-code lookup and adjustable sound/haptic feedback", async ({
+  test("adjusts sound and haptic feedback per device", async ({
     page,
     browser,
   }) => {
@@ -390,13 +390,10 @@ test.describe("Cashier device flow", () => {
         "true",
       );
 
-      // 2. A 4-character short code resolves directly to the full card.
-      await device.locator("#terminal-code").fill("2m9q");
+      // 2. A successful visit plays a sound cue and a haptic cue.
+      await device.locator("#terminal-code").fill(SEEDED_CLIENT_CODE);
       await device.getByRole("button", { name: "Rechercher" }).click();
       await expect(device.getByTestId("terminal-code")).toHaveText(SEEDED_CLIENT_CODE);
-      await expect(device.getByTestId("short-code-matches")).toHaveCount(0);
-
-      // 3. A successful visit plays a sound cue and a haptic cue.
       const before = await readFeedbackCounters();
       const start = await balanceOf(device);
       await device.getByRole("button", { name: /Ajouter \+1 tampon/ }).click();
@@ -408,18 +405,7 @@ test.describe("Cashier device flow", () => {
         .poll(async () => (await readFeedbackCounters()).vibrations)
         .toBeGreaterThan(before.vibrations);
 
-      // 4. An ambiguous short code lists the matching cards instead of guessing.
-      await device.getByRole("button", { name: "Nouvelle carte" }).click();
-      await device.locator("#terminal-code").fill("n7t");
-      await device.getByRole("button", { name: "Rechercher" }).click();
-      await expect(device.getByTestId("short-code-matches")).toBeVisible();
-      await expect(device.getByTestId("terminal-flash")).toContainText("2 cartes correspondent");
-      await expect(device.getByTestId("short-code-match-C-3Q9N7T")).toBeVisible();
-      await expect(device.getByTestId("short-code-match-C-4N7T2X")).toBeVisible();
-      await device.getByTestId("short-code-match-C-4N7T2X").click();
-      await expect(device.getByTestId("terminal-code")).toHaveText("C-4N7T2X");
-
-      // 5. Turning both off persists per device across reloads and silences cues.
+      // 3. Turning both off persists per device across reloads and silences cues.
       await device.getByTestId("feedback-sound-toggle").click();
       await device.getByTestId("feedback-haptic-toggle").click();
       await expect(device.getByTestId("feedback-sound-toggle")).toHaveAttribute(
@@ -457,7 +443,7 @@ test.describe("Cashier device flow", () => {
       await deviceContext.close();
     }
 
-    // 6. Release the device slot so later specs can still create cashiers on the free plan.
+    // 4. Release the device slot so later specs can still create cashiers on the free plan.
     await page.reload();
     page.once("dialog", (dialog) => dialog.accept());
     await page
