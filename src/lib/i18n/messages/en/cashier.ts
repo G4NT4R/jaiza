@@ -70,6 +70,8 @@ export const cashier: CashierMessages = {
       sessionExpired: "Your session has expired. Sign in again to continue.",
       fallback: "Could not look up this card.",
       scanned: (code) => `Card ${code} scanned.`,
+      multiple: (count) => `${count} cards match this short code. Choose the right one.`,
+      matchesTitle: "Matching cards",
       network: "A connection is required to look up a card. Check the network and try again.",
     },
     camera: {
@@ -148,9 +150,15 @@ export const cashier: CashierMessages = {
       divider: "or enter the code",
       codeLabel: "Customer code",
       search: "Search",
-      hint: "The code is printed under the card's QR (e.g. C-7K2M9Q). Press Enter to search.",
+      hint: "The code is printed under the card's QR (e.g. C-7K2M9Q). A short code (e.g. 2M9Q) is enough — press Enter to search.",
       usbToggle: "USB scanner",
       usbReady: "Scanner ready: scan the code and the lookup starts automatically.",
+    },
+    feedback: {
+      title: "Counter feedback",
+      hint: "Confirms visits, undos and errors on this device.",
+      sound: "Sound",
+      haptic: "Vibration",
     },
     queue: {
       title: (count) => `${count} visit${count > 1 ? "s" : ""} waiting`,

@@ -577,6 +577,15 @@ export type CashierLookup = ClientSnapshot & {
   locationName: string;
 };
 
+export type ShortCodeMatch = { code: string; balance: number };
+
+export type CashierLookupResult = {
+  /** Resolved card when the input identifies exactly one client. */
+  client: CashierLookup | null;
+  /** Candidate cards when a short code matches several clients. */
+  matches: ShortCodeMatch[];
+};
+
 function actorFields(ctx: TerminalContext) {
   return {
     actorType: ctx.actorType,
@@ -596,14 +605,54 @@ async function findClientByCode(locationId: string, rawCode: string): Promise<Cl
   return rows[0];
 }
 
-export async function lookupClient(ctx: TerminalContext, rawCode: string): Promise<CashierLookup> {
-  const client = await findClientByCode(ctx.locationId, rawCode);
+async function cashierLookup(ctx: TerminalContext, client: Client): Promise<CashierLookup> {
   const snapshot = await snapshotForLocation(ctx.locationId, client, ctx.program);
   return {
     ...snapshot,
     program: ctx.program,
     merchantName: ctx.merchant.name,
     locationName: ctx.location.name,
+  };
+}
+
+/**
+ * Looks up a card by its full code (C-XXXXXX) or by a short code suffix
+ * (3–5 characters, matched anywhere in the 6-character code). A short code
+ * shared by several cards returns the candidates instead of guessing.
+ */
+export async function lookupClient(
+  ctx: TerminalContext,
+  rawCode: string,
+): Promise<CashierLookupResult> {
+  const normalized = normalizeClientCode(rawCode);
+  const suffix = normalized.slice(2);
+  if (suffix.length < 3) throw new AppError("client_not_found", 404);
+
+  if (suffix.length >= 6) {
+    const client = await findClientByCode(ctx.locationId, rawCode);
+    return { client: await cashierLookup(ctx, client), matches: [] };
+  }
+
+  // `suffix` only contains A-Z0-9 after normalization, so it is safe in LIKE.
+  const rows = await db
+    .select()
+    .from(clients)
+    .where(
+      and(
+        eq(clients.locationId, ctx.locationId),
+        sql`${clients.code} LIKE ${`%${suffix}%`}`,
+      ),
+    )
+    .orderBy(desc(clients.lastVisitAt), desc(clients.createdAt))
+    .limit(6);
+
+  if (rows.length === 0) throw new AppError("client_not_found", 404);
+  if (rows.length === 1) {
+    return { client: await cashierLookup(ctx, rows[0]), matches: [] };
+  }
+  return {
+    client: null,
+    matches: rows.map((row) => ({ code: row.code, balance: row.balance })),
   };
 }
 

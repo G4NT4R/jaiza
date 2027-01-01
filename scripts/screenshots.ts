@@ -291,6 +291,13 @@ async function main() {
     await cashier.getByTestId("terminal-undo").click();
     await cashier.getByTestId("terminal-undo-bar").waitFor({ state: "detached" });
 
+    // Quick short-code lookup: an ambiguous suffix lists the matching cards.
+    await cashier.getByRole("button", { name: "Nouvelle carte" }).click();
+    await cashier.locator("#terminal-code").fill("n7t");
+    await cashier.getByRole("button", { name: "Rechercher" }).click();
+    await cashier.getByTestId("short-code-matches").waitFor();
+    await capture(cashier, "44-cashier-short-code.png");
+
     // Same device terminal in Arabic (RTL).
     await cashierContext.addCookies([{ name: "jaiza-locale", value: "ar", url: BASE }]);
     await open(cashier, "/cashier");

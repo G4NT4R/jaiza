@@ -245,8 +245,11 @@ test.describe("Public pages, card and cashier — English and Arabic translation
       await expect(cashier.getByTestId("terminal-day-stats")).toBeVisible();
       await expect(cashier.getByText("زيارات اليوم")).toBeVisible();
       await expect(cashier.getByTestId("scanner-mode-toggle")).toContainText("وضع الماسح");
+      await expect(cashier.getByTestId("terminal-feedback")).toContainText("تنبيه المنضدة");
+      await expect(cashier.getByTestId("feedback-sound-toggle")).toContainText("الصوت");
+      await expect(cashier.getByTestId("feedback-haptic-toggle")).toContainText("الاهتزاز");
 
-      await cashier.locator("#terminal-code").fill(SEEDED_CLIENT);
+      await cashier.locator("#terminal-code").fill("2m9q");
       await cashier.getByRole("button", { name: "ابحث" }).click();
       await expect(cashier.getByTestId("terminal-code")).toHaveText(SEEDED_CLIENT);
       await expect(cashier.getByRole("button", { name: /أضف \+1 طابع/ })).toBeVisible();
@@ -269,6 +272,9 @@ test.describe("Public pages, card and cashier — English and Arabic translation
       await expect(cashier.getByText("1 visit = +1 stamp")).toBeVisible();
       await expect(cashier.getByText("Visits today")).toBeVisible();
       await expect(cashier.getByTestId("scanner-mode-toggle")).toContainText("USB scanner");
+      await expect(cashier.getByTestId("terminal-feedback")).toContainText("Counter feedback");
+      await expect(cashier.getByTestId("feedback-sound-toggle")).toContainText("Sound");
+      await expect(cashier.getByTestId("feedback-haptic-toggle")).toContainText("Vibration");
 
       await cashier.locator("#terminal-code").fill(SEEDED_CLIENT);
       await cashier.getByRole("button", { name: "Search" }).click();

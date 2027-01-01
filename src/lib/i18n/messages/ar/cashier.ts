@@ -79,6 +79,8 @@ export const cashier: CashierMessages = {
       sessionExpired: "انتهت صلاحية جلستك. سجّل الدخول مجدداً للمتابعة.",
       fallback: "تعذّر البحث عن هذه البطاقة.",
       scanned: (code) => `تم مسح البطاقة ${code}.`,
+      multiple: (count) => `${count} بطاقات تطابق هذا الرمز القصير. اختر البطاقة الصحيحة.`,
+      matchesTitle: "البطاقات المطابقة",
       network: "يلزم الاتصال للبحث عن بطاقة. تحقق من الشبكة ثم أعد المحاولة.",
     },
     camera: {
@@ -154,9 +156,15 @@ export const cashier: CashierMessages = {
       divider: "أو أدخل الرمز",
       codeLabel: "رمز العميل",
       search: "ابحث",
-      hint: "الرمز مكتوب أسفل رمز QR على البطاقة (مثل C-7K2M9Q). اضغط Enter للبحث.",
+      hint: "الرمز مكتوب أسفل رمز QR على البطاقة (مثل C-7K2M9Q). يكفي رمز قصير (مثل 2M9Q) — اضغط Enter للبحث.",
       usbToggle: "وضع الماسح",
       usbReady: "الماسح جاهز: امسح الرمز لتبدأ عملية البحث تلقائياً.",
+    },
+    feedback: {
+      title: "تنبيه المنضدة",
+      hint: "يؤكد الزيارات والإلغاءات والأخطاء على هذا الجهاز.",
+      sound: "الصوت",
+      haptic: "الاهتزاز",
     },
     queue: {
       title: (count) => `${visits(count)} في الانتظار`,

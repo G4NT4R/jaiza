@@ -306,4 +306,166 @@ test.describe("Cashier device flow", () => {
     await page.goto(`/clients/${SEEDED_CLIENT_CODE}`);
     await expect(page.getByText("Annulation du dernier tampon").first()).toBeVisible();
   });
+
+  test("supports short-code lookup and adjustable sound/haptic feedback", async ({
+    page,
+    browser,
+  }) => {
+    const suffix = uniqueSuffix();
+    const deviceName = `Retour ${suffix}`;
+
+    await loginDemo(page);
+    await page.goto("/cashiers");
+    await page.locator("#cashier-name").fill(deviceName);
+    await page.getByRole("button", { name: "Créer le lien d'accès" }).click();
+    const claimPath = await claimLinkFromPanel(page);
+
+    const deviceContext = await browser.newContext();
+    await deviceContext.addInitScript(() => {
+      const counters = { vibrations: 0, tones: 0 };
+      (window as unknown as { __feedbackCounters: typeof counters }).__feedbackCounters = counters;
+      Object.defineProperty(navigator, "vibrate", {
+        configurable: true,
+        value: () => {
+          counters.vibrations += 1;
+          return true;
+        },
+      });
+      class FakeAudioContext {
+        state = "running";
+        currentTime = 0;
+        destination = {};
+        resume() {
+          return Promise.resolve();
+        }
+        close() {
+          return Promise.resolve();
+        }
+        createOscillator() {
+          return {
+            type: "sine",
+            frequency: { setValueAtTime() {} },
+            connect() {},
+            start() {
+              counters.tones += 1;
+            },
+            stop() {},
+          };
+        }
+        createGain() {
+          return {
+            gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+            connect() {},
+          };
+        }
+      }
+      Object.defineProperty(window, "AudioContext", {
+        configurable: true,
+        value: FakeAudioContext,
+      });
+    });
+    const device = await deviceContext.newPage();
+    const readFeedbackCounters = () =>
+      device.evaluate(() => {
+        const w = window as unknown as {
+          __feedbackCounters?: { tones: number; vibrations: number };
+        };
+        return w.__feedbackCounters ?? { tones: 0, vibrations: 0 };
+      });
+    try {
+      await device.goto(claimPath);
+      await expect(device.getByRole("heading", { name: new RegExp(deviceName) })).toBeVisible();
+      await device.getByRole("button", { name: `Activer « ${deviceName} »` }).click();
+      await device.waitForURL((url) => url.pathname === "/cashier", { timeout: 20_000 });
+      await expect(device.getByRole("heading", { name: "Enregistrer une visite" })).toBeVisible();
+
+      // 1. Sound and haptic feedback default on for a fresh device.
+      await expect(device.getByTestId("terminal-feedback")).toBeVisible();
+      await expect(device.getByTestId("feedback-sound-toggle")).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      await expect(device.getByTestId("feedback-haptic-toggle")).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+
+      // 2. A 4-character short code resolves directly to the full card.
+      await device.locator("#terminal-code").fill("2m9q");
+      await device.getByRole("button", { name: "Rechercher" }).click();
+      await expect(device.getByTestId("terminal-code")).toHaveText(SEEDED_CLIENT_CODE);
+      await expect(device.getByTestId("short-code-matches")).toHaveCount(0);
+
+      // 3. A successful visit plays a sound cue and a haptic cue.
+      const before = await readFeedbackCounters();
+      const start = await balanceOf(device);
+      await device.getByRole("button", { name: /Ajouter \+1 tampon/ }).click();
+      await waitForBalance(device, start + 1);
+      await expect
+        .poll(async () => (await readFeedbackCounters()).tones)
+        .toBeGreaterThan(before.tones);
+      await expect
+        .poll(async () => (await readFeedbackCounters()).vibrations)
+        .toBeGreaterThan(before.vibrations);
+
+      // 4. An ambiguous short code lists the matching cards instead of guessing.
+      await device.getByRole("button", { name: "Nouvelle carte" }).click();
+      await device.locator("#terminal-code").fill("n7t");
+      await device.getByRole("button", { name: "Rechercher" }).click();
+      await expect(device.getByTestId("short-code-matches")).toBeVisible();
+      await expect(device.getByTestId("terminal-flash")).toContainText("2 cartes correspondent");
+      await expect(device.getByTestId("short-code-match-C-3Q9N7T")).toBeVisible();
+      await expect(device.getByTestId("short-code-match-C-4N7T2X")).toBeVisible();
+      await device.getByTestId("short-code-match-C-4N7T2X").click();
+      await expect(device.getByTestId("terminal-code")).toHaveText("C-4N7T2X");
+
+      // 5. Turning both off persists per device across reloads and silences cues.
+      await device.getByTestId("feedback-sound-toggle").click();
+      await device.getByTestId("feedback-haptic-toggle").click();
+      await expect(device.getByTestId("feedback-sound-toggle")).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
+      await expect(device.getByTestId("feedback-haptic-toggle")).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
+
+      await device.reload();
+      await expect(device.getByRole("heading", { name: "Enregistrer une visite" })).toBeVisible();
+      await expect(device.getByTestId("feedback-sound-toggle")).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
+      await expect(device.getByTestId("feedback-haptic-toggle")).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
+
+      await device.locator("#terminal-code").fill(SEEDED_CLIENT_CODE);
+      await device.getByRole("button", { name: "Rechercher" }).click();
+      await expect(device.getByTestId("terminal-code")).toHaveText(SEEDED_CLIENT_CODE);
+      const mutedBefore = await readFeedbackCounters();
+      const mutedStart = await balanceOf(device);
+      await device.getByRole("button", { name: /Ajouter \+1 tampon/ }).click();
+      await waitForBalance(device, mutedStart + 1);
+      await expect(device.getByTestId("terminal-flash")).toContainText(
+        `+1 tampon pour ${SEEDED_CLIENT_CODE}`,
+      );
+      expect(await readFeedbackCounters()).toEqual(mutedBefore);
+    } finally {
+      await deviceContext.close();
+    }
+
+    // 6. Release the device slot so later specs can still create cashiers on the free plan.
+    await page.reload();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page
+      .locator("li", { hasText: deviceName })
+      .first()
+      .getByRole("button", { name: "Révoquer" })
+      .click();
+    await page.waitForURL((url) => url.pathname === "/cashiers", { timeout: 20_000 });
+    await expect(page.locator("li", { hasText: deviceName }).first()).toContainText("Révoqué");
+  });
 });

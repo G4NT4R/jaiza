@@ -17,6 +17,10 @@ import {
   Search,
   Sparkles,
   Undo2,
+  Vibrate,
+  VibrateOff,
+  Volume2,
+  VolumeX,
   WifiOff,
 } from "lucide-react";
 import {
@@ -51,13 +55,20 @@ import {
   subscribeOnline,
 } from "@/lib/offline-queue";
 import {
+  getFeedbackPrefs,
+  getServerFeedbackPrefs,
   getServerUsbScannerMode,
   getUsbScannerMode,
+  setFeedbackPref,
   setUsbScannerMode,
+  subscribeFeedbackPrefs,
   subscribeUsbScannerMode,
+  type TerminalFeedbackPrefs,
 } from "@/lib/terminal-prefs";
+import { emitTerminalFeedback } from "@/lib/terminal-feedback";
 
 type TerminalReward = { id: string; title: string; cost: number };
+type ShortCodeMatch = { code: string; balance: number };
 
 type TerminalProps = {
   terminalId: string;
@@ -151,6 +162,7 @@ export function CashierTerminal({
   const [dayStats, setDayStats] = useState<DayStats>(initialDayStats);
   const [lastCredit, setLastCredit] = useState<LastCredit | null>(null);
   const [undoNow, setUndoNow] = useState(0);
+  const [codeMatches, setCodeMatches] = useState<ShortCodeMatch[]>([]);
 
   // Online status and the offline queue are external stores (navigator + localStorage).
   const online = useSyncExternalStore(subscribeOnline, getOnlineStatus, getServerOnlineStatus);
@@ -165,6 +177,12 @@ export function CashierTerminal({
     subscribeUsbScannerMode,
     scannerSnapshot,
     getServerUsbScannerMode,
+  );
+  const feedbackSnapshot = useCallback(() => getFeedbackPrefs(terminalId), [terminalId]);
+  const feedbackPrefs = useSyncExternalStore(
+    subscribeFeedbackPrefs,
+    feedbackSnapshot,
+    getServerFeedbackPrefs,
   );
 
   const clientRef = useRef<ClientSnapshot | null>(null);
@@ -267,8 +285,9 @@ export function CashierTerminal({
       if (busyRef.current) return;
       scannerBufferRef.current = "";
       const code = normalizeManual(rawCode);
-      if (code.length < 4) {
+      if (code.slice(2).length < 3) {
         setFlash({ tone: "error", text: m.lookup.shortCode });
+        emitTerminalFeedback(terminalId, "error");
         return;
       }
       busyRef.current = true;
@@ -285,6 +304,7 @@ export function CashierTerminal({
         const json = await readJson(response);
         if (!response.ok || json.ok !== true) {
           setClient(null);
+          setCodeMatches([]);
           setFlash({
             tone: "error",
             text:
@@ -292,28 +312,48 @@ export function CashierTerminal({
                 ? m.lookup.sessionExpired
                 : apiErrorText(json, m.lookup.fallback),
           });
+          emitTerminalFeedback(terminalId, "error");
           return;
         }
-        const found = json.client as ClientSnapshot;
-        setClient(found);
-        setCodeInput(found.code);
-        setFlash(
-          source === "scan"
-            ? { tone: "success", text: m.lookup.scanned(found.code) }
-            : null,
-        );
+        const found = (json.client ?? null) as ClientSnapshot | null;
+        if (found) {
+          setClient(found);
+          setCodeInput(found.code);
+          setCodeMatches([]);
+          setFlash(
+            source === "scan"
+              ? { tone: "success", text: m.lookup.scanned(found.code) }
+              : null,
+          );
+          emitTerminalFeedback(terminalId, source === "scan" ? "success" : "info");
+          return;
+        }
+        const matches = Array.isArray(json.matches) ? (json.matches as ShortCodeMatch[]) : [];
+        if (matches.length > 0) {
+          setClient(null);
+          setCodeMatches(matches);
+          setFlash({ tone: "info", text: m.lookup.multiple(matches.length) });
+          emitTerminalFeedback(terminalId, "info");
+          return;
+        }
+        setClient(null);
+        setCodeMatches([]);
+        setFlash({ tone: "error", text: m.lookup.fallback });
+        emitTerminalFeedback(terminalId, "error");
       } catch {
         setClient(null);
+        setCodeMatches([]);
         setFlash({
           tone: "error",
           text: m.lookup.network,
         });
+        emitTerminalFeedback(terminalId, "error");
       } finally {
         busyRef.current = false;
         setBusy(null);
       }
     },
-    [setClient, m],
+    [setClient, m, terminalId],
   );
 
   /* ---------------- Camera scanning ---------------- */
@@ -482,6 +522,7 @@ export function CashierTerminal({
         } else {
           setFlash({ tone: "error", text: apiErrorText(json, m.sync.failed) });
         }
+        emitTerminalFeedback(terminalId, "error");
         return;
       }
       const results = json.results as {
@@ -514,19 +555,23 @@ export function CashierTerminal({
           tone: "warning",
           text: m.sync.partial(synced, rejected.length, rejected[0]?.message ?? m.sync.unknownCard),
         });
+        emitTerminalFeedback(terminalId, "warning");
       } else if (synced > 0) {
         setFlash({
           tone: "success",
           text: m.sync.done(synced),
         });
+        emitTerminalFeedback(terminalId, "success");
       } else if (rejected.length > 0) {
         setFlash({ tone: "error", text: rejected[0]?.message ?? m.sync.rejected });
+        emitTerminalFeedback(terminalId, "error");
       }
     } catch {
       setFlash({
         tone: "warning",
         text: m.sync.offline,
       });
+      emitTerminalFeedback(terminalId, "warning");
     } finally {
       syncingRef.current = false;
       setSyncing(false);
@@ -576,6 +621,7 @@ export function CashierTerminal({
               ? m.lookup.sessionExpired
               : apiErrorText(json, m.credit.failed),
         });
+        emitTerminalFeedback(terminalId, "error");
         return;
       }
       const result = json.result as {
@@ -610,6 +656,7 @@ export function CashierTerminal({
           expiresAt: stampNow + UNDO_WINDOW_MS,
         });
       }
+      emitTerminalFeedback(terminalId, result.status === "duplicate" ? "info" : "success");
       void refreshDayStats();
     } catch {
       // Network unreachable: queue the credit locally. The reference makes the replay idempotent.
@@ -618,6 +665,7 @@ export function CashierTerminal({
         tone: "warning",
         text: m.credit.offline(current.code),
       });
+      emitTerminalFeedback(terminalId, "warning");
     } finally {
       busyRef.current = false;
       setBusy(null);
@@ -632,6 +680,7 @@ export function CashierTerminal({
         tone: "error",
         text: m.redeem.offline,
       });
+      emitTerminalFeedback(terminalId, "error");
       return;
     }
     busyRef.current = true;
@@ -654,6 +703,7 @@ export function CashierTerminal({
               ? m.lookup.sessionExpired
               : apiErrorText(json, m.redeem.failed),
         });
+        emitTerminalFeedback(terminalId, "error");
         return;
       }
       const result = json.result as { snapshot: ClientSnapshot };
@@ -668,12 +718,14 @@ export function CashierTerminal({
           result.snapshot.balance,
         ),
       });
+      emitTerminalFeedback(terminalId, "success");
       void refreshDayStats();
     } catch {
       setFlash({
         tone: "error",
         text: m.redeem.network,
       });
+      emitTerminalFeedback(terminalId, "error");
     } finally {
       busyRef.current = false;
       setBusy(null);
@@ -712,6 +764,7 @@ export function CashierTerminal({
           setLastCredit(null);
           void refreshDayStats();
         }
+        emitTerminalFeedback(terminalId, "error");
         return;
       }
       const result = json.result as { status: string; snapshot: ClientSnapshot; amount: number };
@@ -731,9 +784,11 @@ export function CashierTerminal({
                 unitLabel(mode, result.snapshot.balance, locale),
               ),
       });
+      emitTerminalFeedback(terminalId, result.status === "duplicate" ? "info" : "success");
       void refreshDayStats();
     } catch {
       setFlash({ tone: "error", text: m.undo.network });
+      emitTerminalFeedback(terminalId, "error");
     } finally {
       busyRef.current = false;
       setBusy(null);
@@ -747,9 +802,14 @@ export function CashierTerminal({
     if (next) inputRef.current?.focus();
   }
 
+  function toggleFeedback(pref: keyof TerminalFeedbackPrefs) {
+    setFeedbackPref(terminalId, pref, !feedbackPrefs[pref]);
+  }
+
   function resetClient() {
     setClient(null);
     setCodeInput("");
+    setCodeMatches([]);
     setFlash(null);
     setCameraError(null);
   }
@@ -992,6 +1052,7 @@ export function CashierTerminal({
                   value={codeInput}
                   onChange={(e) => {
                     scannerBufferRef.current = "";
+                    setCodeMatches([]);
                     setCodeInput(e.target.value.toUpperCase());
                   }}
                   placeholder="C-7K2M9Q"
@@ -1008,6 +1069,36 @@ export function CashierTerminal({
                 </button>
               </div>
               <p className="hint">{m.scanner.hint}</p>
+              {codeMatches.length > 0 ? (
+                <div
+                  className="rounded-2xl border border-line bg-ivory p-2"
+                  data-testid="short-code-matches"
+                >
+                  <p className="px-2 pt-1 pb-1.5 text-[11px] font-semibold text-muted">
+                    {m.lookup.matchesTitle}
+                  </p>
+                  <ul className="space-y-1">
+                    {codeMatches.map((match) => (
+                      <li key={match.code}>
+                        <button
+                          type="button"
+                          onClick={() => void lookup(match.code, "manual")}
+                          disabled={busy !== null}
+                          data-testid={`short-code-match-${match.code}`}
+                          className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-start transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          <span className="mono text-[14px] font-semibold tracking-[0.08em] text-ink">
+                            {match.code}
+                          </span>
+                          <span className="text-[12px] text-muted">
+                            {match.balance} {unitLabel(mode, match.balance, locale)}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               {scannerMode ? (
                 <p
                   className="text-[13px] leading-5 font-medium text-accent-strong"
@@ -1017,6 +1108,72 @@ export function CashierTerminal({
                 </p>
               ) : null}
             </form>
+
+            <div
+              className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-ivory/70 px-3 py-2.5"
+              data-testid="terminal-feedback"
+            >
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold text-ink">{m.feedback.title}</p>
+                <p className="text-[11px] leading-4 text-muted">{m.feedback.hint}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={feedbackPrefs.sound}
+                  onClick={() => toggleFeedback("sound")}
+                  data-testid="feedback-sound-toggle"
+                  className={clsx(
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition",
+                    feedbackPrefs.sound
+                      ? "border-accent/30 bg-mint-mist text-accent-strong"
+                      : "border-line bg-surface text-muted hover:text-ink",
+                  )}
+                >
+                  {feedbackPrefs.sound ? (
+                    <Volume2 size={13} aria-hidden />
+                  ) : (
+                    <VolumeX size={13} aria-hidden />
+                  )}
+                  {m.feedback.sound}
+                  <span
+                    className={clsx(
+                      "h-1.5 w-1.5 rounded-full",
+                      feedbackPrefs.sound ? "bg-success" : "bg-line",
+                    )}
+                    aria-hidden
+                  />
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={feedbackPrefs.haptic}
+                  onClick={() => toggleFeedback("haptic")}
+                  data-testid="feedback-haptic-toggle"
+                  className={clsx(
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition",
+                    feedbackPrefs.haptic
+                      ? "border-accent/30 bg-mint-mist text-accent-strong"
+                      : "border-line bg-surface text-muted hover:text-ink",
+                  )}
+                >
+                  {feedbackPrefs.haptic ? (
+                    <Vibrate size={13} aria-hidden />
+                  ) : (
+                    <VibrateOff size={13} aria-hidden />
+                  )}
+                  {m.feedback.haptic}
+                  <span
+                    className={clsx(
+                      "h-1.5 w-1.5 rounded-full",
+                      feedbackPrefs.haptic ? "bg-success" : "bg-line",
+                    )}
+                    aria-hidden
+                  />
+                </button>
+              </div>
+            </div>
           </section>
 
           {/* Offline queue */}
