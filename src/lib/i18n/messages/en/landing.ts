@@ -6,6 +6,12 @@ export const landing: LandingMessages = {
     description:
       "Your customers' loyalty card, on their phone. One QR at the counter, one stamp per visit, real rewards. Free up to 30 customers.",
   },
+  og: {
+    badge: "Loyalty card · no app needed",
+    headline: "Every visit earns its reward.",
+    subline: "Your customers' card on their phone. One QR at the counter, one stamp per visit.",
+    imageAlt: "Jaiza — Every visit earns its reward.",
+  },
   nav: {
     label: "Main navigation",
     features: "Features",
@@ -72,6 +78,89 @@ export const landing: LandingMessages = {
       note: "Your QR is ready to print.",
     },
     progress: "5 / 8 stamps",
+  },
+  tour: {
+    eyebrow: "Guided tour",
+    title: "From scanned QR to reward, in four moves.",
+    body: "The animated demo shows the whole journey: the customer joins, their card appears, the cashier adds a stamp, and the reward unlocks.",
+    badge: "Animated demo",
+    gifAlt:
+      "Animated demo: the customer joins the programme, their card appears, the cashier adds a stamp and the reward unlocks.",
+    steps: [
+      {
+        title: "The customer scans the QR",
+        body: "The poster on the counter opens the business's sign-up page.",
+      },
+      {
+        title: "Their card opens",
+        body: "A first name, the terms accepted: the web card is ready, no app needed.",
+      },
+      {
+        title: "The cashier stamps",
+        body: "Scan or C-XXXXXX code: the visit is counted in one move.",
+      },
+      {
+        title: "The reward unlocks",
+        body: "At the threshold, the customer leaves with their reward.",
+      },
+    ],
+    demo: "Try the demo",
+    demoPending: "Opening the demo…",
+  },
+  stats: {
+    eyebrow: "In numbers",
+    title: "Simple to launch, made for the counter.",
+    items: [
+      {
+        id: "clients",
+        value: 30,
+        label: "customers included in the Free plan",
+        detail: "No credit card, no expiring trial.",
+      },
+      {
+        id: "minutes",
+        value: 5,
+        label: "minutes to create your programme",
+        detail: "The QR and poster are ready right after.",
+      },
+      {
+        id: "qr",
+        value: 1,
+        label: "QR to display at the counter",
+        detail: "One A4 poster is enough to start.",
+      },
+      {
+        id: "apps",
+        value: 0,
+        label: "apps for customers to install",
+        detail: "The card opens in the browser.",
+      },
+    ],
+  },
+  calculator: {
+    eyebrow: "Calculator",
+    title: "What your counter can generate.",
+    body: "Adjust the number of customers and their monthly visits: Jaiza estimates visits, rewards and the plan you need.",
+    clientsLabel: "Active customers",
+    visitsLabel: "Visits per customer per month",
+    clientsUnit: "customers",
+    visitsUnit: "visits",
+    perMonthUnit: "visits / month",
+    formulaLabel: "Your calculation",
+    results: {
+      visitsPerMonth: "Visits per month",
+      visitsPerYear: "Visits per year",
+      rewards: "Rewards unlocked",
+      rewardsHint: "Assumption: 1 reward for 8 visits, like the demo card.",
+      plan: "Recommended plan",
+      free: "Free",
+      freeHint: "Up to 30 customers: 0 MAD.",
+      pro: "Jaiza Pro",
+      proHint: "249 MAD / month above 30 customers.",
+      pricePeriod: "MAD / month",
+    },
+    footnote:
+      "Indicative estimate for an 8-visit stamp programme; actual rewards depend on your thresholds.",
   },
   features: {
     eyebrow: "What's inside",
@@ -211,6 +300,8 @@ export const landing: LandingMessages = {
     product: {
       how: "How it works",
       features: "Features",
+      tour: "Guided tour",
+      calculator: "Calculator",
       pricing: "Pricing",
       merchantSpace: "Merchant space",
       signup: "Create my programme",

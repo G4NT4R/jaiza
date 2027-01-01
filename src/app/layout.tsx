@@ -5,6 +5,7 @@ import { PwaManager } from "@/components/pwa-manager";
 import { LOCALE_META } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { getLocale } from "@/lib/i18n/server";
+import { getStaticOrigin } from "@/lib/seo";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -28,6 +29,7 @@ const cairo = Cairo({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getStaticOrigin()),
   title: {
     default: "Jaiza — Chaque visite a sa récompense",
     template: "%s · Jaiza",

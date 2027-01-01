@@ -108,6 +108,19 @@ async function main() {
     await publicPage.evaluate(() => window.scrollTo(0, 720));
     await capture(publicPage, "22-glass-header.png");
 
+    // Accueil & acquisition: guided tour (real GIF) and interactive calculator.
+    await publicPage
+      .locator("#visite")
+      .evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 8 }));
+    await publicPage.waitForTimeout(700);
+    await capture(publicPage, "41-landing-tour.png");
+
+    await publicPage
+      .locator("#calculateur")
+      .evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 8 }));
+    await publicPage.waitForTimeout(900);
+    await capture(publicPage, "42-landing-calculator.png");
+
     await open(publicPage, "/offline");
     await publicPage.getByRole("heading", { name: "Vous êtes hors ligne." }).waitFor();
     await capture(publicPage, "35-offline.png");

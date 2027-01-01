@@ -130,9 +130,9 @@ abonnement Pro actif.
 
 ### 13. Accueil et argumentaire
 
-- [ ] Calculateur interactif (« 200 clients × 4 visites = … »).
-- [ ] Chiffres animés, visite guidée en GIF, image Open Graph dynamique.
-- [ ] `sitemap.xml` et `robots.txt`.
+- [x] Calculateur interactif (« 200 clients × 4 visites = … »).
+- [x] Chiffres animés, visite guidée en GIF, image Open Graph dynamique.
+- [x] `sitemap.xml` et `robots.txt`.
 
 ## Ingénierie
 
@@ -207,6 +207,7 @@ côté client et aucune récompense n'est déclenchée.
 | 13 | Notifications et automatisations (Pro) : segments, constructeur de règles, canaux simulés, préférences client, journal et anti-doublon | `feat(automations):` | ✅ |
 | 14 | Avis Google (option commerçant) : activation / désactivation, URL de la fiche, invitation unique par client et par période, aucun avantage lié à la note | `feat(reviews):` | ✅ |
 | 15 | Parrainage (option commerçant) : lien par client, bonus parrain / filleul, plafond, journal, suivi et garde-fous | `feat(referral):` | ✅ |
+| 16 | Accueil & acquisition : calculateur interactif, chiffres animés, visite guidée en GIF, image Open Graph dynamique, `sitemap.xml` et `robots.txt` | `feat(landing):` | ✅ |
 | Ensuite | Multi-points de vente → caissier → studio QR | `feat:` | — |
 
 ## Idées en réserve

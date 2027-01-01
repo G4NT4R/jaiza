@@ -27,8 +27,10 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
 > queue, rewards, client book, dashboard KPIs, analytics with hand-built SVG charts, CSV export and a
 > monthly PDF report, Pro notifications and automations (rule builder, segments, simulated web /
 > email / WhatsApp channels, client preferences and send log), opt-in Google review invitations
-> (per-merchant toggle, one invitation per client per month, no reward tied to the rating), and a
-> 30-client free gate lifted by a simulated Pro subscription (249 MAD/month or 2 490 MAD/year).
+> (per-merchant toggle, one invitation per client per month, no reward tied to the rating), referral
+> links, an interactive savings calculator, animated key figures, a guided-tour GIF, a localized
+> dynamic Open Graph image, `sitemap.xml` / `robots.txt`, and a 30-client free gate lifted by a
+> simulated Pro subscription (249 MAD/month or 2 490 MAD/year).
 > Built with Next.js 16 App Router, TypeScript, Tailwind CSS v4, Drizzle ORM and SQLite/libSQL on
 > Turso. Payments and emails are simulated.
 > **Live demo:** https://jaiza-six.vercel.app (`demo@jaiza.app` / `demo1234`).
@@ -138,6 +140,30 @@ calculé uniquement sur les filleuls venus, et aucun bonus si l'option est désa
 première visite (section masquée sur la carte, code ignoré).
 
 ![Parrainage : lien de partage affiché sur la carte client](docs/screenshots/40-referral.png)
+
+### Accueil & acquisition
+
+La page d'accueil complète l'argumentaire avec quatre éléments pensés pour convertir :
+
+- **Visite guidée en GIF** (`#visite`) : quatre étapes numérotées (QR scanné → carte ouverte →
+  tampon caissier → récompense débloquée) accompagnées d'une démo animée construite à partir de
+  vraies captures mobiles (`scripts/capture-tour.ts` puis `scripts/compose-tour.py`) et d'un
+  poster fixe pour `prefers-reduced-motion`.
+- **Chiffres animés** (`#chiffres`) : 30 clients inclus, 5 minutes, 1 QR, 0 application. Les
+  compteurs `CountUp` partent à l'entrée dans le viewport, rendent la valeur finale côté serveur
+  et respectent `prefers-reduced-motion`.
+- **Calculateur interactif** (`#calculateur`) : « 200 clients × 4 visites = 800 visites / mois ».
+  Deux curseurs (10 à 500 clients par pas de 10, 1 à 12 visites par mois) recalculent les visites
+  mensuelles / annuelles, les récompenses débloquées (1 pour 8 visites) et l'offre conseillée
+  (Gratuit jusqu'à 30 clients, sinon Jaiza Pro à 249 MAD / mois).
+- **SEO et partage** : image Open Graph / Twitter dynamique 1200×630 (`src/app/opengraph-image.tsx`,
+  recalculée selon la langue active et l'hôte de la requête, polices Inter, Fraunces et Cairo
+  embarquées dans `assets/fonts/og/`), `sitemap.xml` (accueil, page d'inscription de démo et pages
+  légales) et `robots.txt` (zones privées, caissier, cartes et API exclus).
+
+| Visite guidée en GIF | Calculateur interactif |
+| --- | --- |
+| ![Visite guidée](docs/screenshots/41-landing-tour.png) | ![Calculateur](docs/screenshots/42-landing-calculator.png) |
 
 ### Mode sombre
 
@@ -328,7 +354,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (56 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), automatisations Pro, avis Google, parrainage, PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (61 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), automatisations Pro, avis Google, parrainage, accueil & acquisition (calculateur, GIF, Open Graph, sitemap / robots), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -536,7 +562,7 @@ isolée dans `src/lib/google-review.ts`, partagée entre le formulaire, la carte
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 56 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 61 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -548,13 +574,14 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 
 Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
 chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
-build de production, préparation de la base SQLite puis les 56 tests Playwright dans Chromium
+build de production, préparation de la base SQLite puis les 61 tests Playwright dans Chromium
 (rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
 actions GitHub (chaque mois).
 
 | Fichier | Ce qui est vérifié |
 | --- | --- |
 | `e2e/landing.spec.ts` | Page d'accueil : titre, tarifs (gratuit, 249 MAD, 2 490 MAD, mention de paiement simulé), FAQ, bouton démo qui ouvre le tableau de bord |
+| `e2e/landing-acquisition.spec.ts` | Accueil & acquisition : calculateur (200 × 4 = 800 visites / mois, 9 600 / an, 100 récompenses, bascule Gratuit ↔ Pro à 30 clients, 249 MAD), chiffres animés et `prefers-reduced-motion`, GIF et poster de la visite guidée, image Open Graph / Twitter 1200×630 localisée FR / EN / AR, `sitemap.xml` et `robots.txt`, rendu EN et AR (RTL) sombre sur mobile sans débordement |
 | `e2e/auth.spec.ts` | Redirection vers `/login` puis retour sur la page demandée, mauvais identifiants, inscription + onboarding d'un nouveau commerce, déconnexion |
 | `e2e/join-card.spec.ts` | Inscription client → carte web avec QR et code, retour via le même e-mail, consentements obligatoires |
 | `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier |

@@ -14,9 +14,12 @@ import {
   WifiOff,
 } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { loginDemoAction } from "@/actions/auth";
+import { AnimatedStats } from "@/components/landing/animated-stats";
+import { LandingCalculator } from "@/components/landing/calculator";
 import { LanguageToggle } from "@/components/language-toggle";
 import { LoyaltyCard } from "@/components/loyalty-card";
 import { JaizaLogo } from "@/components/logo";
@@ -28,11 +31,27 @@ import type { LandingMessages } from "@/lib/i18n/messages/fr/landing";
 import { getI18n } from "@/lib/i18n/server";
 import type { RewardView } from "@/lib/reward-summary";
 
+const OG_LOCALE = { fr: "fr_MA", en: "en_US", ar: "ar_MA" } as const;
+
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n();
+  const { locale, t } = await getI18n();
+  const title = t.landing.meta.title;
+  const description = t.landing.meta.description;
   return {
-    title: t.landing.meta.title,
-    description: t.landing.meta.description,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      siteName: "Jaiza",
+      locale: OG_LOCALE[locale],
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
   };
 }
 
@@ -377,6 +396,83 @@ export default async function LandingPage() {
           </div>
         </section>
 
+        {/* ---------------- Guided tour ---------------- */}
+        <section id="visite" className="scroll-mt-28 py-20 sm:py-24">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 lg:grid-cols-[1fr_0.82fr] lg:gap-16">
+            <div>
+              <p className="eyebrow">{copy.tour.eyebrow}</p>
+              <h2 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-[-0.015em] text-ink sm:text-[2.75rem]">
+                {copy.tour.title}
+              </h2>
+              <p className="mt-4 text-[16px] leading-7 text-muted">{copy.tour.body}</p>
+              <ol className="mt-8 space-y-4">
+                {copy.tour.steps.map((step, index) => (
+                  <li key={step.title} className="flex items-start gap-4">
+                    <span className="mono mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mint-soft text-xs font-semibold text-accent">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <div>
+                      <p className="text-[15px] font-semibold text-ink">{step.title}</p>
+                      <p className="mt-1 text-sm leading-6 text-muted">{step.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <form action={loginDemoAction} className="mt-8">
+                <SubmitButton
+                  variant="secondary"
+                  pendingText={copy.tour.demoPending}
+                  icon={<Play size={16} aria-hidden />}
+                >
+                  {copy.tour.demo}
+                </SubmitButton>
+              </form>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-[360px]">
+              <div
+                className="absolute -inset-x-5 -top-6 bottom-4 -z-10 rotate-[3deg] rounded-[40px] bg-saffron-soft"
+                aria-hidden
+              />
+              <div
+                className="absolute -start-6 -bottom-4 -z-10 h-36 w-36 rounded-full bg-mint-soft blur-2xl"
+                aria-hidden
+              />
+              <figure className="card overflow-hidden p-2.5 shadow-lift">
+                <figcaption className="flex items-center justify-between gap-3 px-2 py-2">
+                  <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-saffron" aria-hidden />
+                    {copy.tour.badge}
+                  </span>
+                  <span className="mono text-[10px] text-muted">/j/cafe-zellige</span>
+                </figcaption>
+                <div className="overflow-hidden rounded-2xl bg-ivory">
+                  <Image
+                    src="/demo/guided-tour.gif"
+                    width={390}
+                    height={780}
+                    unoptimized
+                    alt={copy.tour.gifAlt}
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-auto w-full motion-reduce:hidden"
+                  />
+                  <Image
+                    src="/demo/guided-tour-poster.png"
+                    width={390}
+                    height={780}
+                    unoptimized
+                    alt={copy.tour.gifAlt}
+                    loading="lazy"
+                    decoding="async"
+                    className="hidden h-auto w-full motion-reduce:block"
+                  />
+                </div>
+              </figure>
+            </div>
+          </div>
+        </section>
+
         {/* ---------------- Features ---------------- */}
         <section id="fonctionnalites" className="scroll-mt-28 bg-surface/70 py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5">
@@ -503,6 +599,12 @@ export default async function LandingPage() {
             </div>
           </div>
         </section>
+
+        {/* ---------------- Animated stats ---------------- */}
+        <AnimatedStats locale={locale} copy={copy.stats} />
+
+        {/* ---------------- Calculator ---------------- */}
+        <LandingCalculator />
 
         {/* ---------------- Pricing ---------------- */}
         <section id="tarifs" className="scroll-mt-28 bg-surface/70 py-20 sm:py-24">
@@ -669,6 +771,16 @@ export default async function LandingPage() {
               <li>
                 <a href="#fonctionnalites" className="transition hover:text-ink">
                   {copy.footer.product.features}
+                </a>
+              </li>
+              <li>
+                <a href="#visite" className="transition hover:text-ink">
+                  {copy.footer.product.tour}
+                </a>
+              </li>
+              <li>
+                <a href="#calculateur" className="transition hover:text-ink">
+                  {copy.footer.product.calculator}
                 </a>
               </li>
               <li>

@@ -5,6 +5,12 @@ export const landing = {
     description:
       "La carte de fidélité de vos clients, sur leur téléphone. Un QR au comptoir, un tampon par visite, des récompenses concrètes. Gratuit jusqu'à 30 clients.",
   },
+  og: {
+    badge: "Carte de fidélité · sans application",
+    headline: "Chaque visite a sa récompense.",
+    subline: "La carte de vos clients sur leur téléphone. Un QR au comptoir, un tampon par visite.",
+    imageAlt: "Jaiza — Chaque visite a sa récompense.",
+  },
   nav: {
     label: "Navigation principale",
     features: "Fonctionnalités",
@@ -71,6 +77,89 @@ export const landing = {
       note: "Votre QR est prêt à imprimer.",
     },
     progress: "5 / 8 tampons",
+  },
+  tour: {
+    eyebrow: "Visite guidée",
+    title: "Du QR scanné à la récompense, en quatre gestes.",
+    body: "La démo animée montre le parcours complet : le client rejoint le programme, sa carte apparaît, le caissier ajoute un tampon, la récompense se débloque.",
+    badge: "Démo animée",
+    gifAlt:
+      "Démo animée : le client rejoint le programme, sa carte apparaît, le caissier ajoute un tampon et la récompense se débloque.",
+    steps: [
+      {
+        title: "Le client scanne le QR",
+        body: "L'affiche au comptoir ouvre la page d'inscription du commerce.",
+      },
+      {
+        title: "Sa carte s'ouvre",
+        body: "Un prénom, les conditions acceptées : la carte web est prête, sans application.",
+      },
+      {
+        title: "Le caissier tamponne",
+        body: "Scan ou code C-XXXXXX : la visite est comptée en un geste.",
+      },
+      {
+        title: "La récompense se débloque",
+        body: "Au palier atteint, le client repart avec sa récompense.",
+      },
+    ],
+    demo: "Essayer la démo",
+    demoPending: "Ouverture de la démo…",
+  },
+  stats: {
+    eyebrow: "En chiffres",
+    title: "Simple à lancer, pensé pour le comptoir.",
+    items: [
+      {
+        id: "clients",
+        value: 30,
+        label: "clients inclus dans l'offre gratuite",
+        detail: "Sans carte bancaire ni essai qui expire.",
+      },
+      {
+        id: "minutes",
+        value: 5,
+        label: "minutes pour créer votre programme",
+        detail: "Le QR et l'affiche sont prêts dans la foulée.",
+      },
+      {
+        id: "qr",
+        value: 1,
+        label: "QR à afficher au comptoir",
+        detail: "Une affiche A4 suffit pour démarrer.",
+      },
+      {
+        id: "apps",
+        value: 0,
+        label: "application à installer côté client",
+        detail: "La carte s'ouvre dans le navigateur.",
+      },
+    ],
+  },
+  calculator: {
+    eyebrow: "Calculateur",
+    title: "Ce que votre comptoir peut générer.",
+    body: "Ajustez le nombre de clients et leurs visites par mois : Jaiza estime les visites, les récompenses et la formule qu'il vous faut.",
+    clientsLabel: "Clients actifs",
+    visitsLabel: "Visites par client et par mois",
+    clientsUnit: "clients",
+    visitsUnit: "visites",
+    perMonthUnit: "visites / mois",
+    formulaLabel: "Votre calcul",
+    results: {
+      visitsPerMonth: "Visites par mois",
+      visitsPerYear: "Visites par an",
+      rewards: "Récompenses débloquées",
+      rewardsHint: "Base : 1 récompense pour 8 visites, comme la carte de démo.",
+      plan: "Formule conseillée",
+      free: "Gratuit",
+      freeHint: "Jusqu'à 30 clients : 0 MAD.",
+      pro: "Jaiza Pro",
+      proHint: "249 MAD / mois au-delà de 30 clients.",
+      pricePeriod: "MAD / mois",
+    },
+    footnote:
+      "Estimation indicative pour un programme tampons à 8 visites ; les récompenses réelles dépendent de vos seuils.",
   },
   features: {
     eyebrow: "Dans la boîte",
@@ -210,6 +299,8 @@ export const landing = {
     product: {
       how: "Comment ça marche",
       features: "Fonctionnalités",
+      tour: "Visite guidée",
+      calculator: "Calculateur",
       pricing: "Tarifs",
       merchantSpace: "Espace commerçant",
       signup: "Créer mon programme",
