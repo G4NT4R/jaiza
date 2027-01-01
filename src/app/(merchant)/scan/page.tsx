@@ -4,7 +4,7 @@ import { CashierTerminal } from "@/components/cashier-terminal";
 import { PageHeader } from "@/components/page-header";
 import { requireMerchant } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
-import { listActiveRewards } from "@/lib/loyalty";
+import { getCashierDayStats, listActiveRewards } from "@/lib/loyalty";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -15,7 +15,10 @@ export default async function ScanPage() {
   const ctx = await requireMerchant();
   const { t } = await getI18n();
   const copy = t.merchantScan;
-  const activeRewards = await listActiveRewards(ctx.location.id);
+  const [activeRewards, initialDayStats] = await Promise.all([
+    listActiveRewards(ctx.location.id),
+    getCashierDayStats(ctx.location.id, ctx.location.timezone),
+  ]);
 
   return (
     <div>
@@ -31,6 +34,7 @@ export default async function ScanPage() {
         rewards={activeRewards.map((r) => ({ id: r.id, title: r.title, cost: r.cost }))}
         timeZone={ctx.location.timezone}
         rules={ctx.program}
+        initialDayStats={initialDayStats}
       />
 
       <div className="mt-6 flex items-start gap-2.5 rounded-2xl bg-mint-mist px-4 py-3.5 text-[13px] leading-6 text-accent-strong ring-1 ring-accent/10">

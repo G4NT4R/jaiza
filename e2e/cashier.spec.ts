@@ -1,5 +1,9 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { createClient } from "@libsql/client";
+import { loadEnvFiles } from "../src/lib/env";
 import { loginDemo, uniqueSuffix } from "./helpers";
+
+loadEnvFiles();
 
 const SEEDED_CLIENT_CODE = "C-7K2M9Q";
 
@@ -152,5 +156,154 @@ test.describe("Cashier device flow", () => {
     await revokedPage.goto("/cashier");
     await expect(revokedPage.getByRole("heading", { name: "Cet appareil n'est pas connecté." })).toBeVisible();
     await revokedContext.close();
+  });
+
+  test("supports USB scanner input, day counters, 30-second undo and its guards", async ({
+    page,
+    browser,
+  }) => {
+    const suffix = uniqueSuffix();
+    const deviceName = `Douchette ${suffix}`;
+    const dbUrl = process.env.DATABASE_URL || "file:./data/jaiza.db";
+    const localDb = dbUrl.startsWith("file:") ? createClient({ url: dbUrl }) : null;
+
+    await loginDemo(page);
+    await page.goto("/cashiers");
+    await page.locator("#cashier-name").fill(deviceName);
+    await page.getByRole("button", { name: "Créer le lien d'accès" }).click();
+    const claimPath = await claimLinkFromPanel(page);
+    const { context: deviceContext, page: devicePage } = await claimDevice(
+      browser,
+      claimPath,
+      deviceName,
+    );
+    try {
+      // 1. USB scanner mode: toggle on, persisted across reloads, keyboard capture.
+      const toggle = devicePage.getByTestId("scanner-mode-toggle");
+      await expect(toggle).toHaveAttribute("aria-checked", "false");
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-checked", "true");
+      await expect(devicePage.getByTestId("scanner-mode-hint")).toContainText("Douchette prête");
+      await expect(devicePage.locator("#terminal-code")).toBeFocused();
+
+      await devicePage.reload();
+      await expect(devicePage.getByRole("heading", { name: "Enregistrer une visite" })).toBeVisible();
+      await expect(devicePage.getByTestId("scanner-mode-toggle")).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+
+      // The scanner types "c7k2m9q" + Enter while focus is outside any field.
+      await devicePage.locator("#terminal-code").evaluate((el) => (el as HTMLElement).blur());
+      await devicePage.keyboard.type("c7k2m9q", { delay: 15 });
+      await devicePage.keyboard.press("Enter");
+      await expect(devicePage.getByTestId("terminal-code")).toHaveText(SEEDED_CLIENT_CODE);
+
+      // 2. Day counter starts from the server-rendered counts for the location's day.
+      const initialVisits = Number(
+        await devicePage.getByTestId("terminal-day-visits").innerText(),
+      );
+      const initialRewards = Number(
+        await devicePage.getByTestId("terminal-day-rewards").innerText(),
+      );
+      const startBalance = await balanceOf(devicePage);
+
+      // 3. Credit a visit: the day counter increments, and the undo bar appears for 30 s.
+      const [creditResponse] = await Promise.all([
+        devicePage.waitForResponse(
+          (r) =>
+            r.url().endsWith("/api/cashier/credit") && r.request().method() === "POST",
+        ),
+        devicePage.getByRole("button", { name: /Ajouter \+1 tampon/ }).click(),
+      ]);
+      const creditJson = (await creditResponse.json()) as {
+        result: { transactionId: string };
+      };
+      const firstTxId = creditJson.result.transactionId;
+      expect(firstTxId).toBeTruthy();
+      await waitForBalance(devicePage, startBalance + 1);
+      await expect(devicePage.getByTestId("terminal-day-visits")).toHaveText(
+        String(initialVisits + 1),
+      );
+      await expect(devicePage.getByTestId("terminal-day-rewards")).toHaveText(
+        String(initialRewards),
+      );
+      await expect(devicePage.getByTestId("terminal-undo")).toContainText(
+        /Annuler le dernier tampon \(\d+ s\)/,
+      );
+
+      // 4. Undo within 30 s: balance and day counter revert, ledger keeps a trace.
+      await devicePage.getByTestId("terminal-undo").click();
+      await waitForBalance(devicePage, startBalance);
+      await expect(devicePage.getByTestId("terminal-flash")).toContainText(
+        `Dernier tampon annulé pour ${SEEDED_CLIENT_CODE}`,
+      );
+      await expect(devicePage.getByTestId("terminal-undo-bar")).toHaveCount(0);
+      await expect(devicePage.getByTestId("terminal-day-visits")).toHaveText(
+        String(initialVisits),
+      );
+
+      // 5. Guard: a newer operation on the card blocks undoing an older credit.
+      const credit = async () => {
+        const [response] = await Promise.all([
+          devicePage.waitForResponse(
+            (r) =>
+              r.url().endsWith("/api/cashier/credit") && r.request().method() === "POST",
+          ),
+          devicePage.getByRole("button", { name: /Ajouter \+1 tampon/ }).click(),
+        ]);
+        const json = (await response.json()) as { result: { transactionId: string } };
+        return json.result.transactionId;
+      };
+
+      const balanceAfterUndo = await balanceOf(devicePage);
+      const olderTx = await credit();
+      await waitForBalance(devicePage, balanceAfterUndo + 1);
+      await credit();
+      await waitForBalance(devicePage, balanceAfterUndo + 2);
+
+      const blocked = await devicePage.evaluate(
+        async ({ code, transactionId }) => {
+          const response = await fetch("/api/cashier/undo", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ code, transactionId }),
+          });
+          return { status: response.status, body: (await response.json()) as { error?: string } };
+        },
+        { code: SEEDED_CLIENT_CODE, transactionId: olderTx },
+      );
+      expect(blocked.status).toBe(409);
+      expect(blocked.body.error).toBe("undo_unavailable");
+
+      // The newest credit can still be undone through the button.
+      await devicePage.getByTestId("terminal-undo").click();
+      await waitForBalance(devicePage, balanceAfterUndo + 1);
+      await expect(devicePage.getByTestId("terminal-undo-bar")).toHaveCount(0);
+
+      // 6. Guard: past 30 s, the server refuses and the terminal explains why.
+      const expiringTx = await credit();
+      await waitForBalance(devicePage, balanceAfterUndo + 2);
+      if (localDb) {
+        await localDb.execute({
+          sql: "UPDATE transactions SET created_at = ? WHERE id = ?",
+          args: [Date.now() - 31_000, expiringTx],
+        });
+      }
+      await devicePage.getByTestId("terminal-undo").click();
+      await expect(devicePage.getByTestId("terminal-flash")).toContainText(
+        "Délai de 30 secondes dépassé",
+      );
+      await expect(devicePage.getByTestId("terminal-undo-bar")).toHaveCount(0);
+      expect(await balanceOf(devicePage)).toBe(balanceAfterUndo + 2);
+    } finally {
+      await deviceContext.close();
+      localDb?.close();
+    }
+
+    // 7. The owner sees each undo logged in the client's history.
+    await page.goto(`/clients/${SEEDED_CLIENT_CODE}`);
+    await expect(page.getByText("Annulation du dernier tampon").first()).toBeVisible();
   });
 });

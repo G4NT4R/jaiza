@@ -60,6 +60,11 @@ export const cashier: CashierMessages = {
       "No password needed: this one-time link acts as the invitation.",
   },
   terminal: {
+    day: {
+      aria: "Today's counter",
+      visits: "Visits today",
+      rewards: "Rewards today",
+    },
     lookup: {
       shortCode: "Enter the code printed on the card (e.g. C-7K2M9Q).",
       sessionExpired: "Your session has expired. Sign in again to continue.",
@@ -105,6 +110,19 @@ export const cashier: CashierMessages = {
       network:
         "Connection lost during redemption. Check the customer's balance before trying again.",
     },
+    undo: {
+      lastStamp: (code) => `Last stamp · ${code}`,
+      button: (seconds) => `Undo last stamp (${seconds}s)`,
+      pending: "Undoing…",
+      success: (code, amount, unit, balance, balanceUnit) =>
+        `Last stamp undone for ${code} (−${amount} ${unit}) · new balance: ${balance} ${balanceUnit}.`,
+      alreadyUndone: (code) => `This stamp had already been undone for ${code}.`,
+      failed: "Could not undo this stamp.",
+      expired: "The 30-second window has passed: this stamp can no longer be undone.",
+      unavailable:
+        "This stamp can no longer be undone: a more recent operation exists on this card.",
+      network: "A connection is required to undo a stamp. Check the network and try again.",
+    },
     status: {
       online: "Online",
       offline: "Offline",
@@ -131,6 +149,8 @@ export const cashier: CashierMessages = {
       codeLabel: "Customer code",
       search: "Search",
       hint: "The code is printed under the card's QR (e.g. C-7K2M9Q). Press Enter to search.",
+      usbToggle: "USB scanner",
+      usbReady: "Scanner ready: scan the code and the lookup starts automatically.",
     },
     queue: {
       title: (count) => `${count} visit${count > 1 ? "s" : ""} waiting`,

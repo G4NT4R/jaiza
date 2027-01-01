@@ -124,7 +124,7 @@ abonnement Pro actif.
 
 ### 12. Terminal caissier
 
-- [ ] Mode douchette USB (saisie clavier rapide), annulation du dernier tampon sous 30 s.
+- [x] Mode douchette USB (saisie clavier rapide), annulation du dernier tampon sous 30 s.
 - [ ] Compteur du jour, retour sonore/haptique réglable.
 - [ ] Recherche rapide par code court.
 
@@ -208,7 +208,8 @@ côté client et aucune récompense n'est déclenchée.
 | 14 | Avis Google (option commerçant) : activation / désactivation, URL de la fiche, invitation unique par client et par période, aucun avantage lié à la note | `feat(reviews):` | ✅ |
 | 15 | Parrainage (option commerçant) : lien par client, bonus parrain / filleul, plafond, journal, suivi et garde-fous | `feat(referral):` | ✅ |
 | 16 | Accueil & acquisition : calculateur interactif, chiffres animés, visite guidée en GIF, image Open Graph dynamique, `sitemap.xml` et `robots.txt` | `feat(landing):` | ✅ |
-| Ensuite | Multi-points de vente → caissier → studio QR | `feat:` | — |
+| 17 | Terminal caissier : mode douchette USB, annulation du dernier tampon sous 30 s, compteur du jour | `feat(cashier):` | ✅ |
+| Ensuite | Caissier (suite : retour sonore/haptique, code court) → multi-points de vente → studio QR | `feat:` | — |
 
 ## Idées en réserve
 

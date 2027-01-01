@@ -23,8 +23,9 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
 [![Démo en ligne](https://img.shields.io/badge/Démo%20en%20ligne-jaiza--six.vercel.app-0D5C4B?logo=vercel&logoColor=white)](https://jaiza-six.vercel.app)
 
 > **EN — Summary.** Jaiza is an original, French-first loyalty-card SaaS demo for Moroccan counter
-> businesses: public join page, client web card, cashier terminal with camera scan and offline
-> queue, rewards, client book, dashboard KPIs, analytics with hand-built SVG charts, CSV export and a
+> businesses: public join page, client web card, cashier terminal with camera scan, USB scanner
+> mode, 30-second undo, daily counter and offline queue, rewards, client book, dashboard KPIs,
+> analytics with hand-built SVG charts, CSV export and a
 > monthly PDF report, Pro notifications and automations (rule builder, segments, simulated web /
 > email / WhatsApp channels, client preferences and send log), opt-in Google review invitations
 > (per-merchant toggle, one invitation per client per month, no reward tied to the rating), referral
@@ -70,6 +71,27 @@ sur leur carte web ; le terminal caissier montre le palier du client, signale l'
 prévisualise le montant de la visite.
 
 ![Règles du programme affichées aux clients](docs/screenshots/36-program-rules.png)
+
+### Terminal caissier : douchette USB, annulation sous 30 s et compteur du jour
+
+Le terminal caissier (`/cashier` pour un appareil activé, `/scan` pour le responsable) s'adapte aux
+gestes du comptoir :
+
+- **Mode douchette USB** : un interrupteur persistant par appareil (`localStorage`) transforme les
+  douchettes USB en clavier rapide. Le code tapé hors du champ est capturé automatiquement et
+  `Entrée` lance la recherche sans clic, en complément de la caméra et de la saisie manuelle.
+- **Annulation du dernier tampon sous 30 s** : après une visite créditée en ligne, une barre
+  proposant « Annuler le dernier tampon (X s) » reste visible pendant 30 secondes. Le serveur est
+  seul juge : il n'accepte l'annulation que depuis l'appareil qui a crédité la visite, si elle est
+  toujours la dernière opération de la carte, si aucune première visite n'a validé un parrainage et
+  si le délai n'est pas dépassé. L'opération est idempotente (`undo:<transaction>`) et journalisée
+  comme un ajustement négatif « Annulation du dernier tampon » dans l'historique, avec restauration
+  du solde, des visites, de la dernière visite et du bonus d'anniversaire éventuel.
+- **Compteur du jour** : deux compteurs (visites créditées hors annulations et récompenses remises)
+  sont calculés dans le fuseau du point de vente, affichés dès le rendu serveur puis rafraîchis après
+  chaque visite, remise, annulation ou synchronisation hors ligne.
+
+![Annulation du dernier tampon](docs/screenshots/43-cashier-undo.png)
 
 ### Analytique : visites, rétention et rapports
 
@@ -354,7 +376,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (61 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), automatisations Pro, avis Google, parrainage, accueil & acquisition (calculateur, GIF, Open Graph, sitemap / robots), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (62 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), terminal caissier (douchette USB, compteur du jour, annulation sous 30 s et garde-fous), automatisations Pro, avis Google, parrainage, accueil & acquisition (calculateur, GIF, Open Graph, sitemap / robots), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -441,7 +463,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 │   │   ├── (legal)/        # conditions, confidentialité, mentions légales
 │   │   ├── (merchant)/     # espace commerçant : dashboard, analytics, automations, clients, récompenses,
 │   │   │                   #   programme, branding, qr, cashiers, subscription, settings, scan
-│   │   ├── api/            # health, export CSV, analytics/{export,report}, cashier/{lookup,credit,redeem,sync,claim,logout}
+│   │   ├── api/            # health, export CSV, analytics/{export,report}, cashier/{lookup,credit,redeem,sync,undo,day,claim,logout}
 │   │   ├── c/[token]/      # activation d'un appareil caissier
 │   │   ├── card/[token]/   # carte web du client
 │   │   ├── cashier/        # terminal caissier
@@ -502,7 +524,8 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
   e-mail chiffré facultatifs.
 - `consents` : version des conditions et de la politique acceptées, choix marketing, date.
 - `transactions` : type (`credit`, `redeem`, `adjust`), montant signé, référence unique, solde après
-  opération, auteur (`owner`, `cashier`, `system`), horodatage.
+  opération, auteur (`owner`, `cashier`, `system`), horodatage. L'annulation d'un tampon sous 30 s
+  est un ajustement négatif référencé `undo:<transaction>` (idempotent).
 - `cashier_devices` : statut (`pending`, `active`, `revoked`), hachages du jeton d'activation et du
   jeton d'appareil, dernière activité.
 - `subscriptions` : formule (`monthly`, `annual`), statut, fin de période, résiliation programmée.
@@ -562,7 +585,7 @@ isolée dans `src/lib/google-review.ts`, partagée entre le formulaire, la carte
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 61 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 62 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -574,7 +597,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 
 Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
 chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
-build de production, préparation de la base SQLite puis les 61 tests Playwright dans Chromium
+build de production, préparation de la base SQLite puis les 62 tests Playwright dans Chromium
 (rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
 actions GitHub (chaque mois).
 
@@ -584,7 +607,7 @@ actions GitHub (chaque mois).
 | `e2e/landing-acquisition.spec.ts` | Accueil & acquisition : calculateur (200 × 4 = 800 visites / mois, 9 600 / an, 100 récompenses, bascule Gratuit ↔ Pro à 30 clients, 249 MAD), chiffres animés et `prefers-reduced-motion`, GIF et poster de la visite guidée, image Open Graph / Twitter 1200×630 localisée FR / EN / AR, `sitemap.xml` et `robots.txt`, rendu EN et AR (RTL) sombre sur mobile sans débordement |
 | `e2e/auth.spec.ts` | Redirection vers `/login` puis retour sur la page demandée, mauvais identifiants, inscription + onboarding d'un nouveau commerce, déconnexion |
 | `e2e/join-card.spec.ts` | Inscription client → carte web avec QR et code, retour via le même e-mail, consentements obligatoires |
-| `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier |
+| `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier ; mode douchette USB persisté avec capture clavier, compteur du jour, annulation du dernier tampon sous 30 s (solde, compteur, journal), refus après une opération plus récente ou le délai de 30 s |
 | `e2e/scanner.spec.ts` | Scanner caméra : flux vidéo affiché et lu, décodage d'un vrai QR de carte (`JAIZA:C-…`) par jsQR, ouverture automatique de la fiche client et arrêt de la caméra ; refus d'autorisation caméra avec message clair et saisie manuelle toujours disponible |
 | `e2e/rewards.spec.ts` | Ajout, modification, mise en pause, réactivation et suppression d'une récompense |
 | `e2e/rewards-2.spec.ts` | Récompenses 2.0 : bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2 et paliers Argent / Or (validation du formulaire, récapitulatif Programme, inscription avec anniversaire, carte, terminal, fiche client), traductions EN / AR + RTL sans débordement |

@@ -618,7 +618,7 @@ function cleanReference(reference: unknown): string {
 }
 
 export type MutationResult = {
-  status: "credited" | "redeemed" | "adjusted" | "duplicate";
+  status: "credited" | "redeemed" | "adjusted" | "undone" | "duplicate";
   snapshot: ClientSnapshot;
   transactionId: string;
   amount: number;
@@ -968,6 +968,192 @@ export async function adjustClient(
     }
     throw error;
   }
+}
+
+/** Window during which a counter can undo the last credited visit. */
+export const UNDO_WINDOW_MS = 30_000;
+const UNDO_NOTE = "Annulation du dernier tampon";
+
+/**
+ * Reverses the latest credited visit of a card, within 30 seconds and only from
+ * the terminal (owner or cashier device) that recorded it. Refuses if any newer
+ * operation exists on the card or if the visit validated a referral, and logs a
+ * compensating negative adjustment so the ledger keeps the full trail.
+ */
+export async function undoLastCredit(
+  ctx: TerminalContext,
+  rawCode: string,
+  rawTransactionId: unknown,
+): Promise<MutationResult> {
+  const transactionId = typeof rawTransactionId === "string" ? rawTransactionId.trim() : "";
+  if (!transactionId) throw new AppError("undo_unavailable", 409);
+  const client = await findClientByCode(ctx.locationId, rawCode);
+  const rows = await db
+    .select()
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.id, transactionId),
+        eq(transactions.locationId, ctx.locationId),
+        eq(transactions.clientId, client.id),
+        eq(transactions.type, "credit"),
+      ),
+    )
+    .limit(1);
+  const original = rows[0];
+  if (!original) throw new AppError("undo_unavailable", 409);
+
+  const sameActor =
+    ctx.actorType === "cashier"
+      ? original.actorType === "cashier" && original.cashierDeviceId === ctx.cashierDeviceId
+      : original.actorType === "owner";
+  if (!sameActor) throw new AppError("undo_unavailable", 409);
+
+  const now = Date.now();
+  if (now - original.createdAt > UNDO_WINDOW_MS) throw new AppError("undo_expired", 409);
+
+  const undoReference = `undo:${original.id}`;
+  const duplicateUndo = async (existing: Transaction): Promise<MutationResult> => {
+    const freshRows = await db.select().from(clients).where(eq(clients.id, client.id)).limit(1);
+    return {
+      status: "duplicate",
+      snapshot: await snapshotForLocation(ctx.locationId, freshRows[0] ?? client, ctx.program),
+      transactionId: existing.id,
+      amount: existing.amount,
+      note: existing.note,
+    };
+  };
+  const existingUndo = await existingTransaction(ctx.locationId, undoReference);
+  if (existingUndo) return duplicateUndo(existingUndo);
+
+  // Only the most recent operation of the card may be undone.
+  const laterRows = await db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.locationId, ctx.locationId),
+        eq(transactions.clientId, client.id),
+        gte(transactions.createdAt, original.createdAt),
+      ),
+    );
+  if (laterRows.some((row) => row.id !== original.id)) {
+    throw new AppError("undo_unavailable", 409);
+  }
+
+  // A first-visit credit may have validated a referral and credited both bonuses.
+  const referralRows = await db
+    .select({ id: referrals.id, validatedAt: referrals.validatedAt })
+    .from(referrals)
+    .where(
+      and(
+        eq(referrals.locationId, ctx.locationId),
+        eq(referrals.refereeClientId, client.id),
+        eq(referrals.status, "validated"),
+      ),
+    );
+  if (referralRows.some((row) => row.validatedAt === original.createdAt)) {
+    throw new AppError("undo_unavailable", 409);
+  }
+
+  const previousCredits = await db
+    .select({ id: transactions.id, createdAt: transactions.createdAt })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.locationId, ctx.locationId),
+        eq(transactions.clientId, client.id),
+        eq(transactions.type, "credit"),
+      ),
+    )
+    .orderBy(desc(transactions.createdAt));
+  const previousVisitAt =
+    previousCredits.find((row) => row.id !== original.id)?.createdAt ?? null;
+  // The birthday bonus (if granted by this visit) becomes claimable again.
+  const revertBirthday =
+    typeof original.note === "string" && original.note.includes("anniversaire");
+
+  try {
+    const updated = await db.transaction(async (tx) => {
+      const updatedRows = await tx
+        .update(clients)
+        .set({
+          balance: sql`${clients.balance} - ${original.amount}`,
+          visitsCount: sql`${clients.visitsCount} - 1`,
+          lastVisitAt: previousVisitAt,
+          ...(revertBirthday ? { birthdayBonusYear: null } : {}),
+        })
+        .where(
+          and(
+            eq(clients.id, client.id),
+            gte(clients.balance, original.amount),
+            gte(clients.visitsCount, 1),
+          ),
+        )
+        .returning();
+      const row = updatedRows[0];
+      if (!row) throw new AppError("undo_unavailable", 409);
+      const txId = crypto.randomUUID();
+      await tx.insert(transactions).values({
+        id: txId,
+        locationId: ctx.locationId,
+        clientId: client.id,
+        type: "adjust",
+        amount: -original.amount,
+        balanceAfter: row.balance,
+        rewardId: null,
+        note: UNDO_NOTE,
+        reference: undoReference,
+        ...actorFields(ctx),
+        createdAt: now,
+      });
+      return { row, txId };
+    });
+    return {
+      status: "undone",
+      snapshot: await snapshotForLocation(ctx.locationId, updated.row, ctx.program),
+      transactionId: updated.txId,
+      amount: -original.amount,
+      note: UNDO_NOTE,
+    };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      const raced = await existingTransaction(ctx.locationId, undoReference);
+      if (raced) return duplicateUndo(raced);
+    }
+    throw error;
+  }
+}
+
+export type DayStats = { visits: number; rewards: number };
+
+/** Visits credited (minus undone ones) and rewards redeemed on the location's current day. */
+export async function getCashierDayStats(
+  locationId: string,
+  timeZone: string,
+  now = Date.now(),
+): Promise<DayStats> {
+  const today = dayKey(now, timeZone);
+  const since = now - 2 * 24 * 60 * 60 * 1000;
+  const rows = await db
+    .select({
+      id: transactions.id,
+      type: transactions.type,
+      reference: transactions.reference,
+      createdAt: transactions.createdAt,
+    })
+    .from(transactions)
+    .where(and(eq(transactions.locationId, locationId), gte(transactions.createdAt, since)));
+  const dayRows = rows.filter((row) => dayKey(row.createdAt, timeZone) === today);
+  const undoneCreditIds = new Set(
+    dayRows
+      .filter((row) => row.type === "adjust" && row.reference.startsWith("undo:"))
+      .map((row) => row.reference.slice(5)),
+  );
+  return {
+    visits: dayRows.filter((row) => row.type === "credit" && !undoneCreditIds.has(row.id)).length,
+    rewards: dayRows.filter((row) => row.type === "redeem").length,
+  };
 }
 
 /* ------------------------------------------------------------------ */

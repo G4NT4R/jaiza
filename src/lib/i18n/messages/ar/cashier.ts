@@ -69,6 +69,11 @@ export const cashier: CashierMessages = {
     notePassword: "لا حاجة إلى كلمة مرور: هذا الرابط أحادي الاستخدام يقوم مقام الدعوة.",
   },
   terminal: {
+    day: {
+      aria: "عداد اليوم",
+      visits: "زيارات اليوم",
+      rewards: "مكافآت اليوم",
+    },
     lookup: {
       shortCode: "أدخل الرمز المكتوب على البطاقة (مثل C-7K2M9Q).",
       sessionExpired: "انتهت صلاحية جلستك. سجّل الدخول مجدداً للمتابعة.",
@@ -113,6 +118,18 @@ export const cashier: CashierMessages = {
         `مُنحت «${title}» للبطاقة ${code} (−${cost} ${unit}). الرصيد الجديد: ${balance}.`,
       network: "انقطع الاتصال أثناء المنح. تحقق من رصيد العميل قبل إعادة المحاولة.",
     },
+    undo: {
+      lastStamp: (code) => `آخر طابع · ${code}`,
+      button: (seconds) => `إلغاء آخر طابع (${seconds} ث)`,
+      pending: "جارٍ الإلغاء…",
+      success: (code, amount, unit, balance, balanceUnit) =>
+        `أُلغي آخر طابع للبطاقة ${code} (−${amount} ${unit}) · الرصيد الجديد: ${balance} ${balanceUnit}.`,
+      alreadyUndone: (code) => `سبق إلغاء هذا الطابع للبطاقة ${code}.`,
+      failed: "تعذّر إلغاء هذا الطابع.",
+      expired: "انتهت مهلة 30 ثانية: لم يعد ممكناً إلغاء هذا الطابع.",
+      unavailable: "لم يعد ممكناً إلغاء هذا الطابع: توجد عملية أحدث على هذه البطاقة.",
+      network: "يلزم الاتصال لإلغاء طابع. تحقق من الشبكة ثم أعد المحاولة.",
+    },
     status: {
       online: "متصل",
       offline: "دون اتصال",
@@ -138,6 +155,8 @@ export const cashier: CashierMessages = {
       codeLabel: "رمز العميل",
       search: "ابحث",
       hint: "الرمز مكتوب أسفل رمز QR على البطاقة (مثل C-7K2M9Q). اضغط Enter للبحث.",
+      usbToggle: "وضع الماسح",
+      usbReady: "الماسح جاهز: امسح الرمز لتبدأ عملية البحث تلقائياً.",
     },
     queue: {
       title: (count) => `${visits(count)} في الانتظار`,

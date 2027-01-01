@@ -8,7 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { normalizeHex } from "@/lib/brand";
 import { getAuthContext, getCashierContext } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
-import { listActiveRewards } from "@/lib/loyalty";
+import { getCashierDayStats, listActiveRewards } from "@/lib/loyalty";
 import { CashierLogoutButton } from "./logout-button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -78,7 +78,10 @@ export default async function CashierPage() {
   }
 
   /* ---------- Device workspace ---------- */
-  const rewards = await listActiveRewards(cashier.location.id);
+  const [rewards, initialDayStats] = await Promise.all([
+    listActiveRewards(cashier.location.id),
+    getCashierDayStats(cashier.location.id, cashier.location.timezone),
+  ]);
   const color = normalizeHex(cashier.merchant.brandColor);
 
   return (
@@ -139,6 +142,7 @@ export default async function CashierPage() {
           rewards={rewards.map((r) => ({ id: r.id, title: r.title, cost: r.cost }))}
           timeZone={cashier.location.timezone}
           rules={cashier.program}
+          initialDayStats={initialDayStats}
         />
 
         <p className="mt-6 text-center text-[12px] leading-5 text-muted">

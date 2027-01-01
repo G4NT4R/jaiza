@@ -242,6 +242,9 @@ test.describe("Public pages, card and cashier — English and Arabic translation
       await expect(cashier.getByRole("button", { name: "تسجيل الخروج" })).toBeVisible();
       await expect(cashier.getByText("زيارة واحدة = +1 طابع")).toBeVisible();
       await expect(cashier.getByText("المنضدة", { exact: true }).first()).toBeVisible();
+      await expect(cashier.getByTestId("terminal-day-stats")).toBeVisible();
+      await expect(cashier.getByText("زيارات اليوم")).toBeVisible();
+      await expect(cashier.getByTestId("scanner-mode-toggle")).toContainText("وضع الماسح");
 
       await cashier.locator("#terminal-code").fill(SEEDED_CLIENT);
       await cashier.getByRole("button", { name: "ابحث" }).click();
@@ -253,6 +256,8 @@ test.describe("Public pages, card and cashier — English and Arabic translation
       await expect(cashier.getByTestId("terminal-flash")).toContainText(
         `+1 طابع للبطاقة ${SEEDED_CLIENT}`,
       );
+      await expect(cashier.getByTestId("terminal-undo")).toContainText("إلغاء آخر طابع");
+      await assertNoHorizontalOverflow(cashier);
 
       // Same device session in English.
       await cashierContext.addCookies([{ name: "jaiza-locale", value: "en", url: COOKIE_URL }]);
@@ -262,6 +267,8 @@ test.describe("Public pages, card and cashier — English and Arabic translation
       await expect(cashier.getByRole("heading", { name: "Record a visit", level: 1 })).toBeVisible();
       await expect(cashier.getByRole("button", { name: "Sign out" })).toBeVisible();
       await expect(cashier.getByText("1 visit = +1 stamp")).toBeVisible();
+      await expect(cashier.getByText("Visits today")).toBeVisible();
+      await expect(cashier.getByTestId("scanner-mode-toggle")).toContainText("USB scanner");
 
       await cashier.locator("#terminal-code").fill(SEEDED_CLIENT);
       await cashier.getByRole("button", { name: "Search" }).click();

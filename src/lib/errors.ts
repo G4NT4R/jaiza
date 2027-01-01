@@ -15,7 +15,9 @@ export type AppErrorCode =
   | "invalid_reason"
   | "invalid_input"
   | "unauthorized"
-  | "rate_limited";
+  | "rate_limited"
+  | "undo_expired"
+  | "undo_unavailable";
 
 const MESSAGES: Record<AppErrorCode, string> = {
   not_found: "Ce programme n'existe pas ou n'est plus actif.",
@@ -34,6 +36,8 @@ const MESSAGES: Record<AppErrorCode, string> = {
   invalid_input: "Certaines informations sont invalides. Vérifiez le formulaire.",
   unauthorized: "Vous devez être connecté pour faire cela.",
   rate_limited: "Trop de tentatives. Réessayez dans quelques instants.",
+  undo_expired: "Le délai de 30 secondes pour annuler ce tampon est dépassé.",
+  undo_unavailable: "Ce tampon ne peut plus être annulé.",
 };
 
 export function errorMessage(code: string): string {

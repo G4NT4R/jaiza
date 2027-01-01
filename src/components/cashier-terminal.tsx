@@ -2,6 +2,7 @@
 
 import jsQR from "jsqr";
 import {
+  CalendarCheck,
   Camera,
   CameraOff,
   Check,
@@ -12,8 +13,10 @@ import {
   Plus,
   QrCode,
   RefreshCw,
+  ScanBarcode,
   Search,
   Sparkles,
+  Undo2,
   WifiOff,
 } from "lucide-react";
 import {
@@ -31,7 +34,7 @@ import { Alert } from "@/components/ui/alert";
 import { normalizeHex } from "@/lib/brand";
 import { formatRelative, intlLocale, unitLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
-import type { ClientSnapshot } from "@/lib/loyalty";
+import type { ClientSnapshot, DayStats } from "@/lib/loyalty";
 import {
   isHappyHourActive,
   previewVisitAmount,
@@ -47,6 +50,12 @@ import {
   subscribeOfflineQueue,
   subscribeOnline,
 } from "@/lib/offline-queue";
+import {
+  getServerUsbScannerMode,
+  getUsbScannerMode,
+  setUsbScannerMode,
+  subscribeUsbScannerMode,
+} from "@/lib/terminal-prefs";
 
 type TerminalReward = { id: string; title: string; cost: number };
 
@@ -61,10 +70,15 @@ type TerminalProps = {
   /** Location timezone and programme rules used to preview happy hour and tier bonuses. */
   timeZone: string;
   rules: RuleProgram;
+  /** Visits and rewards already recorded today in the location timezone. */
+  initialDayStats: DayStats;
 };
 
 type Flash = { tone: "success" | "error" | "info" | "warning"; text: string };
 type CameraState = "off" | "starting" | "on" | "error";
+type LastCredit = { code: string; transactionId: string; amount: number; expiresAt: number };
+
+const UNDO_WINDOW_MS = 30_000;
 
 function genRef(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -117,6 +131,7 @@ export function CashierTerminal({
   rewards,
   timeZone,
   rules,
+  initialDayStats,
 }: TerminalProps) {
   const { locale, t } = useI18n();
   const m = t.cashier.terminal;
@@ -126,13 +141,16 @@ export function CashierTerminal({
 
   const [codeInput, setCodeInput] = useState("");
   const [client, setClientState] = useState<ClientSnapshot | null>(null);
-  const [busy, setBusy] = useState<"lookup" | "credit" | "redeem" | null>(null);
+  const [busy, setBusy] = useState<"lookup" | "credit" | "redeem" | "undo" | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
   const [camera, setCamera] = useState<CameraState>("off");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   // Clock kept out of render so the happy-hour preview stays pure; refreshed every 30 s.
   const [now, setNow] = useState(0);
+  const [dayStats, setDayStats] = useState<DayStats>(initialDayStats);
+  const [lastCredit, setLastCredit] = useState<LastCredit | null>(null);
+  const [undoNow, setUndoNow] = useState(0);
 
   // Online status and the offline queue are external stores (navigator + localStorage).
   const online = useSyncExternalStore(subscribeOnline, getOnlineStatus, getServerOnlineStatus);
@@ -142,6 +160,12 @@ export function CashierTerminal({
   );
   const queueSnapshot = useCallback(() => getOfflineQueue(terminalId), [terminalId]);
   const queue = useSyncExternalStore(subscribeQueue, queueSnapshot, getServerOfflineQueue);
+  const scannerSnapshot = useCallback(() => getUsbScannerMode(terminalId), [terminalId]);
+  const scannerMode = useSyncExternalStore(
+    subscribeUsbScannerMode,
+    scannerSnapshot,
+    getServerUsbScannerMode,
+  );
 
   const clientRef = useRef<ClientSnapshot | null>(null);
   const syncingRef = useRef(false);
@@ -153,11 +177,44 @@ export function CashierTerminal({
   const busyRef = useRef(false);
   const cameraAttemptRef = useRef(0);
   const lastDecodeRef = useRef(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const scannerBufferRef = useRef("");
 
   const setClient = useCallback((next: ClientSnapshot | null) => {
     clientRef.current = next;
     setClientState(next);
   }, []);
+
+  /* ---------------- Day counter & undo timer ---------------- */
+
+  const refreshDayStats = useCallback(async () => {
+    try {
+      const response = await fetch("/api/cashier/day", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const json = await readJson(response);
+      if (!response.ok || json.ok !== true) return;
+      const stats = json.stats as Partial<DayStats> | undefined;
+      if (stats && typeof stats.visits === "number" && typeof stats.rewards === "number") {
+        setDayStats({ visits: stats.visits, rewards: stats.rewards });
+      }
+    } catch {
+      // Keep the last known counters when the network is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!lastCredit) return;
+    const tick = () => {
+      const current = Date.now();
+      setUndoNow(current);
+      if (current >= lastCredit.expiresAt) setLastCredit(null);
+    };
+    tick();
+    const timer = setInterval(tick, 500);
+    return () => clearInterval(timer);
+  }, [lastCredit]);
 
   /* ---------------- Camera lifecycle ---------------- */
 
@@ -208,6 +265,7 @@ export function CashierTerminal({
   const lookup = useCallback(
     async (rawCode: string, source: "manual" | "scan" = "manual") => {
       if (busyRef.current) return;
+      scannerBufferRef.current = "";
       const code = normalizeManual(rawCode);
       if (code.length < 4) {
         setFlash({ tone: "error", text: m.lookup.shortCode });
@@ -264,6 +322,42 @@ export function CashierTerminal({
   useEffect(() => {
     lookupRef.current = lookup;
   }, [lookup]);
+
+  // USB barcode scanners act as keyboards: type the code then press Enter.
+  // When the mode is on, keys typed outside the code field are captured into
+  // the field, and Enter submits the lookup without clicking the button.
+  useEffect(() => {
+    if (!scannerMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "Enter") {
+        const buffered = scannerBufferRef.current;
+        if (buffered.length > 0) {
+          event.preventDefault();
+          scannerBufferRef.current = "";
+          void lookupRef.current(buffered, "manual");
+        }
+        return;
+      }
+      if (event.key.length !== 1 || !/^[a-zA-Z0-9-]$/.test(event.key)) return;
+      event.preventDefault();
+      const next = (scannerBufferRef.current + event.key.toUpperCase()).slice(0, 12);
+      scannerBufferRef.current = next;
+      setCodeInput(next);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [scannerMode]);
 
   const startCamera = useCallback(async () => {
     setCameraError(null);
@@ -403,6 +497,7 @@ export function CashierTerminal({
       // Keep anything that was not answered (network cut mid-batch) plus rejected ops are dropped with a notice.
       const remaining = ops.filter((op) => !results.some((r) => r.reference === op.reference));
       setOfflineQueue(terminalId, remaining);
+      if (doneReferences.size > 0) void refreshDayStats();
 
       // Refresh the open client if one of the replayed credits was theirs.
       const current = clientRef.current;
@@ -436,7 +531,7 @@ export function CashierTerminal({
       syncingRef.current = false;
       setSyncing(false);
     }
-  }, [terminalId, setClient, m]);
+  }, [terminalId, setClient, m, refreshDayStats]);
 
   // Replay anything left from a previous offline session, and resync as soon as the network returns.
   const syncRef = useRef(syncQueue);
@@ -483,7 +578,12 @@ export function CashierTerminal({
         });
         return;
       }
-      const result = json.result as { status: string; snapshot: ClientSnapshot; amount: number };
+      const result = json.result as {
+        status: string;
+        snapshot: ClientSnapshot;
+        amount: number;
+        transactionId: string;
+      };
       setClient(result.snapshot);
       const balance = result.snapshot.balance;
       const unit = unitLabel(mode, result.amount, locale);
@@ -500,6 +600,17 @@ export function CashierTerminal({
                 unitLabel(mode, balance, locale),
               ),
       });
+      if (result.status !== "duplicate" && result.transactionId) {
+        const stampNow = Date.now();
+        setUndoNow(stampNow);
+        setLastCredit({
+          code: current.code,
+          transactionId: result.transactionId,
+          amount: result.amount,
+          expiresAt: stampNow + UNDO_WINDOW_MS,
+        });
+      }
+      void refreshDayStats();
     } catch {
       // Network unreachable: queue the credit locally. The reference makes the replay idempotent.
       appendOfflineOp(terminalId, { reference, code: current.code, createdAt: Date.now() });
@@ -557,6 +668,7 @@ export function CashierTerminal({
           result.snapshot.balance,
         ),
       });
+      void refreshDayStats();
     } catch {
       setFlash({
         tone: "error",
@@ -566,6 +678,73 @@ export function CashierTerminal({
       busyRef.current = false;
       setBusy(null);
     }
+  }
+
+  async function undoLast() {
+    const target = lastCredit;
+    if (!target || busyRef.current) return;
+    busyRef.current = true;
+    setBusy("undo");
+    setFlash(null);
+    try {
+      const response = await fetch("/api/cashier/undo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({ code: target.code, transactionId: target.transactionId }),
+      });
+      const json = await readJson(response);
+      if (!response.ok || json.ok !== true) {
+        const errorCode = typeof json.error === "string" ? json.error : "";
+        setFlash({
+          tone: "error",
+          text:
+            response.status === 401
+              ? m.lookup.sessionExpired
+              : errorCode === "undo_expired"
+                ? m.undo.expired
+                : errorCode === "undo_unavailable"
+                  ? m.undo.unavailable
+                  : apiErrorText(json, m.undo.failed),
+        });
+        if (response.status === 409) {
+          setLastCredit(null);
+          void refreshDayStats();
+        }
+        return;
+      }
+      const result = json.result as { status: string; snapshot: ClientSnapshot; amount: number };
+      setLastCredit(null);
+      if (clientRef.current?.code === target.code) setClient(result.snapshot);
+      const reversed = Math.abs(result.amount);
+      setFlash({
+        tone: result.status === "duplicate" ? "info" : "success",
+        text:
+          result.status === "duplicate"
+            ? m.undo.alreadyUndone(target.code)
+            : m.undo.success(
+                target.code,
+                reversed,
+                unitLabel(mode, reversed, locale),
+                result.snapshot.balance,
+                unitLabel(mode, result.snapshot.balance, locale),
+              ),
+      });
+      void refreshDayStats();
+    } catch {
+      setFlash({ tone: "error", text: m.undo.network });
+    } finally {
+      busyRef.current = false;
+      setBusy(null);
+    }
+  }
+
+  function toggleScannerMode() {
+    const next = !scannerMode;
+    setUsbScannerMode(terminalId, next);
+    scannerBufferRef.current = "";
+    if (next) inputRef.current?.focus();
   }
 
   function resetClient() {
@@ -590,6 +769,9 @@ export function CashierTerminal({
       ? previewVisitAmount({ program: rules, tier: client.tier, now, timeZone })
       : creditAmount;
   const previewUnit = unitLabel(mode, previewAmount, locale);
+  const undoSecondsLeft = lastCredit
+    ? Math.max(1, Math.ceil((lastCredit.expiresAt - undoNow) / 1000))
+    : 0;
 
   const sortedRewards = [...rewards].sort((a, b) => a.cost - b.cost || a.title.localeCompare(b.title));
 
@@ -625,9 +807,72 @@ export function CashierTerminal({
         ) : null}
       </div>
 
+      {/* Day counter */}
+      <section
+        className="card mb-5 grid grid-cols-2"
+        aria-label={m.day.aria}
+        data-testid="terminal-day-stats"
+      >
+        <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-soft text-accent"
+            aria-hidden
+          >
+            <CalendarCheck size={18} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] leading-tight font-semibold text-muted">{m.day.visits}</p>
+            <p
+              className="font-display text-2xl leading-tight font-semibold text-ink"
+              data-testid="terminal-day-visits"
+            >
+              {dayStats.visits}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 border-s border-line px-4 py-3.5 sm:px-5">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-saffron-soft text-saffron-strong"
+            aria-hidden
+          >
+            <Gift size={18} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] leading-tight font-semibold text-muted">{m.day.rewards}</p>
+            <p
+              className="font-display text-2xl leading-tight font-semibold text-ink"
+              data-testid="terminal-day-rewards"
+            >
+              {dayStats.rewards}
+            </p>
+          </div>
+        </div>
+      </section>
+
       {flash ? (
         <div className="mb-5" data-testid="terminal-flash">
           <Alert tone={flash.tone}>{flash.text}</Alert>
+        </div>
+      ) : null}
+
+      {lastCredit ? (
+        <div
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-card"
+          data-testid="terminal-undo-bar"
+        >
+          <p className="text-[13px] font-medium text-muted">
+            {m.undo.lastStamp(lastCredit.code)}
+          </p>
+          <button
+            type="button"
+            onClick={() => void undoLast()}
+            disabled={busy !== null}
+            className="btn btn-secondary btn-sm shrink-0"
+            data-testid="terminal-undo"
+          >
+            {busy === "undo" ? <Spinner size={14} /> : <Undo2 size={14} aria-hidden />}
+            {busy === "undo" ? m.undo.pending : m.undo.button(undoSecondsLeft)}
+          </button>
         </div>
       ) : null}
 
@@ -711,15 +956,44 @@ export function CashierTerminal({
             </div>
 
             <form onSubmit={onSubmitManual} className="space-y-2" noValidate>
-              <label className="label" htmlFor="terminal-code">
-                {m.scanner.codeLabel}
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="label mb-0" htmlFor="terminal-code">
+                  {m.scanner.codeLabel}
+                </label>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={scannerMode}
+                  onClick={toggleScannerMode}
+                  data-testid="scanner-mode-toggle"
+                  className={clsx(
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition",
+                    scannerMode
+                      ? "border-accent/30 bg-mint-mist text-accent-strong"
+                      : "border-line bg-surface text-muted hover:text-ink",
+                  )}
+                >
+                  <ScanBarcode size={13} aria-hidden />
+                  {m.scanner.usbToggle}
+                  <span
+                    className={clsx(
+                      "h-1.5 w-1.5 rounded-full",
+                      scannerMode ? "bg-success" : "bg-line",
+                    )}
+                    aria-hidden
+                  />
+                </button>
+              </div>
               <div className="flex gap-2">
                 <input
+                  ref={inputRef}
                   id="terminal-code"
                   name="code"
                   value={codeInput}
-                  onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                  onChange={(e) => {
+                    scannerBufferRef.current = "";
+                    setCodeInput(e.target.value.toUpperCase());
+                  }}
                   placeholder="C-7K2M9Q"
                   autoComplete="off"
                   autoCapitalize="characters"
@@ -734,6 +1008,14 @@ export function CashierTerminal({
                 </button>
               </div>
               <p className="hint">{m.scanner.hint}</p>
+              {scannerMode ? (
+                <p
+                  className="text-[13px] leading-5 font-medium text-accent-strong"
+                  data-testid="scanner-mode-hint"
+                >
+                  {m.scanner.usbReady}
+                </p>
+              ) : null}
             </form>
           </section>
 

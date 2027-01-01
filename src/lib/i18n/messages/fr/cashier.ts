@@ -59,6 +59,11 @@ export const cashier = {
       "Aucun mot de passe n'est nécessaire : ce lien à usage unique fait office d'invitation.",
   },
   terminal: {
+    day: {
+      aria: "Compteur du jour",
+      visits: "Visites aujourd'hui",
+      rewards: "Récompenses du jour",
+    },
     lookup: {
       shortCode: "Saisissez le code inscrit sur la carte (ex. C-7K2M9Q).",
       sessionExpired: "Votre session a expiré. Reconnectez-vous pour continuer.",
@@ -120,6 +125,26 @@ export const cashier = {
       network:
         "Connexion perdue pendant la remise. Vérifiez le solde du client avant de recommencer.",
     },
+    undo: {
+      lastStamp: (code: string) => `Dernier tampon · ${code}`,
+      button: (seconds: number) => `Annuler le dernier tampon (${seconds} s)`,
+      pending: "Annulation…",
+      success: (
+        code: string,
+        amount: number,
+        unit: string,
+        balance: number,
+        balanceUnit: string,
+      ) =>
+        `Dernier tampon annulé pour ${code} (−${amount} ${unit}) · nouveau solde : ${balance} ${balanceUnit}.`,
+      alreadyUndone: (code: string) => `Ce tampon avait déjà été annulé pour ${code}.`,
+      failed: "Impossible d'annuler ce tampon.",
+      expired: "Délai de 30 secondes dépassé : ce tampon ne peut plus être annulé.",
+      unavailable:
+        "Ce tampon ne peut plus être annulé : une opération plus récente existe sur cette carte.",
+      network:
+        "Connexion requise pour annuler un tampon. Vérifiez le réseau puis réessayez.",
+    },
     status: {
       online: "En ligne",
       offline: "Hors ligne",
@@ -148,6 +173,9 @@ export const cashier = {
       search: "Rechercher",
       hint:
         "Le code figure sous le QR de la carte (ex. C-7K2M9Q). Entrée pour rechercher.",
+      usbToggle: "Mode douchette",
+      usbReady:
+        "Douchette prête : scannez le code, la recherche se lance automatiquement.",
     },
     queue: {
       title: (count: number) => `${count} visite${count > 1 ? "s" : ""} en attente`,

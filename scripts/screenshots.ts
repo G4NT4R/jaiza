@@ -278,10 +278,18 @@ async function main() {
     await cashier.waitForURL((url) => url.pathname === "/cashier", { timeout: 30_000 });
     await cashier.getByRole("heading", { name: "Enregistrer une visite" }).waitFor();
 
+    await cashier.getByTestId("scanner-mode-toggle").click();
     await cashier.locator("#terminal-code").fill(SEEDED_CLIENT);
     await cashier.getByRole("button", { name: "Rechercher" }).click();
     await cashier.getByTestId("terminal-code").waitFor();
     await capture(cashier, "12-cashier-terminal.png");
+
+    await cashier.getByRole("button", { name: /Ajouter \+1 tampon/ }).click();
+    await cashier.getByTestId("terminal-undo").waitFor();
+    await cashier.evaluate(() => window.scrollTo(0, 0));
+    await capture(cashier, "43-cashier-undo.png");
+    await cashier.getByTestId("terminal-undo").click();
+    await cashier.getByTestId("terminal-undo-bar").waitFor({ state: "detached" });
 
     // Same device terminal in Arabic (RTL).
     await cashierContext.addCookies([{ name: "jaiza-locale", value: "ar", url: BASE }]);
