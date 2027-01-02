@@ -18,7 +18,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LoyaltyCard } from "@/components/loyalty-card";
 import { PageHeader } from "@/components/page-header";
-import { requireMerchant } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { formatDateLong, formatDateTime, formatRelative, monthName, unitLabel } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ClientDetailPage({ params }: Props) {
-  const ctx = await requireMerchant();
+  const ctx = await requireManager();
   const { code } = await params;
   const { locale, t } = await getI18n();
   const copy = t.merchantClients.detail;
@@ -403,7 +403,11 @@ export default async function ClientDetailPage({ params }: Props) {
                         </p>
                         <p className="mt-0.5 text-[12px] leading-5 text-muted">
                           {meta.label} · {formatDateTime(tx.createdAt, ctx.location.timezone, locale)} ·{" "}
-                          {tx.actorType === "cashier" ? copy.actorCashier : copy.actorOwner}
+                          {tx.actorType === "cashier"
+                            ? copy.actorCashier
+                            : tx.actorType === "manager"
+                              ? t.merchant.roleNames.manager
+                              : copy.actorOwner}
                         </p>
                       </div>
                       <div className="shrink-0 text-end">

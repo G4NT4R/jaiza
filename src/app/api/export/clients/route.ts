@@ -9,6 +9,9 @@ export async function GET() {
   if (!ctx) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
+  if (ctx.role === "cashier") {
+    return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
+  }
   const csv = await exportClientsCsv(ctx.location.id);
   return new NextResponse(csv, {
     headers: {

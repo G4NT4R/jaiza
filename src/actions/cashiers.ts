@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { cashierDevices } from "@/db/schema";
 import type { FormState } from "@/lib/action-state";
-import { requireOwner } from "@/lib/auth";
+import { auditMember } from "@/lib/audit";
+import { requireManager } from "@/lib/auth";
 import { FREE_CASHIER_LIMIT } from "@/lib/constants";
 import { hashToken, randomToken } from "@/lib/crypto";
 import { getOrigin } from "@/lib/url";
@@ -14,7 +15,7 @@ import { getOrigin } from "@/lib/url";
 const CLAIM_TTL_MS = 15 * 60 * 1000;
 
 export async function createCashierAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   const name = String(formData.get("name") ?? "").trim();
   if (name.length < 2 || name.length > 40) {
     return { fieldErrors: { name: "Le nom doit faire 2 à 40 caractères (ex. « Comptoir 1 »)." } };
@@ -45,6 +46,12 @@ export async function createCashierAction(_prev: FormState, formData: FormData):
     createdAt: now,
     updatedAt: now,
   });
+  await auditMember(ctx, {
+    action: "device.created",
+    entityType: "cashier_device",
+    entityId: deviceId,
+    summary: `Terminal caissier créé : ${name}`,
+  });
   const origin = await getOrigin();
   revalidatePath("/cashiers");
   return {
@@ -55,7 +62,7 @@ export async function createCashierAction(_prev: FormState, formData: FormData):
 }
 
 export async function regenerateClaimAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   const id = String(formData.get("id") ?? "");
   const rows = await db
     .select()
@@ -82,6 +89,12 @@ export async function regenerateClaimAction(_prev: FormState, formData: FormData
       updatedAt: now,
     })
     .where(eq(cashierDevices.id, id));
+  await auditMember(ctx, {
+    action: "device.claim_regenerated",
+    entityType: "cashier_device",
+    entityId: id,
+    summary: `Nouveau lien d'accès généré : ${device.name}`,
+  });
   const origin = await getOrigin();
   revalidatePath("/cashiers");
   return {
@@ -92,8 +105,13 @@ export async function regenerateClaimAction(_prev: FormState, formData: FormData
 }
 
 export async function revokeCashierAction(formData: FormData): Promise<void> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   const id = String(formData.get("id") ?? "");
+  const rows = await db
+    .select({ name: cashierDevices.name })
+    .from(cashierDevices)
+    .where(and(eq(cashierDevices.id, id), eq(cashierDevices.locationId, ctx.location.id)))
+    .limit(1);
   await db
     .update(cashierDevices)
     .set({
@@ -104,6 +122,14 @@ export async function revokeCashierAction(formData: FormData): Promise<void> {
       updatedAt: Date.now(),
     })
     .where(and(eq(cashierDevices.id, id), eq(cashierDevices.locationId, ctx.location.id)));
+  if (rows[0]) {
+    await auditMember(ctx, {
+      action: "device.revoked",
+      entityType: "cashier_device",
+      entityId: id,
+      summary: `Terminal caissier révoqué : ${rows[0].name}`,
+    });
+  }
   revalidatePath("/cashiers");
   redirect("/cashiers?flash=revoked");
 }

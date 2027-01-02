@@ -72,6 +72,23 @@ export const merchants = sqliteTable("merchants", {
   createdAt: integer("created_at").notNull(),
 });
 
+export const locations = sqliteTable(
+  "locations",
+  {
+    id: text("id").primaryKey(),
+    merchantId: text("merchant_id")
+      .notNull()
+      .references(() => merchants.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Public join link segment, e.g. /j/cafe-zellige-anfa. Unique across merchants. */
+    slug: text("slug").notNull().unique(),
+    address: text("address"),
+    timezone: text("timezone").notNull().default("Africa/Casablanca"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("locations_merchant_idx").on(t.merchantId)],
+);
+
 export const merchantMembers = sqliteTable(
   "merchant_members",
   {
@@ -82,30 +99,20 @@ export const merchantMembers = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    role: text("role", { enum: ["owner", "manager"] })
+    role: text("role", { enum: ["owner", "manager", "cashier"] })
       .notNull()
       .default("owner"),
+    /** Null = all locations (owner, or manager without scope); cashiers always have one. */
+    locationId: text("location_id").references(() => locations.id, {
+      onDelete: "set null",
+    }),
     createdAt: integer("created_at").notNull(),
   },
   (t) => [
     uniqueIndex("merchant_members_unique").on(t.merchantId, t.userId),
     index("merchant_members_user_idx").on(t.userId),
+    index("merchant_members_location_idx").on(t.locationId),
   ],
-);
-
-export const locations = sqliteTable(
-  "locations",
-  {
-    id: text("id").primaryKey(),
-    merchantId: text("merchant_id")
-      .notNull()
-      .references(() => merchants.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
-    address: text("address"),
-    timezone: text("timezone").notNull().default("Africa/Casablanca"),
-    createdAt: integer("created_at").notNull(),
-  },
-  (t) => [index("locations_merchant_idx").on(t.merchantId)],
 );
 
 export const programs = sqliteTable("programs", {
@@ -248,7 +255,11 @@ export const transactions = sqliteTable(
     note: text("note"),
     /** Idempotency key, unique per location. Client-generated UUID for offline ops. */
     reference: text("reference").notNull(),
-    actorType: text("actor_type", { enum: ["owner", "cashier"] }).notNull(),
+    actorType: text("actor_type", { enum: ["owner", "manager", "cashier"] }).notNull(),
+    /** Signed-in team member who recorded the operation (null for legacy rows/device-only). */
+    actorUserId: text("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     cashierDeviceId: text("cashier_device_id"),
     createdAt: integer("created_at").notNull(),
   },
@@ -469,6 +480,50 @@ export const referrals = sqliteTable(
   ],
 );
 
+/* ------------------------------------------------------------------ */
+/* Team activity log (multi-location journal & security audit)          */
+/* ------------------------------------------------------------------ */
+
+export const AUDIT_ACTOR_VALUES = [
+  "owner",
+  "manager",
+  "cashier",
+  "device",
+  "system",
+] as const;
+
+export const auditLogs = sqliteTable(
+  "audit_logs",
+  {
+    id: text("id").primaryKey(),
+    merchantId: text("merchant_id")
+      .notNull()
+      .references(() => merchants.id, { onDelete: "cascade" }),
+    locationId: text("location_id").references(() => locations.id, {
+      onDelete: "set null",
+    }),
+    actorType: text("actor_type", { enum: AUDIT_ACTOR_VALUES }).notNull(),
+    actorUserId: text("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    actorLabel: text("actor_label").notNull(),
+    actorRole: text("actor_role").notNull(),
+    /** Dotted event name, e.g. location.created, member.added, auth.login. */
+    action: text("action").notNull(),
+    entityType: text("entity_type"),
+    entityId: text("entity_id"),
+    /** Human-readable French summary shown in the journal. */
+    summary: text("summary").notNull(),
+    /** Optional JSON payload (never contains secrets or client emails). */
+    metadata: text("metadata"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    index("audit_logs_merchant_created_idx").on(t.merchantId, t.createdAt),
+    index("audit_logs_location_created_idx").on(t.locationId, t.createdAt),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Merchant = typeof merchants.$inferSelect;
 export type Location = typeof locations.$inferSelect;
@@ -483,3 +538,4 @@ export type AutomationRun = typeof automationRuns.$inferSelect;
 export type ClientNotificationPrefs = typeof clientNotificationPrefs.$inferSelect;
 export type GoogleReviewInvitation = typeof googleReviewInvitations.$inferSelect;
 export type Referral = typeof referrals.$inferSelect;
+export type AuditLog = typeof auditLogs.$inferSelect;

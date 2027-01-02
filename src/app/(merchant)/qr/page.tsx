@@ -4,7 +4,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { CopyButton, PrintButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
-import { requireMerchant } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { normalizeHex, shadeHex } from "@/lib/brand";
 import { FREE_CLIENT_LIMIT } from "@/lib/constants";
 import { initials, unitLabel } from "@/lib/format";
@@ -18,11 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function QrPage() {
-  const ctx = await requireMerchant();
+  const ctx = await requireManager();
   const origin = await getOrigin();
   const { locale, t } = await getI18n();
   const q = t.merchantQr;
-  const joinUrl = `${origin}/j/${ctx.merchant.slug}`;
+  const joinUrl = `${origin}/j/${ctx.location.slug}`;
   const rewards = await listActiveRewards(ctx.location.id);
   const cheapest = rewards[0] ?? null;
   const color = normalizeHex(ctx.merchant.brandColor);
@@ -84,7 +84,7 @@ export default async function QrPage() {
           description={q.description}
           actions={
             <>
-              <a href={qrPng} download={`jaiza-qr-${ctx.merchant.slug}.png`} className="btn btn-secondary btn-sm">
+              <a href={qrPng} download={`jaiza-qr-${ctx.location.slug}.png`} className="btn btn-secondary btn-sm">
                 <Download size={15} aria-hidden />
                 {q.downloadQr}
               </a>
@@ -112,7 +112,7 @@ export default async function QrPage() {
               />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Link href={`/j/${ctx.merchant.slug}`} target="_blank" className="btn btn-ghost btn-sm">
+              <Link href={`/j/${ctx.location.slug}`} target="_blank" className="btn btn-ghost btn-sm">
                 <ExternalLink size={14} className="rtl:-scale-x-100" aria-hidden />
                 {q.link.openClientPage}
               </Link>

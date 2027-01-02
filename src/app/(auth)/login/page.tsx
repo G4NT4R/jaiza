@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, homeForUser } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { LoginForm } from "../_components/auth-forms";
 
@@ -26,7 +26,7 @@ export default async function LoginPage({
   const sp = await searchParams;
   const next = safeNext(sp.next);
   const user = await getSessionUser();
-  if (user) redirect(next ?? "/dashboard");
+  if (user) redirect(next ?? (await homeForUser(user.id)));
 
   return <LoginForm next={next} nextError={sp.demo === "missing"} />;
 }

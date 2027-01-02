@@ -5,12 +5,13 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { rewards } from "@/db/schema";
 import type { FormState } from "@/lib/action-state";
-import { requireOwner } from "@/lib/auth";
+import { auditMember } from "@/lib/audit";
+import { requireManager } from "@/lib/auth";
 
 const MAX_REWARDS = 20;
 
 export async function saveRewardAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   const id = String(formData.get("id") ?? "").trim();
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -37,6 +38,12 @@ export async function saveRewardAction(_prev: FormState, formData: FormData): Pr
       .update(rewards)
       .set({ title, description: description || null, cost, active, updatedAt: now })
       .where(eq(rewards.id, id));
+    await auditMember(ctx, {
+      action: "reward.updated",
+      entityType: "reward",
+      entityId: id,
+      summary: `Récompense modifiée : ${title}`,
+    });
     revalidatePath("/", "layout");
     return { ok: true, message: "Récompense mise à jour." };
   }
@@ -49,8 +56,9 @@ export async function saveRewardAction(_prev: FormState, formData: FormData): Pr
     return { error: `La démo est limitée à ${MAX_REWARDS} récompenses par programme.` };
   }
   const nextPosition = (countRows[0]?.value ?? 0) + 1;
+  const rewardId = crypto.randomUUID();
   await db.insert(rewards).values({
-    id: crypto.randomUUID(),
+    id: rewardId,
     locationId: ctx.location.id,
     title,
     description: description || null,
@@ -60,12 +68,18 @@ export async function saveRewardAction(_prev: FormState, formData: FormData): Pr
     createdAt: now,
     updatedAt: now,
   });
+  await auditMember(ctx, {
+    action: "reward.created",
+    entityType: "reward",
+    entityId: rewardId,
+    summary: `Récompense ajoutée : ${title}`,
+  });
   revalidatePath("/", "layout");
   return { ok: true, message: "Récompense ajoutée. Elle apparaît déjà sur les cartes." };
 }
 
 export async function toggleRewardAction(formData: FormData): Promise<void> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   const id = String(formData.get("id") ?? "");
   const rows = await db
     .select()
@@ -78,12 +92,31 @@ export async function toggleRewardAction(formData: FormData): Promise<void> {
     .update(rewards)
     .set({ active: !reward.active, updatedAt: Date.now() })
     .where(eq(rewards.id, id));
+  await auditMember(ctx, {
+    action: "reward.toggled",
+    entityType: "reward",
+    entityId: id,
+    summary: `Récompense ${reward.active ? "désactivée" : "réactivée"} : ${reward.title}`,
+  });
   revalidatePath("/", "layout");
 }
 
 export async function deleteRewardAction(formData: FormData): Promise<void> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   const id = String(formData.get("id") ?? "");
+  const rows = await db
+    .select({ title: rewards.title })
+    .from(rewards)
+    .where(and(eq(rewards.id, id), eq(rewards.locationId, ctx.location.id)))
+    .limit(1);
   await db.delete(rewards).where(and(eq(rewards.id, id), eq(rewards.locationId, ctx.location.id)));
+  if (rows[0]) {
+    await auditMember(ctx, {
+      action: "reward.deleted",
+      entityType: "reward",
+      entityId: id,
+      summary: `Récompense supprimée : ${rows[0].title}`,
+    });
+  }
   revalidatePath("/", "layout");
 }

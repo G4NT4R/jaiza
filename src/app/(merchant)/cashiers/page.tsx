@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { cashierDevices } from "@/db/schema";
 import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/ui/alert";
-import { requireOwner } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { nowMs } from "@/lib/time";
 import { CashiersManager, type CashierRow } from "./cashiers-manager";
@@ -19,7 +19,7 @@ export default async function CashiersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   const { t } = await getI18n();
   const copy = t.merchantCashiers;
   const sp = await searchParams;

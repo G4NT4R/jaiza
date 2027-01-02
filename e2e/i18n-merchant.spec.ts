@@ -41,6 +41,9 @@ test.describe("Merchant space — English and Arabic translations + RTL", () => 
       { path: "/branding", heading: "Card identity", level: 1 },
       { path: "/qr", heading: "QR & poster", level: 1 },
       { path: "/subscription", heading: "Subscription", level: 1 },
+      { path: "/locations", heading: "Locations", level: 1 },
+      { path: "/team", heading: "Team", level: 1 },
+      { path: "/activity", heading: "Activity log", level: 1 },
       { path: "/settings", heading: "Settings", level: 1 },
       { path: "/scan", heading: "Scan a card", level: 1 },
     ];
@@ -96,6 +99,9 @@ test.describe("Merchant space — English and Arabic translations + RTL", () => 
       { path: "/branding", heading: "هوية البطاقة", level: 1 },
       { path: "/qr", heading: "رمز QR والملصق", level: 1 },
       { path: "/subscription", heading: "الاشتراك", level: 1 },
+      { path: "/locations", heading: "نقاط البيع", level: 1 },
+      { path: "/team", heading: "الفريق", level: 1 },
+      { path: "/activity", heading: "سجل النشاط", level: 1 },
       { path: "/settings", heading: "الإعدادات", level: 1 },
       { path: "/scan", heading: "مسح بطاقة", level: 1 },
     ];

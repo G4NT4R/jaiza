@@ -5,16 +5,16 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { passwordResets, sessions, users } from "@/db/schema";
 import type { FormState } from "@/lib/action-state";
-import { createSession, destroySession, getSessionUser } from "@/lib/auth";
+import { createSession, destroySession, getSessionUser, homeForUser } from "@/lib/auth";
 import { hashPassword, hashToken, randomToken, verifyPassword } from "@/lib/crypto";
 import { getDemoCredentials } from "@/lib/env";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RESET_TTL_MS = 30 * 60 * 1000;
 
-function safeNext(value: FormDataEntryValue | null): string {
+function safeNext(value: FormDataEntryValue | null): string | null {
   const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  return next.startsWith("/") && !next.startsWith("//") ? next : null;
 }
 
 export async function signupAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -70,7 +70,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
     return { error: "E-mail ou mot de passe incorrect." };
   }
   await createSession(user.id);
-  redirect(next);
+  redirect(next ?? (await homeForUser(user.id)));
 }
 
 /** One-click demo session for portfolio reviewers. Uses the seeded demo account. */
@@ -147,7 +147,7 @@ export async function resetPasswordAction(_prev: FormState, formData: FormData):
     await tx.delete(sessions).where(eq(sessions.userId, reset.userId));
   });
   await createSession(reset.userId);
-  redirect("/dashboard");
+  redirect(await homeForUser(reset.userId));
 }
 
 export async function logoutAction(): Promise<void> {

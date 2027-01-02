@@ -118,9 +118,9 @@ abonnement Pro actif.
 
 ### 11. Multi-points de vente et rôles
 
-- [ ] Activer la table `locations` dans l'interface et le sélecteur de point de vente.
-- [ ] Rôles propriétaire / gérant / caissier, statistiques par point de vente.
-- [ ] Journal d'activité et tests de cloisonnement.
+- [x] Activer la table `locations` dans l'interface et le sélecteur de point de vente.
+- [x] Rôles propriétaire / gérant / caissier, statistiques par point de vente.
+- [x] Journal d'activité et tests de cloisonnement.
 
 ### 12. Terminal caissier
 
@@ -210,7 +210,8 @@ côté client et aucune récompense n'est déclenchée.
 | 16 | Accueil & acquisition : calculateur interactif, chiffres animés, visite guidée en GIF, image Open Graph dynamique, `sitemap.xml` et `robots.txt` | `feat(landing):` | ✅ |
 | 17 | Terminal caissier : mode douchette USB, annulation du dernier tampon sous 30 s, compteur du jour | `feat(cashier):` | ✅ |
 | 18 | Terminal caissier (suite) : retour sonore/haptique réglable | `feat(cashier):` | ✅ |
-| Ensuite | Recherche rapide par code court (plus tard) → multi-points de vente → studio QR | `feat:` | — |
+| 19 | Multi-points de vente et rôles : points de vente, sélecteur, propriétaire / gérant / caissier, statistiques par point de vente, journal d'activité et cloisonnement | `feat(team):` | ✅ |
+| Ensuite | Sécurité et exploitation → recherche rapide par code court (plus tard) → studio QR | `feat:` | — |
 
 ## Idées en réserve
 

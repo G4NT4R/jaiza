@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   clients,
@@ -105,8 +105,8 @@ export async function getPublicProgramBySlug(slug: string): Promise<PublicProgra
     .from(merchants)
     .innerJoin(locations, eq(locations.merchantId, merchants.id))
     .innerJoin(programs, eq(programs.locationId, locations.id))
-    .where(eq(merchants.slug, slug))
-    .orderBy(asc(locations.createdAt))
+    .where(or(eq(locations.slug, slug), eq(merchants.slug, slug)))
+    .orderBy(sql`case when ${locations.slug} = ${slug} then 0 else 1 end`, asc(locations.createdAt))
     .limit(1);
   const row = rows[0];
   if (!row) return null;
@@ -580,7 +580,9 @@ export type CashierLookup = ClientSnapshot & {
 function actorFields(ctx: TerminalContext) {
   return {
     actorType: ctx.actorType,
-    cashierDeviceId: ctx.actorType === "cashier" ? (ctx.cashierDeviceId ?? null) : null,
+    actorUserId: ctx.actorUserId ?? null,
+    cashierDeviceId:
+      ctx.actorType === "cashier" && ctx.cashierDeviceId ? ctx.cashierDeviceId : null,
   };
 }
 
@@ -1003,10 +1005,12 @@ export async function undoLastCredit(
   const original = rows[0];
   if (!original) throw new AppError("undo_unavailable", 409);
 
-  const sameActor =
-    ctx.actorType === "cashier"
-      ? original.actorType === "cashier" && original.cashierDeviceId === ctx.cashierDeviceId
-      : original.actorType === "owner";
+  const fromDevice = ctx.actorType === "cashier" && Boolean(ctx.cashierDeviceId);
+  const sameActor = fromDevice
+    ? original.actorType === "cashier" && original.cashierDeviceId === ctx.cashierDeviceId
+    : original.actorType === ctx.actorType &&
+      original.cashierDeviceId === null &&
+      (original.actorUserId ?? null) === (ctx.actorUserId ?? null);
   if (!sameActor) throw new AppError("undo_unavailable", 409);
 
   const now = Date.now();

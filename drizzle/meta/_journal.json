@@ -43,6 +43,13 @@
       "when": 1798747407389,
       "tag": "0005_referral_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798881060429,
+      "tag": "0006_panoramic_obadiah_stane",
+      "breakpoints": true
     }
   ]
 }

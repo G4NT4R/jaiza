@@ -5,8 +5,10 @@ import {
   ChartColumn,
   CreditCard,
   Gift,
+  History,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
   Palette,
   QrCode,
@@ -14,6 +16,7 @@ import {
   Settings,
   SlidersHorizontal,
   Smartphone,
+  UserRoundCog,
   Users,
   X,
 } from "lucide-react";
@@ -22,6 +25,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { logoutAction } from "@/actions/auth";
+import { switchLocationAction } from "@/actions/locations";
+import type { MemberRole } from "@/lib/auth";
 import { LanguageToggle } from "@/components/language-toggle";
 import { JaizaLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -40,36 +45,53 @@ type NavKey =
   | "qr"
   | "cashiers"
   | "subscription"
-  | "settings";
-type GroupKey = "manage" | "program" | "account";
-type NavItem = { href: string; labelKey: NavKey; icon: typeof LayoutDashboard };
+  | "settings"
+  | "locations"
+  | "team"
+  | "activity";
+type GroupKey = "manage" | "program" | "account" | "network";
+type NavItem = {
+  href: string;
+  labelKey: NavKey;
+  icon: typeof LayoutDashboard;
+  roles: MemberRole[];
+};
+const OWNER_MANAGER: MemberRole[] = ["owner", "manager"];
 
 const NAV_GROUPS: { titleKey: GroupKey; items: NavItem[] }[] = [
   {
     titleKey: "manage",
     items: [
-      { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-      { href: "/analytics", labelKey: "analytics", icon: ChartColumn },
-      { href: "/automations", labelKey: "automations", icon: BellRing },
-      { href: "/scan", labelKey: "scan", icon: ScanLine },
-      { href: "/clients", labelKey: "clients", icon: Users },
+      { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard, roles: OWNER_MANAGER },
+      { href: "/analytics", labelKey: "analytics", icon: ChartColumn, roles: OWNER_MANAGER },
+      { href: "/automations", labelKey: "automations", icon: BellRing, roles: OWNER_MANAGER },
+      { href: "/scan", labelKey: "scan", icon: ScanLine, roles: ["owner", "manager", "cashier"] },
+      { href: "/clients", labelKey: "clients", icon: Users, roles: OWNER_MANAGER },
     ],
   },
   {
     titleKey: "program",
     items: [
-      { href: "/rewards", labelKey: "rewards", icon: Gift },
-      { href: "/program", labelKey: "program", icon: SlidersHorizontal },
-      { href: "/branding", labelKey: "branding", icon: Palette },
-      { href: "/qr", labelKey: "qr", icon: QrCode },
+      { href: "/rewards", labelKey: "rewards", icon: Gift, roles: OWNER_MANAGER },
+      { href: "/program", labelKey: "program", icon: SlidersHorizontal, roles: OWNER_MANAGER },
+      { href: "/branding", labelKey: "branding", icon: Palette, roles: OWNER_MANAGER },
+      { href: "/qr", labelKey: "qr", icon: QrCode, roles: OWNER_MANAGER },
+    ],
+  },
+  {
+    titleKey: "network",
+    items: [
+      { href: "/locations", labelKey: "locations", icon: MapPin, roles: OWNER_MANAGER },
+      { href: "/team", labelKey: "team", icon: UserRoundCog, roles: ["owner"] },
+      { href: "/activity", labelKey: "activity", icon: History, roles: OWNER_MANAGER },
     ],
   },
   {
     titleKey: "account",
     items: [
-      { href: "/cashiers", labelKey: "cashiers", icon: Smartphone },
-      { href: "/subscription", labelKey: "subscription", icon: CreditCard },
-      { href: "/settings", labelKey: "settings", icon: Settings },
+      { href: "/cashiers", labelKey: "cashiers", icon: Smartphone, roles: OWNER_MANAGER },
+      { href: "/subscription", labelKey: "subscription", icon: CreditCard, roles: ["owner"] },
+      { href: "/settings", labelKey: "settings", icon: Settings, roles: OWNER_MANAGER },
     ],
   },
 ];
@@ -78,13 +100,25 @@ export type MerchantShellProps = {
   children: ReactNode;
   user: { name: string; email: string };
   merchant: { name: string; locationName: string; brandColor: string };
+  role: MemberRole;
+  locations: { id: string; name: string }[];
+  activeLocationId: string;
   plan: { isPro: boolean; clientCount: number; freeLimit: number };
 };
 
-export function MerchantShell({ children, user, merchant, plan }: MerchantShellProps) {
+export function MerchantShell({
+  children,
+  user,
+  merchant,
+  role,
+  locations,
+  activeLocationId,
+  plan,
+}: MerchantShellProps) {
   const { t } = useI18n();
   const copy = t.merchant;
   const pathname = usePathname();
+  const homeHref = role === "cashier" ? "/scan" : "/dashboard";
   // The drawer remembers which page it was opened on, so navigating to another page closes it.
   const [openPath, setOpenPath] = useState<string | null>(null);
   const open = openPath === pathname;
@@ -151,7 +185,7 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-5">
-        <JaizaLogo href="/dashboard" size={32} />
+        <JaizaLogo href={homeHref} size={32} />
         <div className="flex items-center gap-1">
           <LanguageToggle />
           <ThemeToggle />
@@ -177,19 +211,44 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-ink">{merchant.name}</p>
-            <p className="truncate text-[12px] text-muted">{merchant.locationName}</p>
+            {locations.length > 1 ? (
+              <form action={switchLocationAction} className="mt-1">
+                <label className="sr-only" htmlFor="shell-location-switch">
+                  {copy.switchLocation}
+                </label>
+                <select
+                  id="shell-location-switch"
+                  name="locationId"
+                  defaultValue={activeLocationId}
+                  aria-label={copy.switchLocation}
+                  onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                  className="w-full max-w-full cursor-pointer truncate rounded-lg border border-line bg-surface px-1.5 py-1 text-[12px] font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {locations.map((location) => (
+                    <option key={location.id} value={location.id}>
+                      {location.name}
+                    </option>
+                  ))}
+                </select>
+              </form>
+            ) : (
+              <p className="truncate text-[12px] text-muted">{merchant.locationName}</p>
+            )}
           </div>
         </div>
       </div>
 
       <nav aria-label={copy.navLabel} className="mt-4 flex-1 overflow-y-auto px-3 pb-4">
-        {NAV_GROUPS.map((group) => (
+        {NAV_GROUPS.map((group) => {
+          const items = group.items.filter((item) => item.roles.includes(role));
+          if (items.length === 0) return null;
+          return (
           <div key={group.titleKey} className="mb-5">
             <p className="px-3 pb-1.5 text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
               {copy.groups[group.titleKey]}
             </p>
             <ul className="space-y-0.5">
-              {group.items.map((item) => {
+              {items.map((item) => {
                 const active = isActive(item.href);
                 const Icon = item.icon;
                 return (
@@ -222,7 +281,8 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
               })}
             </ul>
           </div>
-        ))}
+          );
+        })}
       </nav>
 
       <div className="shrink-0 border-t border-line p-4">
@@ -250,9 +310,11 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
                   style={{ width: `${Math.min(100, Math.round((plan.clientCount / plan.freeLimit) * 100))}%` }}
                 />
               </div>
-              <Link href="/subscription" className="mt-3 inline-flex text-[12px] font-semibold text-accent hover:underline">
-                {copy.plan.upgrade}
-              </Link>
+              {role === "owner" ? (
+                <Link href="/subscription" className="mt-3 inline-flex text-[12px] font-semibold text-accent hover:underline">
+                  {copy.plan.upgrade}
+                </Link>
+              ) : null}
             </>
           ) : (
             <p className="mt-2 text-[12px] leading-5 text-muted">{copy.plan.proThanks}</p>
@@ -265,7 +327,9 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
           </span>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-[13px] font-semibold text-ink">{user.name}</p>
-            <p className="truncate text-[11px] text-muted">{user.email}</p>
+            <p className="truncate text-[11px] text-muted">
+              {user.email} · {copy.roleNames[role]}
+            </p>
           </div>
           <form action={logoutAction}>
             <button
@@ -316,7 +380,7 @@ export function MerchantShell({ children, user, merchant, plan }: MerchantShellP
         >
           <Menu size={20} aria-hidden />
         </button>
-        <JaizaLogo href="/dashboard" size={26} />
+        <JaizaLogo href={homeHref} size={26} />
         <div className="flex items-center gap-1.5">
           <LanguageToggle />
           <ThemeToggle />

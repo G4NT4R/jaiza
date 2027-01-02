@@ -5,10 +5,13 @@ export const merchant = {
   openMenu: "Ouvrir le menu",
   closeMenu: "Fermer le menu",
   menuTitle: "Menu de navigation",
+  activeLocation: "Point de vente actif",
+  switchLocation: "Changer de point de vente",
   groups: {
     manage: "Pilotage",
     program: "Programme",
     account: "Équipe & compte",
+    network: "Réseau",
   },
   nav: {
     dashboard: "Tableau de bord",
@@ -23,6 +26,14 @@ export const merchant = {
     cashiers: "Caissiers",
     subscription: "Abonnement",
     settings: "Réglages",
+    locations: "Points de vente",
+    team: "Équipe",
+    activity: "Journal d'activité",
+  },
+  roleNames: {
+    owner: "Propriétaire",
+    manager: "Gérant",
+    cashier: "Caissier",
   },
   plan: {
     free: "Offre gratuite",

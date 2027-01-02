@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
-import { requireMerchant } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { unitLabel } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { listAllRewards } from "@/lib/loyalty";
@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RewardsPage() {
-  const ctx = await requireMerchant();
+  const ctx = await requireManager();
   const { locale, t } = await getI18n();
   const copy = t.merchantRewards;
   const [rows, clientRows] = await Promise.all([

@@ -6,10 +6,13 @@ export const merchant: MerchantMessages = {
   openMenu: "Open menu",
   closeMenu: "Close menu",
   menuTitle: "Navigation menu",
+  activeLocation: "Active location",
+  switchLocation: "Switch location",
   groups: {
     manage: "Overview",
     program: "Programme",
     account: "Team & account",
+    network: "Network",
   },
   nav: {
     dashboard: "Dashboard",
@@ -24,6 +27,14 @@ export const merchant: MerchantMessages = {
     cashiers: "Cashiers",
     subscription: "Subscription",
     settings: "Settings",
+    locations: "Locations",
+    team: "Team",
+    activity: "Activity log",
+  },
+  roleNames: {
+    owner: "Owner",
+    manager: "Manager",
+    cashier: "Cashier",
   },
   plan: {
     free: "Free plan",

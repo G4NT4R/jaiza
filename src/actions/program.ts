@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { clients, programs } from "@/db/schema";
 import type { FormState } from "@/lib/action-state";
-import { requireOwner } from "@/lib/auth";
+import { auditMember } from "@/lib/audit";
+import { requireManager } from "@/lib/auth";
 import { STAMP_GOAL_MAX, STAMP_GOAL_MIN } from "@/lib/constants";
 import {
   happyHourDaysValue,
@@ -21,7 +22,7 @@ function intField(formData: FormData, name: string): number | null {
 }
 
 export async function updateProgramAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
 
   const requestedMode = String(formData.get("mode") ?? "") === "points" ? "points" : "stamps";
   const creditAmount = Number(String(formData.get("creditAmount") ?? "").trim());
@@ -151,6 +152,12 @@ export async function updateProgramAction(_prev: FormState, formData: FormData):
     })
     .where(eq(programs.id, ctx.program.id));
 
+  await auditMember(ctx, {
+    action: "program.updated",
+    entityType: "program",
+    entityId: ctx.program.id,
+    summary: "Règles du programme mises à jour",
+  });
   revalidatePath("/", "layout");
   return { ok: true, message: "Programme enregistré." };
 }

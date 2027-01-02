@@ -25,6 +25,7 @@ Les paiements et les e-mails sont **simulés** (aucune carte bancaire demandée,
 > **EN — Summary.** Jaiza is an original, French-first loyalty-card SaaS demo for Moroccan counter
 > businesses: public join page, client web card, cashier terminal with camera scan, USB scanner
 > mode, 30-second undo, daily counter, adjustable sound/haptic feedback and offline queue,
+> multi-location with owner / manager / cashier roles, team management and an activity journal,
 > rewards, client book, dashboard KPIs,
 > analytics with hand-built SVG charts, CSV export and a
 > monthly PDF report, Pro notifications and automations (rule builder, segments, simulated web /
@@ -99,6 +100,45 @@ gestes du comptoir :
   vibration ne sont pas disponibles.
 
 ![Annulation du dernier tampon](docs/screenshots/43-cashier-undo.png)
+
+### Multi-points de vente, rôles et journal d'activité
+
+La table `locations` est activée dans toute l'interface : chaque commerce peut gérer plusieurs points
+de vente depuis **Points de vente** (`/locations`). Chaque point de vente possède sa propre page
+publique (`/j/<slug>` — le point de vente principal conserve le slug du commerce, les suivants
+reçoivent un slug suffixé), son programme et ses récompenses (copiés du point de vente actif à la
+création), ses clients, son QR / affiche et ses statistiques (clients, visites récentes, membres
+assignés). Le **sélecteur de point de vente** de la barre latérale change le point de vente actif
+(cookie `jaiza_location` validé à chaque requête contre les points de vente accessibles) ; toutes les
+pages commerçant et le terminal caissier suivent ce point de vente actif.
+
+Trois rôles cohabitent dans **Équipe** (`/team`, réservé au propriétaire) :
+
+- **Propriétaire** : accès complet, seul à créer / modifier les points de vente, gérer l'équipe et
+  l'abonnement.
+- **Gérant** : pilote le programme, les récompenses, les clients, les automatisations, l'identité de
+  la carte et les caissiers sur les points de vente qui lui sont assignés (ou tous) ; les points de
+  vente sont en lecture seule et l'équipe / l'abonnement sont masqués.
+- **Caissier** : compte nominatif assigné à un point de vente ; à la connexion, il arrive
+  directement sur le terminal `/scan` et ne peut ouvrir aucune page du back-office (redirection
+  systématique vers `/scan`), ni les exports ou rapports (403). Ses requêtes `/api/cashier/*` sont
+  limitées aux clients de son point de vente.
+
+Chaque membre est créé avec son mot de passe (haché `scrypt`), son rôle et, pour un caissier, son
+point de vente. Le **journal d'activité** (`/activity`, visible par le propriétaire et les gérants)
+trace les actions sensibles — création / modification de point de vente, équipe, caissiers,
+récompenses, programme, identité, réglages, ajustements de solde, automatisations — avec leur
+auteur, leur rôle, leur point de vente et un résumé en français, filtrable par point de vente.
+
+La démo seedée inclut deux points de vente (Café Zellige - Gauthier et Café Zellige - Anfa) et deux
+comptes d'équipe supplémentaires : `manager@jaiza.app` / `demo1234` (gérant, tous les points de
+vente) et `cashier@jaiza.app` / `demo1234` (caissier, Café Zellige - Gauthier).
+
+| Points de vente | Équipe |
+| --- | --- |
+| ![Points de vente](docs/screenshots/44-locations.png) | ![Équipe](docs/screenshots/45-team.png) |
+
+![Journal d'activité](docs/screenshots/46-activity.png)
 
 ### Analytique : visites, rétention et rapports
 
@@ -384,7 +424,7 @@ mensuel, 365 jours en annuel) sans aucun paiement réel.
 | Authentification | Sessions maison (cookie `httpOnly`), hachage **scrypt** | Compréhensible de bout en bout, aucun service payant requis pour la démo |
 | QR | `qrcode` (génération SVG/PNG côté serveur), `jsQR` (lecture caméra côté client) | Affranchi de tout service tiers |
 | PWA | Manifeste Next.js + **service worker** natif (`public/sw.js`), sans dépendance | Carte installable, pages publiques et carte mises en cache, coquille hors ligne et toast de mise à jour |
-| Tests | **Playwright** (63 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), terminal caissier (douchette USB, compteur du jour, annulation sous 30 s et garde-fous, retour sonore/haptique réglable), automatisations Pro, avis Google, parrainage, accueil & acquisition (calculateur, GIF, Open Graph, sitemap / robots), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
+| Tests | **Playwright** (68 tests de bout en bout) + captures automatisées | Parcours critiques, thème, en-têtes, langues (pages publiques, carte, espace commerçant et caissier EN/AR + RTL), terminal caissier (douchette USB, compteur du jour, annulation sous 30 s et garde-fous, retour sonore/haptique réglable), multi-points de vente, rôles propriétaire / gérant / caissier et journal d'activité, automatisations Pro, avis Google, parrainage, accueil & acquisition (calculateur, GIF, Open Graph, sitemap / robots), PWA hors ligne et accessibilité vérifiés dans un vrai navigateur |
 | Outils | `tsx` pour les scripts, ESLint 10, drizzle-kit | Migrations, seed et captures reproductibles |
 
 ---
@@ -410,16 +450,21 @@ Le seed affiche et enregistre dans `data/demo-links.json` (ignoré par git) les 
 
 | Accès | URL | Identifiants |
 | --- | --- | --- |
-| Espace commerçant (démo) | `/login` ou le bouton **Essayer la démo** | `demo@jaiza.app` / `demo1234` |
-| Inscription client (Café Zellige) | `/j/cafe-zellige` | E-mail facultatif |
+| Espace commerçant (démo, propriétaire) | `/login` ou le bouton **Essayer la démo** | `demo@jaiza.app` / `demo1234` |
+| Compte gérant (tous les points de vente) | `/login` | `manager@jaiza.app` / `demo1234` |
+| Compte caissier (Café Zellige - Gauthier) | `/login` (arrive sur `/scan`) | `cashier@jaiza.app` / `demo1234` |
+| Inscription client (Café Zellige - Gauthier) | `/j/cafe-zellige` | E-mail facultatif |
+| Inscription client (Café Zellige - Anfa) | `/j/cafe-zellige-anfa` | E-mail facultatif |
 | Lien caissier à usage unique | `/c/<jeton>` (valable 15 min, affiché une seule fois) | — |
 | État du service | `/api/health` | — |
 
-Compte de démonstration : **Café Zellige** (Casablanca), programme tampons (8 cases, 1 tampon par
-visite), 12 clients, 3 récompenses, 83 mouvements sur les 60 derniers jours, 3 règles
-d'automatisation et leur journal d'envois, 1 appareil caissier en attente d'activation. Le compte
-de démo reste sur l'offre **Gratuite** : l'écran Automatisations y montre l'aperçu verrouillé ; les
-liens de carte web des clients de démo sont listés dans `data/demo-links.json` (`cardPaths`).
+Compte de démonstration : **Café Zellige** (Casablanca) avec deux points de vente, programme tampons
+(8 cases, 1 tampon par visite), 12 clients sur Gauthier et 4 sur Anfa, 3 récompenses par point de
+vente, 83 mouvements sur les 60 derniers jours, 3 règles d'automatisation et leur journal
+d'envois, 1 appareil caissier en attente d'activation, un gérant, un caissier et un journal
+d'activité de démonstration. Le compte de démo reste sur l'offre **Gratuite** : l'écran
+Automatisations y montre l'aperçu verrouillé ; les liens de carte web des clients de démo sont
+listés dans `data/demo-links.json` (`cardPaths`).
 
 ### Scripts npm
 
@@ -458,7 +503,7 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 
 ```
 .
-├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues (EN/AR + RTL), espace commerçant, inscription, caissier, récompenses, analytique, automatisations, avis Google, parrainage, abonnement
+├── e2e/                    # tests Playwright : accueil, auth, thème, en-têtes, langues (EN/AR + RTL), espace commerçant, inscription, caissier, points de vente & rôles, récompenses, analytique, automatisations, avis Google, parrainage, abonnement
 ├── docs/screenshots/       # captures générées par npm run screenshots
 ├── drizzle/                # migration SQL versionnée
 ├── scripts/                # migrate.ts, seed.ts, reset.ts, screenshots.ts
@@ -470,7 +515,8 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 │   │   ├── (auth)/         # connexion, inscription, mot de passe oublié, réinitialisation
 │   │   ├── (legal)/        # conditions, confidentialité, mentions légales
 │   │   ├── (merchant)/     # espace commerçant : dashboard, analytics, automations, clients, récompenses,
-│   │   │                   #   programme, branding, qr, cashiers, subscription, settings, scan
+│   │   │                   #   programme, branding, qr, cashiers, locations, team, activity, subscription,
+│   │   │                   #   settings, scan
 │   │   ├── api/            # health, export CSV, analytics/{export,report}, cashier/{lookup,credit,redeem,sync,undo,day,claim,logout}
 │   │   ├── c/[token]/      # activation d'un appareil caissier
 │   │   ├── card/[token]/   # carte web du client
@@ -516,23 +562,32 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
    désinscription globale prime sur les préférences par canal. Aucune donnée de localisation n'est
    stockée.
 
-### Modèle de données (18 tables)
+### Modèle de données (19 tables)
 
 `users`, `sessions`, `password_resets`, `merchants`, `merchant_members`, `locations`, `programs`,
 `rewards`, `clients`, `consents`, `transactions`, `cashier_devices`, `subscriptions`,
 `automation_rules`, `automation_runs`, `client_notification_prefs`, `google_review_invitations`,
-`referrals`.
+`referrals`, `audit_logs`.
 
-- `merchants`, `locations`, `programs` : un commerce, son point de vente (un seul dans la démo) et
-  les règles de son programme (mode, montant par visite, objectif, achat minimum, e-mail, bonus de
-  bienvenue et d'anniversaire, heure heureuse, seuils et bonus des paliers Argent / Or, parrainage
-  activé / désactivé, bonus parrain / filleul et plafond).
+- `merchants`, `locations`, `programs` : un commerce, ses points de vente (slug unique pour la page
+  publique, adresse facultative, point de vente principal conservant le slug du commerce) et les
+  règles du programme par point de vente (mode, montant par visite, objectif, achat minimum, e-mail,
+  bonus de bienvenue et d'anniversaire, heure heureuse, seuils et bonus des paliers Argent / Or,
+  parrainage activé / désactivé, bonus parrain / filleul et plafond).
+- `merchant_members` : adhésion d'un utilisateur à un commerce avec son rôle
+  (`owner`, `manager`, `cashier`) et son point de vente assigné (`location_id`, nul pour le
+  propriétaire ou un gérant multi-points de vente).
+- `audit_logs` : journal d'activité — commerce, point de vente facultatif, auteur (`owner`,
+  `manager`, `cashier`, `device`, `system`), utilisateur et rôle, action pointée
+  (`location.created`, `member.added`, `reward.updated`…), entité, résumé en français et métadonnées
+  JSON facultatives.
 - `clients` : code unique par point de vente, prénom facultatif, solde, compteurs de visites, jeton
   de carte haché, anniversaire (jour / mois) et dernière année de bonus d'anniversaire, empreinte et
   e-mail chiffré facultatifs.
 - `consents` : version des conditions et de la politique acceptées, choix marketing, date.
 - `transactions` : type (`credit`, `redeem`, `adjust`), montant signé, référence unique, solde après
-  opération, auteur (`owner`, `cashier`, `system`), horodatage. L'annulation d'un tampon sous 30 s
+  opération, auteur (`owner`, `manager`, `cashier`, `system`) et utilisateur membre facultatif
+  (`actor_user_id`), horodatage. L'annulation d'un tampon sous 30 s
   est un ajustement négatif référencé `undo:<transaction>` (idempotent).
 - `cashier_devices` : statut (`pending`, `active`, `revoked`), hachages du jeton d'activation et du
   jeton d'appareil, dernière activité.
@@ -557,8 +612,9 @@ Générer des secrets solides : `node -e "console.log(require('crypto').randomBy
 Le schéma complet est dans `src/db/schema.ts` et les migrations SQL dans
 `drizzle/0000_black_chronomancer.sql`, `drizzle/0001_regular_vance_astro.sql` (récompenses 2.0),
 `drizzle/0002_tense_metal_master.sql` (automatisations et notifications),
-`drizzle/0003_dashing_malice.sql` (avis Google), `drizzle/0004_referral.sql` (parrainage) puis
-`drizzle/0005_referral_validation.sql` (validation des bonus à la première visite).
+`drizzle/0003_dashing_malice.sql` (avis Google), `drizzle/0004_referral.sql` (parrainage),
+`drizzle/0005_referral_validation.sql` (validation des bonus à la première visite) puis
+`drizzle/0006_panoramic_obadiah_stane.sql` (multi-points de vente, rôles et journal d'activité).
 Les règles pures (bonus, heure heureuse, paliers) sont isolées dans `src/lib/program-rules.ts`,
 partagées entre le serveur, les pages publiques et l'aperçu du terminal caissier. Les segments,
 rendus de messages, heures calmes et compteurs d'audience sont dans `src/lib/automation-rules.ts`
@@ -576,9 +632,13 @@ isolée dans `src/lib/google-review.ts`, partagée entre le formulaire, la carte
   `SameSite=Lax`, `Secure` en production, expiration de 30 jours.
 - **Jetons** : liens d'activation caissier et liens de réinitialisation hachés en SHA-256 en base ;
   expiration et usage unique vérifiés à chaque requête.
-- **Cloisonnement** : chaque requête commerçant est scopée par l'adhésion (`merchant_members`) et le
-  point de vente ; le terminal caissier ne peut appeler que les routes `/api/cashier/*` et la page
-  `/cashier`. Le cookie caissier ne donne aucun accès aux pages commerçant.
+- **Cloisonnement** : chaque requête commerçant est scopée par l'adhésion (`merchant_members`), le
+  rôle (`owner`, `manager`, `cashier`) et le point de vente actif (cookie `jaiza_location` validé
+  contre les points de vente accessibles) ; les pages d'administration vérifient le rôle côté
+  serveur (`requireOwner`, `requireManager`), les exports et rapports renvoient 403 aux caissiers
+  membres. Un caissier membre est redirigé vers `/scan` et ne voit que les clients de son point de
+  vente via `/api/cashier/*`. Le cookie caissier d'appareil ne donne aucun accès aux pages
+  commerçant. Le journal d'activité trace les actions sensibles avec auteur, rôle et point de vente.
 - **Données clients** : e-mails chiffrés AES-256-GCM + empreinte HMAC ; jamais renvoyés dans le
   back-office ni dans l'export CSV. Le seed utilise des adresses fictives `@example.ma`.
 - **Formulaires** : validation serveur systématique, messages d'erreur par champ, champ piège
@@ -593,7 +653,7 @@ isolée dans `src/lib/google-review.ts`, partagée entre le formulaire, la carte
 
 ```bash
 npx playwright install chromium   # une seule fois (télécharge Chromium pour Playwright)
-npm run test:e2e                  # 63 tests, un seul worker (base SQLite partagée)
+npm run test:e2e                  # 68 tests, un seul worker (base SQLite partagée)
 npm run screenshots               # régénère docs/screenshots/ (serveur lancé requis)
 ```
 
@@ -605,7 +665,7 @@ l'état initial, `E2E_SKIP_SEED=1` conserve vos données locales.
 
 Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) rejoue tout sur
 chaque push vers `main` et chaque pull request : installation propre (`npm ci`), `tsc`, ESLint,
-build de production, préparation de la base SQLite puis les 63 tests Playwright dans Chromium
+build de production, préparation de la base SQLite puis les 68 tests Playwright dans Chromium
 (rapport HTML publié en artefact). Dependabot surveille les dépendances npm (chaque semaine) et les
 actions GitHub (chaque mois).
 
@@ -616,6 +676,7 @@ actions GitHub (chaque mois).
 | `e2e/auth.spec.ts` | Redirection vers `/login` puis retour sur la page demandée, mauvais identifiants, inscription + onboarding d'un nouveau commerce, déconnexion |
 | `e2e/join-card.spec.ts` | Inscription client → carte web avec QR et code, retour via le même e-mail, consentements obligatoires |
 | `e2e/cashier.spec.ts` | Création d'un caissier → activation par lien unique → recherche par code → visite → remise de récompense → visite hors ligne synchronisée une seule fois → déconnexion → régénération du lien → révocation, et cloisonnement du cookie caissier ; mode douchette USB persisté avec capture clavier, compteur du jour, annulation du dernier tampon sous 30 s (solde, compteur, journal), refus après une opération plus récente ou le délai de 30 s ; retour sonore/haptique réglable persisté par appareil (déclenchement puis silence après désactivation) |
+| `e2e/locations-roles.spec.ts` | Multi-points de vente : création / modification / bascule d'un point de vente, slug public propre et clients cloisonnés par point de vente, statistiques par point de vente, équipe (ajout, changement de rôle, retrait, propriétaire verrouillé), rôle gérant (pages autorisées, points de vente en lecture seule, équipe / abonnement refusés), rôle caissier (redirection `/scan`, navigation réduite, pages et exports refusés, terminal limité à son point de vente), journal d'activité et filtre par point de vente, refus des identifiants falsifiés entre commerces |
 | `e2e/scanner.spec.ts` | Scanner caméra : flux vidéo affiché et lu, décodage d'un vrai QR de carte (`JAIZA:C-…`) par jsQR, ouverture automatique de la fiche client et arrêt de la caméra ; refus d'autorisation caméra avec message clair et saisie manuelle toujours disponible |
 | `e2e/rewards.spec.ts` | Ajout, modification, mise en pause, réactivation et suppression d'une récompense |
 | `e2e/rewards-2.spec.ts` | Récompenses 2.0 : bonus de bienvenue, tampon d'anniversaire, heure heureuse ×2 et paliers Argent / Or (validation du formulaire, récapitulatif Programme, inscription avec anniversaire, carte, terminal, fiche client), traductions EN / AR + RTL sans débordement |
@@ -702,7 +763,6 @@ simulés.
   carte web ; lien WhatsApp `wa.me` à ouvrir manuellement). L'envoi réel par e-mail (Brevo/Resend)
   et le Web Push de la PWA installée sont prévus en phase ultérieure ; la proximité /
   géorepérage reste un aperçu « Bientôt » et aucune donnée de localisation n'est stockée.
-- Un seul point de vente par commerce (le schéma gère déjà `locations` et `merchant_members`).
 - Apple Wallet / Google Wallet non inclus (comptes développeurs payants et clés spécifiques requis).
 
 **Feuille de route**
@@ -712,7 +772,7 @@ simulés.
 
 - Paiements réels et facturation, e-mails transactionnels (Brevo/Resend), limite de débit par IP.
 - Passes Apple Wallet et Google Wallet, notifications et Web Push pour la PWA installée.
-- Multi-points de vente, rôles gérants, import de fichiers clients, campagnes avancées.
+- Import de fichiers clients, campagnes avancées, facturation multi-points de vente.
 - API publique versionnée et webhooks sortants pour les intégrations caisse.
 
 ---

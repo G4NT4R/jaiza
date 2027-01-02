@@ -13,7 +13,7 @@ import Link from "next/link";
 import { LanguagePicker } from "@/components/language-toggle";
 import { PageHeader } from "@/components/page-header";
 import { ThemePicker } from "@/components/theme-toggle";
-import { requireMerchant } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { formatDateLong } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { GoogleReviewForm, PasswordForm, ProfileForm } from "./settings-forms";
@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SettingsPage() {
-  const ctx = await requireMerchant();
+  const ctx = await requireManager();
   const { locale, t } = await getI18n();
   const languageCopy = t.common.language;
   const copy = t.merchantSettings;
@@ -157,9 +157,7 @@ export default async function SettingsPage() {
               </div>
               <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
                 <dt className="text-muted">{copy.overview.role}</dt>
-                <dd className="text-end font-medium text-ink">
-                  {ctx.role === "owner" ? copy.overview.roleOwner : copy.overview.roleStaff}
-                </dd>
+                <dd className="text-end font-medium text-ink">{t.merchant.roleNames[ctx.role]}</dd>
               </div>
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-muted">{copy.overview.memberSince}</dt>
@@ -168,7 +166,7 @@ export default async function SettingsPage() {
                 </dd>
               </div>
             </dl>
-            <Link href={`/j/${ctx.merchant.slug}`} target="_blank" className="btn btn-secondary btn-sm mt-5 w-full">
+            <Link href={`/j/${ctx.location.slug}`} target="_blank" className="btn btn-secondary btn-sm mt-5 w-full">
               <ExternalLink size={15} className="rtl:-scale-x-100" aria-hidden />
               {copy.overview.viewPublicPage}
             </Link>

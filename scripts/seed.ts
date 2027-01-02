@@ -171,6 +171,7 @@ export async function seedDemoData() {
   await db.delete(schema.referrals);
   await db.delete(schema.automationRuns);
   await db.delete(schema.automationRules);
+  await db.delete(schema.auditLogs);
   await db.delete(schema.clientNotificationPrefs);
   await db.delete(schema.transactions);
   await db.delete(schema.consents);
@@ -190,14 +191,34 @@ export async function seedDemoData() {
   const merchantId = "22222222-2222-4222-8222-222222222222";
   const locationId = "33333333-3333-4333-8333-333333333333";
   const programId = "44444444-4444-4444-8444-444444444444";
+  const anfaLocationId = "55555555-5555-4555-8555-555555555555";
+  const anfaProgramId = "66666666-6666-4666-8666-666666666666";
+  const managerUserId = "77777777-7777-4777-8777-777777777777";
+  const cashierUserId = "88888888-8888-4888-8888-888888888888";
 
-  await db.insert(schema.users).values({
-    id: userId,
-    email: demo.email.toLowerCase(),
-    name: "Yassine El Amrani",
-    passwordHash: hashPassword(demo.password),
-    createdAt: now - 60 * DAY,
-  });
+  await db.insert(schema.users).values([
+    {
+      id: userId,
+      email: demo.email.toLowerCase(),
+      name: "Yassine El Amrani",
+      passwordHash: hashPassword(demo.password),
+      createdAt: now - 60 * DAY,
+    },
+    {
+      id: managerUserId,
+      email: "manager@jaiza.app",
+      name: "Salma Idrissi",
+      passwordHash: hashPassword(demo.password),
+      createdAt: now - 35 * DAY,
+    },
+    {
+      id: cashierUserId,
+      email: "cashier@jaiza.app",
+      name: "Omar Lahlou",
+      passwordHash: hashPassword(demo.password),
+      createdAt: now - 20 * DAY,
+    },
+  ]);
 
   await db.insert(schema.merchants).values({
     id: merchantId,
@@ -211,49 +232,108 @@ export async function seedDemoData() {
     createdAt: now - 60 * DAY,
   });
 
-  await db.insert(schema.merchantMembers).values({
-    id: crypto.randomUUID(),
-    merchantId,
-    userId,
-    role: "owner",
-    createdAt: now - 60 * DAY,
-  });
+  await db.insert(schema.locations).values([
+    {
+      id: locationId,
+      merchantId,
+      name: "Café Zellige - Gauthier",
+      slug: "cafe-zellige",
+      address: "12 rue Jean Jaurès, Gauthier, Casablanca",
+      timezone: SEED_TIMEZONE,
+      createdAt: now - 60 * DAY,
+    },
+    {
+      id: anfaLocationId,
+      merchantId,
+      name: "Café Zellige - Anfa",
+      slug: "cafe-zellige-anfa",
+      address: "45 boulevard d'Anfa, Casablanca",
+      timezone: SEED_TIMEZONE,
+      createdAt: now - 45 * DAY,
+    },
+  ]);
 
-  await db.insert(schema.locations).values({
-    id: locationId,
-    merchantId,
-    name: "Café Zellige — Gauthier",
-    address: "12 rue Jean Jaurès, Gauthier, Casablanca",
-    timezone: SEED_TIMEZONE,
-    createdAt: now - 60 * DAY,
-  });
+  await db.insert(schema.merchantMembers).values([
+    {
+      id: crypto.randomUUID(),
+      merchantId,
+      userId,
+      role: "owner",
+      locationId: null,
+      createdAt: now - 60 * DAY,
+    },
+    {
+      id: crypto.randomUUID(),
+      merchantId,
+      userId: managerUserId,
+      role: "manager",
+      locationId: null,
+      createdAt: now - 35 * DAY,
+    },
+    {
+      id: crypto.randomUUID(),
+      merchantId,
+      userId: cashierUserId,
+      role: "cashier",
+      locationId,
+      createdAt: now - 20 * DAY,
+    },
+  ]);
 
-  await db.insert(schema.programs).values({
-    id: programId,
-    locationId,
-    mode: "stamps",
-    creditAmount: 1,
-    stampGoal: 8,
-    minPurchaseCents: 0,
-    collectEmail: true,
-    // Day 11 demo rules: birthday stamp active, happy hour off, tiers above the seeded volumes
-    // so the seeded credit/redeem arithmetic used by the end-to-end suite stays +1 per visit.
-    welcomeBonus: 0,
-    birthdayBonus: 1,
-    happyHourEnabled: false,
-    happyHourDays: "1,2,3,4,5",
-    happyHourStartMinute: 17 * 60,
-    happyHourEndMinute: 19 * 60,
-    tierSilverAt: 30,
-    tierGoldAt: 60,
-    tierSilverBonus: 1,
-    tierGoldBonus: 2,
-    createdAt: now - 60 * DAY,
-    updatedAt: now - 60 * DAY,
-  });
+  await db.insert(schema.programs).values([
+    {
+      id: programId,
+      locationId,
+      mode: "stamps",
+      creditAmount: 1,
+      stampGoal: 8,
+      minPurchaseCents: 0,
+      collectEmail: true,
+      // Day 11 demo rules: birthday stamp active, happy hour off, tiers above the seeded volumes
+      // so the seeded credit/redeem arithmetic used by the end-to-end suite stays +1 per visit.
+      welcomeBonus: 0,
+      birthdayBonus: 1,
+      happyHourEnabled: false,
+      happyHourDays: "1,2,3,4,5",
+      happyHourStartMinute: 17 * 60,
+      happyHourEndMinute: 19 * 60,
+      tierSilverAt: 30,
+      tierGoldAt: 60,
+      tierSilverBonus: 1,
+      tierGoldBonus: 2,
+      createdAt: now - 60 * DAY,
+      updatedAt: now - 60 * DAY,
+    },
+    {
+      id: anfaProgramId,
+      locationId: anfaLocationId,
+      mode: "stamps",
+      creditAmount: 1,
+      stampGoal: 8,
+      minPurchaseCents: 0,
+      collectEmail: true,
+      welcomeBonus: 0,
+      birthdayBonus: 1,
+      happyHourEnabled: false,
+      happyHourDays: "1,2,3,4,5",
+      happyHourStartMinute: 17 * 60,
+      happyHourEndMinute: 19 * 60,
+      tierSilverAt: 30,
+      tierGoldAt: 60,
+      tierSilverBonus: 1,
+      tierGoldBonus: 2,
+      createdAt: now - 45 * DAY,
+      updatedAt: now - 45 * DAY,
+    },
+  ]);
 
-  await db.insert(schema.rewards).values(
-    REWARDS.map((r) => ({
+  const anfaRewards = REWARDS.map((r, i) => ({
+    ...r,
+    id: `${r.id.slice(0, -1)}${i}f`,
+  }));
+
+  await db.insert(schema.rewards).values([
+    ...REWARDS.map((r) => ({
       id: r.id,
       locationId,
       title: r.title,
@@ -264,7 +344,18 @@ export async function seedDemoData() {
       createdAt: now - 60 * DAY,
       updatedAt: now - 60 * DAY,
     })),
-  );
+    ...anfaRewards.map((r) => ({
+      id: r.id,
+      locationId: anfaLocationId,
+      title: r.title,
+      description: r.description,
+      cost: r.cost,
+      position: r.position,
+      active: true,
+      createdAt: now - 45 * DAY,
+      updatedAt: now - 45 * DAY,
+    })),
+  ]);
 
   let txCount = 0;
   let creditTotal = 0;
@@ -432,6 +523,69 @@ export async function seedDemoData() {
     });
   }
 
+  // Second point of sale (Anfa): a smaller set of clients so per-location stats differ.
+  const anfaClients = [
+    { name: "Nadia Berrada", code: "C-ANF2K4", credits: 6, joinDaysAgo: 21 },
+    { name: "Yassine Chraibi", code: "C-ANF7M3", credits: 4, joinDaysAgo: 14 },
+    { name: "Sofia Lahlou", code: "C-ANF5P8", credits: 3, joinDaysAgo: 9 },
+    { name: "Karim Benali", code: "C-ANF9R2", credits: 1, joinDaysAgo: 2 },
+  ];
+  for (const [index, seed] of anfaClients.entries()) {
+    const clientId = crypto.randomUUID();
+    const joinedAt = atLocalDay(now, seed.joinDaysAgo, 11 + (index % 3), (index * 11) % 60);
+    let balance = 0;
+    let lastVisitAt: number | null = null;
+    for (let c = 0; c < seed.credits; c++) {
+      const daysAgo = Math.max(0, seed.joinDaysAgo - 1 - c * Math.max(1, Math.floor(seed.joinDaysAgo / seed.credits)));
+      const createdAt = Math.min(
+        atLocalDay(now, daysAgo, 9 + ((index + c) % 8), (c * 13) % 60),
+        now - 2 * HOUR,
+      );
+      balance += 1;
+      lastVisitAt = createdAt;
+      pendingTx.push({
+        id: crypto.randomUUID(),
+        locationId: anfaLocationId,
+        clientId,
+        type: "credit",
+        amount: 1,
+        balanceAfter: balance,
+        rewardId: null,
+        note: "Visite · +1 tampon",
+        reference: `seed-anfa-${index + 1}-c${c + 1}`,
+        actorType: c % 2 === 0 ? "manager" : "owner",
+        actorUserId: c % 2 === 0 ? managerUserId : userId,
+        cashierDeviceId: null,
+        createdAt,
+      });
+      txCount++;
+      creditTotal++;
+    }
+    const cardToken = randomToken(24);
+    cardPaths[seed.code] = `/card/${cardToken}`;
+    await db.insert(schema.clients).values({
+      id: clientId,
+      locationId: anfaLocationId,
+      code: seed.code,
+      firstName: seed.name.split(" ")[0] ?? null,
+      emailHash: null,
+      emailCiphertext: null,
+      cardTokenHash: hashToken(cardToken),
+      balance,
+      visitsCount: seed.credits,
+      createdAt: joinedAt,
+      lastVisitAt,
+    });
+    await db.insert(schema.consents).values({
+      id: crypto.randomUUID(),
+      clientId,
+      termsVersion: TERMS_VERSION,
+      privacyVersion: PRIVACY_VERSION,
+      marketingOptIn: false,
+      createdAt: joinedAt,
+    });
+  }
+
   // Insert the transaction ledger once every referenced client exists (FKs are enforced).
   pendingTx.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
   for (const row of pendingTx) {
@@ -511,6 +665,85 @@ export async function seedDemoData() {
     updatedAt: now,
   });
 
+  // Team activity journal: a short, realistic history for the /activity page.
+  const auditRows: (typeof schema.auditLogs.$inferInsert)[] = [
+    {
+      id: crypto.randomUUID(),
+      merchantId,
+      locationId: anfaLocationId,
+      actorType: "owner",
+      actorUserId: userId,
+      actorLabel: "Yassine El Amrani",
+      actorRole: "owner",
+      action: "location.created",
+      entityType: "location",
+      entityId: anfaLocationId,
+      summary: "Point de vente créé : Café Zellige - Anfa",
+      metadata: JSON.stringify({ slug: "cafe-zellige-anfa" }),
+      createdAt: now - 45 * DAY,
+    },
+    {
+      id: crypto.randomUUID(),
+      merchantId,
+      locationId: null,
+      actorType: "owner",
+      actorUserId: userId,
+      actorLabel: "Yassine El Amrani",
+      actorRole: "owner",
+      action: "member.added",
+      entityType: "member",
+      entityId: managerUserId,
+      summary: "Membre ajouté : Salma Idrissi (Gérant)",
+      metadata: JSON.stringify({ role: "manager", allLocations: true }),
+      createdAt: now - 35 * DAY,
+    },
+    {
+      id: crypto.randomUUID(),
+      merchantId,
+      locationId,
+      actorType: "owner",
+      actorUserId: userId,
+      actorLabel: "Yassine El Amrani",
+      actorRole: "owner",
+      action: "member.added",
+      entityType: "member",
+      entityId: cashierUserId,
+      summary: "Membre ajouté : Omar Lahlou (Caissier)",
+      metadata: JSON.stringify({ role: "cashier", allLocations: false }),
+      createdAt: now - 20 * DAY,
+    },
+    {
+      id: crypto.randomUUID(),
+      merchantId,
+      locationId,
+      actorType: "manager",
+      actorUserId: managerUserId,
+      actorLabel: "Salma Idrissi",
+      actorRole: "manager",
+      action: "program.updated",
+      entityType: "program",
+      entityId: programId,
+      summary: "Règles du programme mises à jour",
+      createdAt: now - 6 * DAY,
+    },
+    {
+      id: crypto.randomUUID(),
+      merchantId,
+      locationId,
+      actorType: "cashier",
+      actorUserId: cashierUserId,
+      actorLabel: "Omar Lahlou",
+      actorRole: "cashier",
+      action: "client.adjusted",
+      entityType: "client",
+      entityId: "C-7K2M9Q",
+      summary: "Solde ajusté : C-7K2M9Q (+1 tampon)",
+      metadata: JSON.stringify({ amount: 1 }),
+      createdAt: now - 2 * DAY,
+    },
+  ];
+  await db.insert(schema.auditLogs).values(auditRows);
+
   const claimPath = `/c/${claimToken}`;
   const linksFile = process.env.DEMO_LINKS_FILE || path.join(process.cwd(), "data", "demo-links.json");
   fs.mkdirSync(path.dirname(linksFile), { recursive: true });
@@ -530,9 +763,12 @@ export async function seedDemoData() {
     ),
   );
 
-  console.log(`✓ Seeded ${CLIENTS.length} clients, ${txCount} transactions (${creditTotal} tampons, ${redeemTotal} récompenses).`);
+  console.log(
+    `✓ Seeded ${CLIENTS.length + anfaClients.length} clients (2 locations), ${txCount} transactions (${creditTotal} tampons, ${redeemTotal} récompenses).`,
+  );
   console.log(`  Demo login : ${demo.email} / ${demo.password}`);
-  console.log(`  Join page  : /j/cafe-zellige`);
+  console.log(`  Team logins: manager@jaiza.app / ${demo.password} · cashier@jaiza.app / ${demo.password}`);
+  console.log(`  Join pages : /j/cafe-zellige · /j/cafe-zellige-anfa`);
   console.log(`  Cashier link (valid 15 min): ${claimPath}  (saved to ${path.relative(process.cwd(), linksFile)})`);
 
   await closeDb();

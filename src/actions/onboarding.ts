@@ -27,12 +27,11 @@ async function uniqueSlug(base: string): Promise<string> {
   const root = (base || "commerce").slice(0, 40);
   for (let i = 0; i < 50; i++) {
     const candidate = i === 0 ? root : `${root}-${i + 1}`;
-    const existing = await db
-      .select({ id: merchants.id })
-      .from(merchants)
-      .where(eq(merchants.slug, candidate))
-      .limit(1);
-    if (!existing[0]) return candidate;
+    const [merchantHit, locationHit] = await Promise.all([
+      db.select({ id: merchants.id }).from(merchants).where(eq(merchants.slug, candidate)).limit(1),
+      db.select({ id: locations.id }).from(locations).where(eq(locations.slug, candidate)).limit(1),
+    ]);
+    if (!merchantHit[0] && !locationHit[0]) return candidate;
   }
   return `${root}-${Date.now().toString(36)}`;
 }
@@ -102,6 +101,8 @@ export async function completeOnboardingAction(_prev: FormState, formData: FormD
         id: locationId,
         merchantId,
         name: locationName,
+        // Primary location keeps the merchant slug so /j/<merchant-slug> keeps working.
+        slug,
         address: city,
         timezone: DEFAULT_TIMEZONE,
         createdAt: now,

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { db } from "@/db";
 import { clients } from "@/db/schema";
 import { PageHeader } from "@/components/page-header";
-import { requireMerchant } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { formatNumber, formatWeekdays, unitLabel } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { listActiveRewards } from "@/lib/loyalty";
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ProgramPage() {
-  const ctx = await requireMerchant();
+  const ctx = await requireManager();
   const { locale, t } = await getI18n();
   const copy = t.merchantProgram;
   const live = copy.live;

@@ -155,7 +155,7 @@ export default async function CardPage({ params, searchParams }: Props) {
   });
 
   const referralLink = card.referral
-    ? `${await getOrigin()}/j/${merchant.slug}?ref=${code}`
+    ? `${await getOrigin()}/j/${card.location.slug}?ref=${code}`
     : null;
   const referralUnitReferee = card.referral
     ? unitLabel(program.mode, card.referral.refereeBonus || 1, locale)

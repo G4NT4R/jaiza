@@ -21,7 +21,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { resumeSubscriptionAction, subscribeAction } from "@/actions/subscription";
 import { CancelSubscriptionForm } from "./cancel-form";
-import { requireMerchant } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import {
   FREE_CASHIER_LIMIT,
   FREE_CLIENT_LIMIT,
@@ -41,7 +41,7 @@ export default async function SubscriptionPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const ctx = await requireMerchant();
+  const ctx = await requireOwner();
   const { locale, t } = await getI18n();
   const copy = t.merchantSubscription;
   const sp = await searchParams;

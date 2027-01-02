@@ -24,7 +24,8 @@ import {
   type AutomationTrigger,
 } from "@/lib/automation-rules";
 import { loadAudience } from "@/lib/automations";
-import { requireOwner } from "@/lib/auth";
+import { auditMember } from "@/lib/audit";
+import { requireManager } from "@/lib/auth";
 import { monthKey } from "@/lib/format";
 import { localClock, parseTimeToMinutes } from "@/lib/program-rules";
 
@@ -41,7 +42,7 @@ export async function saveAutomationRuleAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   if (!ctx.isPro) return { error: PRO_ONLY_ERROR };
 
   const id = String(formData.get("id") ?? "").trim();
@@ -108,6 +109,12 @@ export async function saveAutomationRuleAction(
       .update(automationRules)
       .set(values)
       .where(eq(automationRules.id, id));
+    await auditMember(ctx, {
+      action: "automation.updated",
+      entityType: "automation_rule",
+      entityId: id,
+      summary: `Règle d'automatisation modifiée : ${values.name}`,
+    });
     revalidatePath("/automations");
     return { ok: true, message: "Règle mise à jour." };
   }
@@ -120,23 +127,30 @@ export async function saveAutomationRuleAction(
     return { error: `La démo est limitée à ${MAX_AUTOMATION_RULES} règles par programme.` };
   }
 
+  const ruleId = crypto.randomUUID();
   await db.insert(automationRules).values({
-    id: crypto.randomUUID(),
+    id: ruleId,
     locationId: ctx.location.id,
     ...values,
     lastRunAt: null,
     createdAt: now,
+  });
+  await auditMember(ctx, {
+    action: "automation.created",
+    entityType: "automation_rule",
+    entityId: ruleId,
+    summary: `Règle d'automatisation créée : ${values.name}`,
   });
   revalidatePath("/automations");
   return { ok: true, message: "Règle enregistrée." };
 }
 
 export async function toggleAutomationRuleAction(formData: FormData): Promise<void> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   if (!ctx.isPro) return;
   const id = String(formData.get("id") ?? "");
   const rows = await db
-    .select({ id: automationRules.id, active: automationRules.active })
+    .select({ id: automationRules.id, name: automationRules.name, active: automationRules.active })
     .from(automationRules)
     .where(and(eq(automationRules.id, id), eq(automationRules.locationId, ctx.location.id)))
     .limit(1);
@@ -145,15 +159,21 @@ export async function toggleAutomationRuleAction(formData: FormData): Promise<vo
     .update(automationRules)
     .set({ active: !rows[0].active, updatedAt: Date.now() })
     .where(eq(automationRules.id, id));
+  await auditMember(ctx, {
+    action: "automation.toggled",
+    entityType: "automation_rule",
+    entityId: id,
+    summary: `Règle ${rows[0].active ? "mise en pause" : "réactivée"} : ${rows[0].name}`,
+  });
   revalidatePath("/automations");
 }
 
 export async function deleteAutomationRuleAction(formData: FormData): Promise<void> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   if (!ctx.isPro) return;
   const id = String(formData.get("id") ?? "");
   const rows = await db
-    .select({ id: automationRules.id })
+    .select({ id: automationRules.id, name: automationRules.name })
     .from(automationRules)
     .where(and(eq(automationRules.id, id), eq(automationRules.locationId, ctx.location.id)))
     .limit(1);
@@ -162,11 +182,17 @@ export async function deleteAutomationRuleAction(formData: FormData): Promise<vo
     .delete(automationRuns)
     .where(and(eq(automationRuns.ruleId, id), eq(automationRuns.locationId, ctx.location.id)));
   await db.delete(automationRules).where(eq(automationRules.id, id));
+  await auditMember(ctx, {
+    action: "automation.deleted",
+    entityType: "automation_rule",
+    entityId: id,
+    summary: `Règle d'automatisation supprimée : ${rows[0].name}`,
+  });
   revalidatePath("/automations");
 }
 
 export async function runAutomationAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   if (!ctx.isPro) return { error: PRO_ONLY_ERROR };
   const id = String(formData.get("id") ?? "");
   const ruleRows = await db
@@ -251,6 +277,13 @@ export async function runAutomationAction(_prev: FormState, formData: FormData):
     .update(automationRules)
     .set({ lastRunAt: now })
     .where(eq(automationRules.id, rule.id));
+  await auditMember(ctx, {
+    action: "automation.sent",
+    entityType: "automation_rule",
+    entityId: rule.id,
+    summary: `Envoi simulé « ${rule.name} » : ${sent} envoyé(s)`,
+    metadata: { sent, skipped },
+  });
   revalidatePath("/automations");
 
   return {
@@ -260,7 +293,7 @@ export async function runAutomationAction(_prev: FormState, formData: FormData):
 }
 
 export async function toggleRunRedeemedAction(formData: FormData): Promise<void> {
-  const ctx = await requireOwner();
+  const ctx = await requireManager();
   if (!ctx.isPro) return;
   const runId = String(formData.get("runId") ?? "");
   const rows = await db

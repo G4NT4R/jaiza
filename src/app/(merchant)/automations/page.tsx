@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { getAutomationsData } from "@/lib/automations";
 import { AUTOMATION_TRIGGERS } from "@/lib/automation-rules";
-import { requireMerchant } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { AutomationsManager } from "./automations-manager";
 
@@ -108,7 +108,7 @@ function LockedPreview({ copy }: { copy: Awaited<ReturnType<typeof getI18n>>["t"
 }
 
 export default async function AutomationsPage() {
-  const ctx = await requireMerchant();
+  const ctx = await requireManager();
   const { t } = await getI18n();
   const copy = t.merchantAutomations;
   const header = (

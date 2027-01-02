@@ -6,10 +6,13 @@ export const merchant: MerchantMessages = {
   openMenu: "فتح القائمة",
   closeMenu: "إغلاق القائمة",
   menuTitle: "قائمة التنقل",
+  activeLocation: "نقطة البيع النشطة",
+  switchLocation: "تغيير نقطة البيع",
   groups: {
     manage: "الإدارة",
     program: "البرنامج",
     account: "الفريق والحساب",
+    network: "الشبكة",
   },
   nav: {
     dashboard: "لوحة التحكم",
@@ -24,6 +27,14 @@ export const merchant: MerchantMessages = {
     cashiers: "أمناء الصندوق",
     subscription: "الاشتراك",
     settings: "الإعدادات",
+    locations: "نقاط البيع",
+    team: "الفريق",
+    activity: "سجل النشاط",
+  },
+  roleNames: {
+    owner: "المالك",
+    manager: "المدير",
+    cashier: "أمين الصندوق",
   },
   plan: {
     free: "العرض المجاني",

@@ -17,6 +17,9 @@ export async function GET(request: Request) {
   if (!ctx) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
+  if (ctx.role === "cashier") {
+    return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
+  }
   const range = parseAnalyticsRange(new URL(request.url).searchParams.get("range"));
   const data = await getAnalyticsData(ctx.location, range);
   const { kpis } = data;

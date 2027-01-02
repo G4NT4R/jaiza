@@ -17,6 +17,16 @@ export const PRO_ANNUAL_CENTS = 249000;
 
 export const COOKIE_SESSION = "jaiza_session";
 export const COOKIE_CASHIER = "jaiza_cashier";
+export const COOKIE_LOCATION = "jaiza_location";
+
+/** Time zones offered when creating a point of sale. */
+export const TIMEZONES = [
+  "Africa/Casablanca",
+  "Europe/Paris",
+  "Africa/Algiers",
+  "Africa/Tunis",
+  "UTC",
+] as const;
 
 export const CATEGORIES = [
   "Café & salon de thé",

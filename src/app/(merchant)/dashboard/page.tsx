@@ -14,7 +14,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/ui/alert";
-import { requireMerchant } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { FREE_CLIENT_LIMIT } from "@/lib/constants";
 import { dayLabel, formatNumber, formatRelative, greeting, progressPercent, unitLabel } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
@@ -137,7 +137,7 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const ctx = await requireMerchant();
+  const ctx = await requireManager();
   const sp = await searchParams;
   const { locale, t } = await getI18n();
   const copy = t.merchantDashboard;

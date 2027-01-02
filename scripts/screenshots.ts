@@ -239,6 +239,19 @@ async function main() {
     await owner.getByTestId("card-referral").scrollIntoViewIfNeeded();
     await capture(owner, "40-referral.png");
 
+    // Multi-location, team roles and activity journal.
+    await open(owner, "/locations");
+    await owner.getByRole("heading", { name: "Points de vente", level: 1 }).waitFor();
+    await capture(owner, "44-locations.png");
+
+    await open(owner, "/team");
+    await owner.getByRole("heading", { name: "Équipe", level: 1 }).waitFor();
+    await capture(owner, "45-team.png");
+
+    await open(owner, "/activity");
+    await owner.getByRole("heading", { name: "Journal d'activité", level: 1 }).waitFor();
+    await capture(owner, "46-activity.png");
+
     await ownerContext.close();
 
     /* ---------------------------- Arabic RTL (desktop) ------------------------ */

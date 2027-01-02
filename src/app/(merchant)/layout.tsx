@@ -18,6 +18,9 @@ export default async function MerchantLayout({ children }: { children: ReactNode
     <MerchantShell
       user={{ name: ctx.user.name, email: ctx.user.email }}
       merchant={{ name: ctx.merchant.name, locationName: ctx.location.name, brandColor: ctx.merchant.brandColor }}
+      role={ctx.role}
+      locations={ctx.locations.map((location) => ({ id: location.id, name: location.name }))}
+      activeLocationId={ctx.location.id}
       plan={{ isPro: ctx.isPro, clientCount, freeLimit: FREE_CLIENT_LIMIT }}
     >
       {children}

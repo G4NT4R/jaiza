@@ -12,7 +12,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
-import { requireMerchant } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import {
   ANALYTICS_RANGES,
   currentReportMonth,
@@ -276,7 +276,7 @@ export default async function AnalyticsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const ctx = await requireMerchant();
+  const ctx = await requireManager();
   const sp = await searchParams;
   const { locale, t } = await getI18n();
   const copy = t.merchantAnalytics;
